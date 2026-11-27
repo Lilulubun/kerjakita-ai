@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Impor assessment</h1>
 <p class="muted">Unggah file Excel assessment. Baris masuk staging dan hanya masuk graph setelah persetujuan HR.</p>
+{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
 <section class="card">
   <h2>Unggah file</h2>
   <form method="post" action="/imports" enctype="multipart/form-data" class="stack">
