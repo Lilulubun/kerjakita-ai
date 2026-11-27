@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Karyawan · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Karyawan</h1>
+<p class="muted">Rating rata-rata, alert terbuka, dan rencana pengembangan per karyawan.</p>
+{% if people %}
+<section class="card"><table>
+  <thead><tr><th>Nama</th><th>Jabatan</th><th>Rating</th><th>Alert</th><th>Aksi</th></tr></thead>
+  <tbody>{% for p in people %}<tr>
+    <td><a href="/employees/{{ p.id }}">{{ p.name }}</a></td>
+    <td>{{ p.role_name }}</td>
+    <td>{{ p.avg_rating|rating }}</td>
+    <td><span class="badge {{ 'danger' if p.open_alerts else '' }}">{{ p.open_alerts }}</span></td>
+    <td>{{ p.open_plans }}</td>
+  </tr>{% endfor %}</tbody></table></section>
+{% else %}
+<section class="card"><p class="empty">Belum ada data karyawan.</p></section>
+{% endif %}
+{% endblock %}

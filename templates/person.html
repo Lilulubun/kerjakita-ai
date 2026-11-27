@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>{{ person.name }}</h1>
+<p class="muted">{{ person.role_name }}{% if person.manager_name %} · Atasan: {{ person.manager_name }}{% endif %}</p>
+<nav class="tabs" aria-label="Bagian halaman karyawan">
+  <a href="#output">Output 1-4</a>
+  <a href="#progres">Progres 7</a>
+  <a href="#bukti">Jejak bukti</a>
+</nav>
+<section class="card" id="output">
+  <h2>Output 1-4</h2>
+  {% if assessments %}
+  <table><thead><tr><th>Siklus</th><th>Peran penilai</th><th>Rating</th><th>Umpan balik</th></tr></thead>
+  <tbody>{% for a in assessments %}<tr>
+    <td>{{ a.cycle_label }}</td>
+    <td>{{ a.assessor_role }}</td>
+    <td>{{ (a.ratings.values()|list|first)|rating if a.ratings else "-" }}</td>
+    <td>{{ a.feedback_text or "-" }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada assessment.</p>{% endif %}
+</section>
+<section class="card" id="progres">
+  <h2>Progres pengembangan</h2>
+  {% if plans %}
+  <table><thead><tr><th>Rencana</th><th>Indikator</th><th>Nilai awal</th><th>Nilai kini</th><th>Status</th><th>Jatuh tempo</th></tr></thead>
+  <tbody>{% for p in plans %}<tr>
+    <td>{{ p.item }}</td>
+    <td>{{ p.indicator_name or "-" }}{% if p.unit %} ({{ p.unit }}){% endif %}</td>
+    <td>{{ p.value_prev|rating }}</td>
+    <td>{{ p.value_now|rating }}</td>
+    <td><span class="badge {{ p.status }}">{{ p.status|status_label }}</span></td>
+    <td>{{ p.due_on or "-" }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada rencana pengembangan.</p>{% endif %}
+</section>
+<section class="card" id="bukti">
+  <h2>Jejak bukti</h2>
+  <div class="row">
+    <button class="btn" data-graph-toggle="#graph" data-src="/employees/{{ person.id }}/graph">Lihat sebagai graf</button>
+    <a class="btn" href="/evidence?person_id={{ person.id }}">Semua bukti</a>
+  </div>
+  <div id="graph" hidden></div>
+  {% if evidence %}
+  <ul class="list">{% for e in evidence %}
+    <li><blockquote class="quote">{{ e.quote }}</blockquote>
+      <p class="muted">Peran penilai: {{ e.assessor_role or "-" }}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}{% if e.theme_label %} · Tema: <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
+  {% endfor %}</ul>
+  {% else %}<p class="empty">Belum ada bukti.</p>{% endif %}
+</section>
+{% if themes %}
+<section class="card"><h2>Tema terkait</h2>
+  <ul class="list">{% for t in themes %}<li><a href="/themes/{{ t.id }}">{{ t.label }}</a> <span class="muted">· {{ t.evidence_count }} bukti</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

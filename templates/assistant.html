@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Asisten · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Asisten</h1>
+<p class="muted">Tanya data karyawan, tema, atau bukti. Jawaban selalu disertai kutipan dari graph.</p>
+<section class="card">
+  <form hx-post="/assistant/ask" hx-target="#answer" hx-swap="innerHTML" class="stack">
+    <label>Pertanyaan <textarea name="question" rows="2" required placeholder="Contoh: bagaimana perkembangan dokumentasi Budi?">{{ question }}</textarea></label>
+    <button class="btn primary" type="submit">Tanya</button>
+  </form>
+</section>
+<section id="answer" aria-live="polite">
+  {% if answer %}{% include "partials/answer.html" %}{% endif %}
+</section>
+{% endblock %}

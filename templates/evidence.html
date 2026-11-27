@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Jejak bukti · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Jejak bukti</h1>
+<p class="muted">Kutipan assessment dari graph. Hanya peran penilai yang ditampilkan.</p>
+{% if person_id %}<p><span class="badge">karyawan: {{ person_id }}</span> <a href="/evidence">Tampilkan semua</a></p>{% endif %}
+{% if theme_id %}<p><span class="badge">tema: {{ theme_id }}</span> <a href="/evidence">Tampilkan semua</a></p>{% endif %}
+{% if person_id %}
+<div class="row"><button class="btn" data-graph-toggle="#graph" data-src="/employees/{{ person_id }}/graph">Lihat sebagai graf</button></div>
+<div id="graph" hidden></div>
+{% endif %}
+<section class="card">
+  {% if evidence %}
+  <ul class="list">{% for e in evidence %}
+    <li><blockquote class="quote">{{ e.quote }}</blockquote>
+      <p class="muted">{% if e.person_name %}<a href="/employees/{{ e.person_id }}">{{ e.person_name }}</a> · {% endif %}Peran penilai: {{ e.assessor_role or "-" }}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}{% if e.theme_label %} · Tema: <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
+  {% endfor %}</ul>
+  {% else %}<p class="empty">Belum ada jejak bukti.</p>{% endif %}
+</section>
+{% endblock %}
