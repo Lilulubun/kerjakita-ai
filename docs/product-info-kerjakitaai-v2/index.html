@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRD KerjaKitaAI — Product Requirements Document</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{margin:0;font-family:'Liberation Sans','Noto Sans',sans-serif;color:#1c2733;font-size:10.5pt;line-height:1.44}
+.page{min-height:297mm;padding:1.5cm 2cm 1.8cm;position:relative}
+h1{font-family:'Liberation Serif','Noto Serif',serif;font-size:28pt;line-height:1.12;margin:0 0 10pt;color:#0f2a4a}
+h2{font-size:13.5pt;color:#0f2a4a;margin:0 0 8pt;padding-bottom:5pt;border-bottom:2px solid #1b6b7a}
+h3{font-size:11pt;color:#12455e;margin:13pt 0 4pt}
+p{margin:0 0 7pt} ul,ol{margin:4pt 0 9pt;padding-left:16pt} li{margin-bottom:4pt}
+.kicker{font-size:9pt;letter-spacing:.14em;text-transform:uppercase;color:#1b6b7a;font-weight:700;margin-bottom:12pt}
+.sub{font-size:12pt;line-height:1.45;color:#3a4a5a;max-width:92%}
+.meta{margin-top:18pt;font-size:9.5pt;color:#5a6a7a;line-height:1.7;border-top:1px solid #d8e0e6;padding-top:10pt}
+.callout{background:#eef4f6;border-left:4px solid #1b6b7a;padding:10pt 12pt;margin:10pt 0}
+.callout p:last-child{margin-bottom:0}
+.warn{background:#fdf3e7;border-left:4px solid #c47a12;padding:10pt 12pt;margin:10pt 0}
+.warn p:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:8pt 0 12pt}
+th{background:#0f2a4a;color:#fff;text-align:left;padding:6pt 7pt;font-size:9pt}
+td{padding:5pt 7pt;border-bottom:1px solid #d8e0e6;vertical-align:top}
+.num{display:inline-block;width:22pt;height:22pt;border-radius:50%;background:#1b6b7a;color:#fff;text-align:center;line-height:22pt;font-weight:700;margin-right:6pt;font-size:10pt}
+.out{border:1px solid #d8e0e6;padding:7pt 11pt;margin-bottom:5pt}
+.out b{color:#0f2a4a}.out p{margin:0}
+.small{font-size:9pt;color:#5a6a7a}
+.foot{position:absolute;bottom:1.2cm;left:2cm;right:2cm;font-size:8.5pt;color:#7a8794;border-top:1px solid #e2e8ec;padding-top:5pt;display:flex;justify-content:space-between}
+section,.out,table{break-inside:avoid}
+.tag{font-weight:700;color:#1b6b7a}
+.cand{border:1px dashed #c47a12;background:#fffaf2;padding:7pt 11pt;margin-bottom:5pt}
+.cand b{color:#0f2a4a}.cand p{margin:0}
+.let{display:inline-block;width:22pt;height:22pt;border-radius:50%;background:#c47a12;color:#fff;text-align:center;line-height:22pt;font-weight:700;margin-right:6pt;font-size:10pt}
+.status{display:inline-block;font-size:8.5pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a5410;background:#fdf3e7;padding:1pt 6pt;border-radius:8pt;margin-left:6pt}
+.two{display:flex;gap:12pt}.two>div{flex:1}
+</style></head><body>
+<div class="page">
+<div class="kicker">Product Requirements Document &middot; KerjaKitaAI &middot; ANGEL Innovation Hackathon 2026</div>
+<h1>PRD<br>KerjaKitaAI</h1>
+<p class="sub">Product Requirements Document: masalah yang dijawab, pengguna dan tujuannya, solusi dan cara kerjanya, persyaratan fitur, output yang dihasilkan, serta scope, batasan, dan pertanyaan terbuka untuk pembangunan prototipe.</p>
+<div class="meta">Track: Artificial Intelligence<br>Problem owner: PT Javan Cipta Solusi<br>Prioritas tantangan: Topic 2 &mdash; AI-Driven Process Intelligence &amp; Optimization (prioritas 1); Topic 3 &mdash; Conversational AI for Business Process Execution (prioritas 2)<br>Scope prototipe: 3 jabatan &middot; Demo Day Desember 2026<br>Deploy: VPS Tencent via Dokploy &middot; Kode: GitHub<br>Status: <b>PRD v2 &mdash; 27 November 2026.</b> Sembilan output final, layar final, spesifikasi MCP + copy prompt, stack hasil riset, rencana ship 1 Desember. Menggantikan PRD v1 (26 November 2026).</div>
+<div class="callout"><p><b>Ringkasan dalam satu kalimat.</b> KerjaKitaAI adalah process intelligence untuk penilaian kinerja: penilaian 360 berjalan seperti biasa, dan pekerjaan AI dimulai setelah datanya terkumpul &mdash; membuat datanya mudah terbaca. AI merangkum dan menemukan pola hanya bila datanya memuat feedback tertulis; bila datanya hanya angka, AI hanya membaca dan memvisualisasi angka itu.</p></div>
+<h3>Yang paling penting dibaca dulu</h3>
+<ul>
+<li><b>AI tidak menjalankan 360.</b> 360 adalah ide tim dan berjalan konvensional. AI bekerja di hilirnya, pada output 360.</li>
+<li><b>Output-nya keputusan, bukan skor.</b> Sembilan output final ada di halaman 6.</li>
+<li><b>STAR sudah dicoret.</b> Rubrik BEI&ndash;STAR diganti skala perilaku BARS.</li>
+<li><b>Percakapan bukan inti.</b> Conversational AI adalah antarmuka untuk bertanya ke data dan memandu review.</li>
+<li><b>Kolom feedback tertulis adalah syarat nilai AI.</b> 360 konvensional menghasilkan angka saja &mdash; dan angka mudah dihitung, jadi tidak ada yang perlu dirangkum AI. AI baru bisa merangkum bila hasil 360 menyediakan kolom feedback tertulis.</li>
+<li><b>Data masuk lewat connector untuk klien ber-HRIS; untuk klien tanpa HRIS, upload manual adalah jalur utama</b> (template Excel fleksibel, kolom KPI dipetakan HR saat upload). Dokumen Word/PDF di luar cakupan prototipe.</li>
+<li><b>Layar Analisis AI dipensiunkan.</b> Brief review menjadi seksi di tampilan per orang; flag dan tema pindah ke dashboard.</li>
+</ul>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>1</span></div>
+</div>
+<div class="page">
+<h2>Masalah: penilaian ada, tetapi tidak dibaca dan tidak dipakai</h2>
+<p><b>Pernyataan masalah.</b> Di banyak organisasi, penilaian kinerja cenderung subjektif, penilai lebih mudah mengingat kejadian terakhir daripada keseluruhan periode, dan hasil penilaian berhenti sebagai administrasi &mdash; tidak mengalir menjadi keputusan training, promosi, atau karier. Akibatnya orang mengisi penilaian tanpa keseriusan, karena nilainya tidak berdampak apa-apa.</p>
+<h3>Tanda-tanda masalahnya</h3>
+<ul>
+<li><b>Beban penilai besar.</b> Seorang pimpinan unit dapat menilai puluhan orang sekaligus &mdash; melelahkan, mengandalkan ingatan terakhir, dan rawan tidak objektif.</li>
+<li><b>Penilaian perilaku harus menyeluruh.</b> Ia tidak dapat bertumpu pada satu-dua contoh cerita. Karena itu metode STAR tidak dipakai dalam konsep ini &mdash; rubriknya diganti skala perilaku BARS.</li>
+<li><b>Alat yang ada berhenti di pengumpulan.</b> Spreadsheet dan formulir digital sudah cukup untuk mengumpulkan dan menghitung &mdash; angka memang mudah dihitung. Yang tidak mereka lakukan adalah membaca ratusan feedback tertulis, membandingkan pola antarpenilai, dan menghubungkannya kembali ke bukti. Di situlah pekerjaan membaca itu menumpuk.</li>
+</ul>
+<h3>Pengguna dan perannya</h3>
+<table><tr><th style="width:26%">Pengguna</th><th>Kebutuhan utamanya</th></tr>
+<tr><td><b>HRD</b></td><td>Mengatur jabatan, indikator, penilai, dan bobot; melihat hasil satu periode dalam bentuk yang siap dipakai untuk kalibrasi dan keputusan.</td></tr>
+<tr><td><b>Atasan / manajer</b></td><td>Menilai dan membahas hasil tanpa harus mengingat sendiri seluruh periode; melihat bukti di balik setiap rekomendasi.</td></tr>
+<tr><td><b>Karyawan yang dinilai</b></td><td>Menerima laporan yang dapat dipahami &mdash; kekuatan, kelemahan, dan arah pengembangan &mdash; bukan sekadar angka.</td></tr>
+<tr><td><b>Penilai (sejawat &amp; bawahan)</b></td><td>Mengisi penilaian secara anonim lewat formulir konvensional di luar aplikasi, agar tidak menilai hanya dari ingatan terakhir.</td></tr>
+</table>
+<h3>Tujuan produk</h3>
+<ul>
+<li>Seluruh data penilaian satu periode mudah terbaca: angka terbaca dan tervisualisasi, dan feedback tertulis &mdash; bila kolomnya tersedia &mdash; terangkum, bukan hanya skornya yang tersimpan.</li>
+<li>Setiap rekomendasi dapat ditelusuri ke bukti dan sumbernya, sehingga dapat dipakai dalam kalibrasi dan keputusan.</li>
+<li>Hasil penilaian mengalir menjadi keputusan nyata: training, promosi dan jalur karier, serta rencana pengembangan individu.</li>
+</ul>
+<p><b>Konteks bisnisnya.</b> Problem owner tantangan ini adalah PT Javan Cipta Solusi. Konsep ini menjawab tantangan mereka di bidang proses penilaian kinerja, dalam kerangka ANGEL Innovation Hackathon 2026, track Artificial Intelligence.</p>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>2</span></div>
+</div>
+<div class="page">
+<h2>Proposisi nilai: yang dijual adalah keputusan, bukan memori</h2>
+<p><b>Positioning statement.</b> Untuk HRD, pimpinan unit, dan manajer yang harus menilai banyak orang, KerjaKitaAI adalah sistem process intelligence untuk penilaian kinerja. Ia membaca data proses penilaian &mdash; target, progres, rating, dan, bila tersedia, feedback tertulis &mdash; lalu menghasilkan analisis untuk keputusan pengembangan.</p>
+<p><b>Positioning produk:</b> KerjaKitaAI adalah dashboard pusat untuk aksi post-assessment.</p>
+<div class="warn"><p><b>Syarat nilai AI: kolom feedback tertulis.</b> 360 konvensional outputnya angka saja &mdash; angka mudah dihitung, jadi AI tidak merangkum apa-apa dari angka. AI baru merangkum bila hasil 360 menyediakan kolom feedback tertulis.</p></div>
+<h3>Keadaan sekarang vs keadaan yang diusulkan</h3>
+<table><tr><th style="width:50%">Sekarang</th><th>Dengan KerjaKitaAI</th></tr>
+<tr><td>Data penilaian tersimpan, tetapi feedback tertulis dibaca manual atau tidak dibaca sama sekali; penilaian bertumpu pada kesan dan ingatan terakhir.</td><td>Seluruh data satu periode dibaca sekaligus: feedback tertulis dirangkum polanya, angka saja divisualisasi. Setiap kesimpulan dapat ditelusuri ke buktinya.</td></tr>
+<tr><td>Hasil berhenti sebagai skor dan arsip administrasi.</td><td>Hasil berbentuk profil dan rekomendasi yang dipakai untuk training, promosi, dan rencana pengembangan.</td></tr>
+</table>
+<h3>Bedanya dengan AI biasa</h3>
+<p>Model AI di dalamnya model umum yang sama; bedanya pada apa yang mengelilinginya:</p>
+<ul>
+<li><b>Ingatan terstruktur.</b> AI biasa mulai dari nol setiap percakapan. KerjaKitaAI bekerja di atas knowledge graph entitas: orang, jabatan, target, indikator, bukti, penilai, keputusan.</li>
+<li><b>Proses dan aturan main.</b> Ada peran, bobot penilai, matriks penilai, anonimitas, dan skala BARS.</li>
+<li><b>Dapat diaudit.</b> Kesimpulan AI biasa tidak dapat ditelusuri asalnya; di KerjaKitaAI setiap rekomendasi terhubung ke rating, feedback, dan sumbernya.</li>
+<li><b>Data tetap di sistem perusahaan.</b> Data penilaian karyawan tidak ditempel ke chatbot publik.</li>
+<li><b>Agen yang bekerja sebelum ditanya.</b> Agen KerjaKitaAI memegang satu pekerjaan tetap per karyawan &mdash; menutup gap pengembangan dari review terakhir: memeriksa data baru saat impor, mengawasi rencana, dan menyiapkan brief review beserta flag sebelum HR memintanya &mdash; otonom pada data, tidak pernah pada orang.</li>
+</ul>
+<p><b>Rumus pitch-nya:</b> AI biasa otaknya saja; KerjaKitaAI = otak + ingatan terstruktur + proses + jejak audit. GPT menunggu kamu bertanya; KerjaKitaAI bekerja sebelum kamu bertanya.</p>
+<h3 style="margin-top:9pt">Alternatif yang dipakai orang hari ini</h3>
+<table><tr><th>Alternatif</th><th>Kekurangannya untuk masalah ini</th></tr>
+<tr><td>Spreadsheet / formulir saja</td><td>Tidak bisa membaca pola feedback tertulis.</td></tr>
+<tr><td>Chatbot AI umum</td><td>Tidak punya konteks, proses, metodologi, dan jejak audit.</td></tr>
+<tr><td>Dashboard memori saja</td><td>Menunjukkan apa yang tersimpan, bukan apa yang harus diputuskan.</td></tr>
+</table>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>3</span></div>
+</div>
+<div class="page">
+<h2>Solusi dan cara kerja: data masuk, analisis keluar</h2>
+<h3>Alur satu periode</h3>
+<ol>
+<li><b>Setup (HRD, sekali di awal).</b> Tentukan jabatan prototipe, indikator tiap jabatan (target dan behavior), siapa boleh menilai aspek apa, bobot tiap kelompok penilai, dan skala BARS.</li>
+<li><b>Perencanaan.</b> Atasan dan karyawan menyepakati target dan perilaku yang diharapkan, dicatat sebagai kesepakatan kinerja. Penilaian adalah ujung proses &mdash; tanpa rencana di awal, tidak ada yang dapat dinilai di akhir.</li>
+<li><b>Monitoring.</b> Progres target tercatat dari data yang masuk. Komentar singkat dapat masuk kapan saja, tanpa kewajiban harian dan tanpa perekaman insiden terus-menerus.</li>
+<li><b>Penilaian (di luar aplikasi, konvensional).</b> Penilaian diri lebih dulu, lalu sejawat, bawahan, dan atasan &mdash; anonim, sesuai matriks penilai, lewat formulir sederhana di luar prototipe. Output dasarnya angka; agar AI dapat bekerja, formulir itu perlu menyediakan kolom feedback tertulis. Hasilnya masuk ke aplikasi lewat connector layer (klien ber-HRIS) atau upload manual CSV/Excel (jalur utama untuk klien tanpa HRIS; template disediakan, kolom KPI dipetakan HR saat upload).</li>
+<li><b>Analisis &mdash; inti Topic 2.</b> AI membaca seluruh data yang masuk lewat connector atau unggahan manual. Bila ada kolom feedback tertulis, AI merangkumnya dan menghasilkan sembilan output (halaman 6); bila datanya hanya angka, AI hanya membaca dan memvisualisasi angka itu dan tidak menghasilkan rangkuman. Analisis dilanjutkan kalibrasi oleh HRD dan manajer.</li>
+<li><b>Review dan keputusan.</b> Hasil dibahas bersama dan dipakai untuk keputusan reward, promosi, dan training. Rencana pengembangan menjadi masukan periode berikutnya.</li>
+</ol>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>4</span></div>
+</div>
+<div class="page">
+<h2>Fitur dan layar prototipe</h2>
+<table><tr><th style="width:30%">Layar</th><th>Fungsinya</th></tr>
+<tr><td>Dashboard</td><td>Varian B: daftar aksi + alert digest + seksi daftar tema. Flag dan tema dari analisis tampil di sini.</td></tr>
+<tr><td>Daftar karyawan</td><td>Layar sendiri: daftar orang yang dinilai beserta statusnya; jalur utama membuka tampilan per orang.</td></tr>
+<tr><td>Tampilan per orang</td><td>Output 1&ndash;4 + analisis progres (output 7) per orang, beserta seksi brief review dan seksi jejak bukti.</td></tr>
+<tr><td>Detail tema</td><td>Drill-down dari alert digest: tema + kutipan bukti + jumlah, dengan tautan ke orang yang terdampak.</td></tr>
+<tr><td>Setup jabatan</td><td>Indikator, matriks penilai, dan bobot &mdash; diatur HRD sekali di awal.</td></tr>
+<tr><td>Target</td><td>Target yang disepakati dan progresnya per karyawan; diisi di aplikasi atau masuk lewat connector / opsi manual.</td></tr>
+<tr><td>Asisten percakapan</td><td>Bertanya ke data (seluruh graph, dengan kutipan) dan memandu review &mdash; prioritas 2, bukan inti.</td></tr>
+</table>
+<p><b>Catatan layar:</b> layar Analisis AI dipensiunkan 27 November 2026 &mdash; brief review menjadi seksi di tampilan per orang, flag dan tema pindah ke dashboard. Entity graph bukan layar sendiri: jejak audit defaultnya daftar &ldquo;jejak bukti&rdquo; berbahasa sehari-hari, graf hanya toggle sekunder &ldquo;Lihat sebagai graf&rdquo;. Nav utama harian tinggal 3: Dashboard, Daftar Karyawan, Asisten. Jumlah layar tidak saklek: bila UI/UX membutuhkan tambahan, boleh.</p>
+<p><b>Bagaimana data masuk.</b> Jalur utama prototipe adalah connector layer, bukan integrasi langsung yang dibangun manual. Lewat connector, prototipe terhubung ke aplikasi yang ada di daftar connector &mdash; pilihan lapisannya masih terbuka: Composio atau OpenConnector yang di-self-host. Aplikasi HRIS custom &mdash; seperti buatan PT Javan Cipta Solusi sendiri &mdash; tidak ada di katalog prebuilt keduanya; untuk aplikasi semacam itu, server MCP kita (halaman 11) dapat dipelajari dan di-patch oleh agent customer, dipandu copy prompt yang menyambungkan DATA saja, bukan fitur. Bila tidak ada aplikasi sama sekali (klien hanya punya Excel atau dokumen), upload manual adalah jalur utamanya: template Excel disediakan tapi tidak saklek &mdash; kolom inti tetap, kolom KPI boleh beda tiap perusahaan dan dipetakan HR saat upload. Dokumen Word/PDF di luar cakupan prototipe: datanya dipindahkan dulu ke template Excel. Tanpa kolom feedback tertulis, data yang masuk hanya angka dan AI tidak merangkum apa-apa; dengan kolom itu, AI dapat merangkum. Data contoh demo tetap tersedia dan memuat kolom feedback tertulis. Input yang diisi langsung di aplikasi hanya setup jabatan dan target.</p>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>5</span></div>
+</div>
+<div class="page">
+<h2>Sembilan output final</h2>
+<p>Kesembilannya adalah hasil analisis AI atas data penilaian yang terkumpul &mdash; bukan hasil formulir dan bukan sekadar skor. Rangkuman dan rekomendasinya bertumpu pada feedback tertulis: bila data hanya angka, yang tampil hanya pembacaan dan visualisasi angka, bukan rangkuman. Entity graph memastikan rekomendasinya dapat ditelusuri ke bukti.</p>
+<div class="out"><p><span class="num">1</span><b>Profil kekuatan dan kelemahan per orang.</b> Ringkasan yang dapat dibaca manusia, per indikator &mdash; bukan angka mentah.</p></div>
+<div class="out"><p><span class="num">2</span><b>Rekomendasi pengembangan (training).</b> Aspek yang perlu dilatih, dan pola di balik rekomendasinya.</p></div>
+<div class="out"><p><span class="num">3</span><b>Rekomendasi promosi dan jalur karier.</b> Siapa cocok dikembangkan ke arah karier apa dan dipromosikan ke mana, berdasarkan pola jangka panjang.</p></div>
+<div class="out"><p><span class="num">4</span><b>Strategi pengembangan individu.</b> Rencana pengembangan yang disepakati saat review, menjadi masukan periode berikutnya.</p></div>
+<div class="out"><p><span class="num">5</span><b>Entity graph / jejak audit.</b> Peta per orang: orang &rarr; jabatan &rarr; target &rarr; indikator &rarr; bukti (rating, komentar) &rarr; penilai &rarr; keputusan. Bentuk default untuk pengguna non-IT adalah daftar &ldquo;jejak bukti&rdquo; berbahasa sehari-hari (klaim &rarr; kutipan verbatim &rarr; penilai &rarr; sumber &rarr; keputusan); graf hanya toggle sekunder &ldquo;Lihat sebagai graf&rdquo;, dijangkau dari tiap klaim dan dari seksi jejak bukti di tampilan per orang.</p></div>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>6</span></div>
+</div>
+<div class="page">
+<h2>Sembilan output final (lanjutan)</h2>
+<div class="out"><p><span class="num">6</span><b>Alert digest.</b> Setiap kali data baru diimpor, HR menerima laporan singkat tanpa diminta tentang tema baru yang muncul atau tema yang melonjak &mdash; sinyal dari data, bukan laporan yang harus diminta dulu. Tampil di dashboard; klik membuka detail tema.</p></div>
+<div class="out"><p><span class="num">7</span><b>Analisis progres pengembangan.</b> Per orang: apakah gap-nya tertutup setelah pengembangan yang ia ikuti. Rencana pengembangan yang disepakati pada periode sebelumnya menjadi target periode berikut, lalu AI membaca data baru terhadap rencana itu. Agen mengawasi rencana yang disepakati dan memberi peringatan bila deadline lewat tanpa progres.</p></div>
+<div class="out"><p><span class="num">8</span><b>Decision log.</b> Setiap analisis ditautkan ke keputusan yang berubah karenanya &mdash; atau &ldquo;belum ada&rdquo; &mdash; lengkap dengan metrik yang dicek dan kapan dicek. Analisis baru kelihatan nilainya kalau ada keputusan yang berubah gara-gara analisis itu.</p></div>
+<div class="out"><p><span class="num">9</span><b>Resep agent terpandu yang bisa disalin.</b> Resep siap pakai untuk pekerjaan HR yang umum, dengan prompt yang terlihat, bisa disalin dan diedit.</p></div>
+<div class="callout"><p><b>Aturan confidence score: hanya untuk klaim kualitatif.</b> Skor kepercayaan hanya berlaku untuk klaim yang berasal dari data kualitatif &mdash; tema, pola, ringkasan, dan rekomendasi &mdash; karena di situlah AI menafsir. Data kuantitatif (rating, rata-rata) dihitung secara deterministik, sehingga tidak diberi confidence score; yang ia terima adalah keterlacakan: sumber datanya dan rumus perhitungannya. Dengan begitu janji &ldquo;setiap jawaban bisa dicek sumbernya&rdquo; berlaku di kedua jenis data, dengan mekanisme yang berbeda.</p></div>
+<div class="warn"><p><b>Syarat keberhasilan:</b> kesembilan output harus benar-benar dipakai sebagai landasan keputusan. Jika tidak berdampak apa-apa, penilaian kembali menjadi sekadar administrasi.</p></div>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>7</span></div>
+</div>
+<div class="page">
+<h2>Metodologi penilaian yang dipegang</h2>
+<p>Kesembilan output di halaman 6 hanya sah bila metodologi di bawah ini dipegang. Metodologi inilah yang membedakan analisis KerjaKitaAI dari ringkasan AI biasa.</p>
+<ul>
+<li><b>360 berjalan konvensional, di luar aplikasi, dan output dasarnya angka saja.</b> Formulir 360 tidak dibangun di prototipe (non-goal). Data hasil 360 masuk lewat connector (klien ber-HRIS) atau upload manual CSV/Excel (jalur utama klien tanpa HRIS), plus data contoh.</li>
+<li><b>Kolom feedback tertulis adalah syarat nilai AI.</b> Tanpa kolom itu AI tidak merangkum apa-apa &mdash; angka hanya dibaca dan divisualisasi, karena mudah dihitung. Dengan kolom itu, AI merangkum, menemukan pola, dan menyusun rekomendasi.</li>
+<li><b>Bobot penilai tidak sama rata.</b> Atasan berbobot terbesar; pembagiannya diatur per organisasi.</li>
+<li><b>Tidak semua aspek dinilai semua pihak.</b> Setiap aspek memiliki matriks penilai yang berhak menilainya.</li>
+<li><b>Anonim.</b> Identitas penilai tidak ditampilkan kepada yang dinilai &mdash; syarat kejujuran data. Identitas disembunyikan (hanya peran penilai) juga untuk agent yang membaca data lewat MCP.</li>
+<li><b>BARS, bukan STAR.</b> Setiap tingkat skala dideskripsikan dengan perilaku konkret. STAR dicoret karena berbasis sampel cerita.</li>
+<li><b>Untuk pengembangan, bukan hukuman.</b> 360 untuk pengembangan dan karier; keputusan akhir tetap pada manusia.</li>
+<li><b>Agent bekerja pada data, bukan pada orang.</b> Agen mendeteksi, menyiapkan, menyusun draf, dan mengingatkan; semua tindakan keluar dan keputusan lewat manusia.</li>
+<li><b>Confidence score hanya untuk tafsiran.</b> Klaim dari data kualitatif (tema, pola, ringkasan, rekomendasi) membawa confidence score; angka kuantitatif tidak &mdash; ia membawa keterlacakan berupa sumber dan rumus perhitungan.</li>
+</ul>
+<div class="callout"><p><b>Kenapa halaman ini terpisah:</b> output menjawab <i>apa</i> yang dihasilkan, metodologi menjawab <i>atas dasar apa</i> hasil itu boleh dipercaya &mdash; bobot penilai, matriks penilai, anonimitas, BARS, dan syarat kolom feedback tertulis.</p></div>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>8</span></div>
+</div>
+<div class="page">
+<h2>Keputusan calon output (diputuskan 27 November 2026)</h2>
+<p>Enam ide berikut berasal dari riset Threads dan sudah diputuskan satu per satu. <b>Dua diadopsi sebagai output 8 dan 9 (halaman 6&ndash;7); empat tidak diadopsi sebagai output.</b> Bagian ini mencatat keputusannya agar tidak dibuka ulang tanpa alasan baru.</p>
+<div class="out"><p><span class="num">8</span><b>Decision log</b> &mdash; diadopsi sebagai output 8. Dari @mfauzan.nugraha.</p></div>
+<div class="out"><p><span class="num">9</span><b>Resep agent terpandu yang bisa disalin</b> &mdash; diadopsi sebagai output 9. Dari @agunsesar.</p></div>
+<div class="cand"><p><span class="let">A</span><b>Evidence locker per karyawan</b><span class="status">Tidak diadopsi</span></p><p style="margin-top:4pt">Tidak menjadi output baru. Namun kemampuan membagikan bukti ke karyawan tetap ada &mdash; kemungkinan lewat berbagi/mengekspor jejak bukti dari tampilan per orang; bentuknya belum diputuskan. Dari cerita @yaga1370 di Threads.</p></div>
+<div class="cand"><p><span class="let">C</span><b>Detektor review yang hasilnya sudah ditentukan</b><span class="status">Tidak diadopsi</span></p><p style="margin-top:4pt">Agen kalibrasi yang menandai rating yang ditulis sebelum rapat review atau skor antar penilai yang identik mencurigakan. Dari @briangolod.</p></div>
+<div class="cand"><p><span class="let">D</span><b>Digest &ldquo;You said, We did&rdquo; per tim</b><span class="status">Tidak diadopsi</span></p><p style="margin-top:4pt">Digest per tim setelah tiap siklus review: feedback apa yang diberikan, aksi apa yang menyusul, dan apa yang berubah. Dari @thepracticalpmo.</p></div>
+<div class="cand"><p><span class="let">E</span><b>Self-review optimizer berbasis bukti untuk karyawan</b><span class="status">Tidak diadopsi</span></p><p style="margin-top:4pt">Membantu karyawan menyusun self-review dari bukti miliknya sendiri. Dari @workwithjosephine / @premium.aiprompts. <b>Catatan:</b> berisiko terlihat seperti alat gaming sistem.</p></div>
+<div class="warn"><p><b>Status bagian ini:</b> keenam ide sudah diputuskan. Mengadopsi ide yang ditolak membutuhkan keputusan tim tersendiri dan perubahan scope di halaman 10.</p></div>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>9</span></div>
+</div>
+<div class="page">
+<h2>Scope prototipe, non-goals, dan batasnya</h2>
+<div class="two"><div>
+<h3>Di dalam scope prototipe</h3>
+<ul>
+<li>3 jabatan contoh dengan indikatornya</li>
+<li>Data contoh dua periode penilaian, termasuk kolom feedback tertulis</li>
+<li>Data masuk lewat connector layer (Composio / OpenConnector) untuk klien ber-HRIS; upload manual sebagai jalur utama klien tanpa HRIS (template Excel fleksibel)</li>
+<li>Analisis AI yang menghasilkan sembilan output</li>
+<li>Server MCP 13 tool + copy prompt (aplikasi HRIS custom)</li>
+<li>Jejak bukti yang dapat ditelusuri (daftar + toggle graf)</li>
+<li>Satu skenario asisten percakapan</li>
+</ul>
+</div><div>
+<h3>Di luar scope (non-goals)</h3>
+<ul>
+<li>Integrasi langsung di luar connector layer</li>
+<li>Perekaman chat atau aktivitas kerja</li>
+<li>Pengisian atau perekaman insiden harian</li>
+<li>Interogasi STAR oleh AI</li>
+<li>Formulir 360 di dalam aplikasi</li>
+<li>AI menjalankan proses 360 itu sendiri</li>
+<li>Keputusan otomatis tanpa manusia</li>
+<li>Ekstraksi dokumen Word/PDF oleh AI</li>
+<li>Kalibrasi penuh level organisasi</li>
+<li>Multi-tenant dan OAuth/SSO</li>
+<li>Mengubah SOP menjadi model BPMN (Topic 1)</li>
+</ul>
+</div></div>
+<h3 style="margin-top:11pt">Asumsi dan batasan yang harus diakui</h3>
+<ul>
+<li>Data contoh pada demo adalah simulasi &mdash; bukan data nyata PT Javan Cipta Solusi.</li>
+<li>Kualitas analisis bergantung pada kualitas dan kejujuran data yang masuk; anonimitas adalah prasyaratnya, bukan fitur tambahan. Prasyarat lainnya: kolom feedback tertulis &mdash; tanpa itu AI hanya membaca dan memvisualisasi angka.</li>
+<li>Koneksi lewat connector membutuhkan aplikasi yang terdaftar dan persetujuan akses pemilik data; aplikasi custom yang tidak terdaftar &mdash; seperti buatan PT Javan Cipta Solusi sendiri &mdash; disambung lewat MCP + copy prompt, atau memakai upload manual.</li>
+<li>Enam pertanyaan validasi untuk PT Javan sudah disiapkan; jawabannya dapat mengubah detail prototipe, termasuk kolom feedback tertulis dan apakah aplikasi custom mereka punya API.</li>
+</ul>
+<h3 style="margin-top:11pt">Arsitektur dalam satu paragraf</h3>
+<p>Arsitekturnya dual-model, dengan connector layer dan server MCP sebagai pintu masuk data. Pertama, <b>model memori</b>: knowledge graph entitas (orang, target, indikator, bukti, penilai, keputusan) sebagai tabel di Postgres, ditampilkan sebagai daftar jejak bukti (graf hanya toggle sekunder). Kedua, <b>model analisis dan percakapan</b>: AI membaca memori itu, merangkum pola feedback tertulis bila kolomnya ada, menyusun rekomendasi, dan menjawab pertanyaan di atas data yang sama; atas angka saja, ia hanya membaca dan memvisualisasi. Detail stack ada di halaman 11.</p>
+<h3 style="margin-top:9pt">Di mana conversational AI berada</h3>
+<ol>
+<li><b>Saat review:</b> asisten menyiapkan draf pertanyaan recall &mdash; HR yang menyetujui dan mengirimnya; jawaban recall masuk ke graph sebagai bukti.</li>
+<li><b>Saat menerima hasil:</b> karyawan bertanya tentang laporannya sendiri dan mendapat jawaban dari datanya.</li>
+<li><b>Saat bertanya ke data:</b> HRD atau manajer menanyakan pola lintas orang dan mendapat jawaban berkutipan dari knowledge graph.</li>
+</ol>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>10</span></div>
+</div>
+<div class="page">
+<h2>Tech stack dan deployment (riset 27 November 2026)</h2>
+<p>Stack dipilih fresh dari riset, bukan dari diagram arsitektur lama &mdash; dengan batasan nyata: VPS Tencent hampir penuh (terukur 27 November 2026: total 3.659 MB, tersedia 1.283 MB, swap sudah terpakai) dan tenggat pitching 1 Desember 2026.</p>
+<table><tr><th style="width:26%">Lapisan</th><th>Pilihan</th></tr>
+<tr><td>Backend</td><td>Python 3.12 + FastAPI, satu monolit, satu repo, satu proses</td></tr>
+<tr><td>Frontend</td><td>Jinja2 + HTMX + Tailwind, server-rendered, tanpa build step</td></tr>
+<tr><td>Database + graph</td><td>PostgreSQL 16-alpine; graph sebagai tabel (adjacency list + JSONB + CTE rekursif), bukan database graph &mdash; Neo4j tidak muat di VPS (minimum resmi 2 GB)</td></tr>
+<tr><td>MCP server</td><td>FastMCP (SDK resmi Python), di-mount di aplikasi FastAPI yang sama pada <b>/mcp/v1</b>, transport Streamable HTTP</td></tr>
+<tr><td>AI</td><td>Anthropic API, model <b>claude-haiku-5-5</b> (nama model satu konstanta); Sonnet 5.5 hanya cadangan kualitas</td></tr>
+<tr><td>Import CSV/Excel</td><td>openpyxl + modul csv stdlib (bukan pandas); staging &rarr; persetujuan HR &rarr; masuk graph</td></tr>
+<tr><td>Auth</td><td>Web: satu akun HR (email + password) untuk prototipe. MCP: Bearer token per customer, disimpan ter-hash</td></tr>
+<tr><td>Deploy</td><td>Satu aplikasi Dokploy Compose: 2 service (app + db), Traefik sudah ada di VPS; total &plusmn;250&ndash;350 MB RAM</td></tr>
+</table>
+<h3>Spesifikasi MCP (diputuskan 27 November 2026)</h3>
+<p>13 tool: 10 baca (<span class="small">describe_schema, list_imports, list_people, get_person, search_evidence, get_evidence, list_themes, list_alerts, list_development_plans, get_progress</span>) dan 3 tulis (<span class="small">submit_360_results, submit_evidence, propose_decision</span>). Impor masuk staging dan menunggu persetujuan HR sebelum masuk graph. Identitas penilai disembunyikan (hanya peran). MCP hanya untuk agent customer. Satu token Bearer per customer (diterbitkan HR dari dashboard, dapat dicabut, ada masa berlaku + rotasi). Auth Bearer saja untuk prototipe (tanpa OAuth penuh). Resources: skema + BARS (<span class="small">kerjakita://schema, kerjakita://bars/{role_id}</span>); prompt review_brief tidak diekspos &mdash; brief adalah produk kerja agent kita. <span class="small">submit_evidence</span> batch saja (satu batch = satu entri staging). Versioning <span class="small">/mcp/v1</span>. Limit longgar: maks 500 item/batch, 60 panggilan/menit per token. Kunci idempotensi wajib di tool tulis + format error standar. Tidak ada tool update/delete (graph append-only dari sisi MCP; koreksi lewat dashboard) dan tidak ada tool yang menjalankan 360, menilai, atau merekomendasikan.</p>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>11</span></div>
+</div>
+<div class="page">
+<h2>Copy prompt dan rencana ship</h2>
+<h3>Isi copy prompt (diputuskan 27 November 2026)</h3>
+<p>Panduan langkah-demi-langkah untuk agent customer berisi: endpoint MCP (<span class="small">/mcp/v1</span>); autentikasi sebagai placeholder token (token diberikan HR secara terpisah, di luar prompt); skema data; template pemetaan field (kolom mereka &rarr; kolom skema kita); langkah verifikasi (impor uji beberapa record, lalu tunjukkan node graph yang terbentuk); dan daftar &ldquo;jangan&rdquo; eksplisit (jangan membangun fitur analisis/rating/rekomendasi di aplikasi customer &mdash; tugas agent adalah menyambungkan DATA saja). Teks prompt ditulis saat pembangunan, bukan di dokumen ini.</p>
+<h3>Rencana ship: dua horizon</h3>
+<p><b>Horizon 1 &mdash; 1 Desember 2026 (pitch):</b> kerangka hidup read-only &mdash; repo + deploy live, tabel graph + data contoh (3 jabatan, 2 periode), dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. <b>Horizon 2 &mdash; Demo Day:</b> upload Excel manual, asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan &amp; target, detail tema. Urutan prioritas lengkap ada di <span class="small">wayfinder/ship-priority.md</span>.</p>
+<div class="warn"><p><b>Hostinger KVM 4 tidak dibeli untuk prototipe.</b> Stack di atas muat di VPS Tencent, sehingga Rp641.700 di Termin 1 dapat dicoret &mdash; gap Termin 1 menyusut dari Rp719.010 menjadi Rp77.310 terhadap dana Rp3.500.000. Keputusan mencoretnya masih menunggu tim (halaman 14). KVM 4 tetap menjadi jalur pertumbuhan bila nanti butuh Neo4j atau beban multi-tenant naik.</p></div>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>12</span></div>
+</div>
+<div class="page">
+<h2>Risiko dan keberhasilan prototipe</h2>
+<h3>Risiko utama dan mitigasinya</h3>
+<table><tr><th style="width:34%">Risiko</th><th>Mitigasi di konsep ini</th></tr>
+<tr><td>Penilai tidak jujur karena takut teridentifikasi</td><td>Anonimitas penilai; 360 untuk pengembangan, bukan hukuman.</td></tr>
+<tr><td>Produk terbaca sebagai alat pengawasan</td><td>Tidak ada perekaman chat atau insiden harian; yang ditampilkan adalah rekomendasi beserta buktinya.</td></tr>
+<tr><td>Juri menilai dari kacamata conversational AI</td><td>Narasi menyebut Topic 2 secara eksplisit; demo menunjukkan data masuk dan analisis keluar, bukan chatbot penginterogasi.</td></tr>
+<tr><td>Hasil analisis tidak dipakai untuk keputusan</td><td>Output dirancang sebagai bahan keputusan training, promosi, dan karier, bukan skor arsip.</td></tr>
+<tr><td>Scope melebar ke integrasi penuh</td><td>Prototipe dibatasi pada connector layer plus upload manual, tanpa integrasi manual; pilihan Composio vs OpenConnector ditunda sampai setelah 1 Desember.</td></tr>
+<tr><td>Hasil 360 hanya angka</td><td>Kolom feedback dinyatakan sebagai syarat nilai AI; tanpa itu klaim dibatasi pada visualisasi angka.</td></tr>
+<tr><td>VPS kehabisan memori saat demo</td><td>Stack ringan (&plusmn;250&ndash;350 MB) dengan limit memori di kedua container; ukur ulang RAM setelah deploy pertama; jangan menjalankan build di VPS bersamaan dengan beban Hermes.</td></tr>
+</table>
+<h3>Definisi keberhasilan prototipe</h3>
+<p>Angka target keberhasilan <b>belum ditetapkan tim</b>, sehingga dokumen ini tidak mengarangnya. Kriteria demo: <b>Horizon 1 (1 Desember):</b> kerangka read-only live &mdash; data contoh dua periode untuk 3 jabatan (termasuk kolom feedback tertulis) dapat dibaca, dashboard + daftar karyawan + tampilan per orang + jejak bukti dapat diklik, dan setiap rekomendasi dapat ditelusuri ke buktinya. <b>Horizon 2 (Demo Day):</b> upload manual + asisten + MCP bekerja, kesembilan output dihasilkan. Metrik pilot ditetapkan bersama problem owner.</p>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>13</span></div>
+</div>
+<div class="page">
+<h2>Timeline dan pertanyaan yang masih terbuka</h2>
+<h3>Timeline yang sudah diketahui</h3>
+<ul>
+<li>Konsep revisi selesai; PRD v2 ini menjadi acuannya.</li>
+<li>1 Desember 2026: pitching ANGEL (kerangka hidup read-only, Horizon 1).</li>
+<li>Demo Day: Desember 2026 (demo penuh, Horizon 2).</li>
+<li>Berikutnya: pembangunan prototipe mengikuti urutan prioritas ship (<span class="small">wayfinder/ship-priority.md</span>); handoff ke agent coding lewat repo GitHub.</li>
+</ul>
+<h3>Keputusan: yang sudah final, yang masih terbuka</h3>
+<table><tr><th style="width:50%">Sudah diputuskan</th><th>Masih terbuka</th></tr>
+<tr><td>Sembilan output final. Layar final (Analisis AI dipensiunkan; daftar karyawan layar sendiri; tampilan per orang membundel output 1&ndash;4 + 7; jejak bukti daftar + toggle graf). UI: dashboard varian B, jejak bukti campuran. MCP final (13 tool, staging, Bearer per customer, /mcp/v1). Copy prompt (DATA saja). Upload manual jalur utama klien tanpa HRIS; template fleksibel. STAR diganti BARS. Kolom feedback syarat rangkuman AI; tanpa itu AI hanya memvisualisasi angka. Confidence score hanya untuk klaim kualitatif. Stack riset (monolit Python + FastAPI + Postgres). Deploy Dokploy di VPS Tencent; kode di GitHub.</td><td>Apakah 360 di PT Javan menyediakan kolom feedback tertulis; apakah aplikasi custom mereka punya API. Pilihan connector (Composio / OpenConnector self-hosted) &mdash; ditunda sampai setelah 1 Desember. Urutan sub-track pendaftaran: sudah nomor 2 atau masih nomor 3. Hostinger KVM 4 di RAB: dicoret atau tetap (riset menyarankan coret; gap Termin 1 jadi Rp77.310). Keputusan gap Termin 1. Persetujuan arah revisi ini.</td></tr>
+</table>
+<div class="callout"><p><b>Permintaan keputusan dari dokumen ini.</b> Persetujuan atas sembilan output, layar final, spesifikasi MCP + copy prompt, stack, dan rencana ship &mdash; agar pembangunan prototipe satu acuan.</p></div>
+<div class="foot"><span>PRD KerjaKitaAI v2</span><span>14</span></div>
+</div>
+</body></html>

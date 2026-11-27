@@ -1,0 +1,33 @@
+# KerjaKitaAI — Handoff Prototipe
+
+Repo ini adalah acuan pembangunan prototipe KerjaKitaAI untuk ANGEL Innovation Hackathon 2026 (track Artificial Intelligence, problem owner PT Javan Cipta Solusi). Pitching 1 Desember 2026, Demo Day Desember 2026.
+
+## Kode PoC lama
+
+Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakita-ai-poc](https://github.com/Lilulubun/kerjakita-ai-poc). Repo ini berisi dokumen acuan, bukan kode lama.
+
+## Bangun dari sini
+
+- **Stack:** monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1`; model Claude Haiku 5.5. Detail dan alasan: `docs/riset-tech-stack-kerjakitaai.md`.
+- **Deploy:** satu aplikasi Dokploy Compose (2 service: `app` + `db`) di VPS Tencent. Neo4j TIDAK dipakai — graph dimodelkan sebagai tabel di Postgres (adjacency list + JSONB + CTE rekursif).
+- **Horizon 1 (1 Desember):** kerangka hidup read-only — repo + deploy live, tabel graph + data contoh (3 jabatan, 2 periode), dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. Urutan prioritas lengkap: `wayfinder/ship-priority.md`.
+- **Horizon 2 (Demo Day):** upload Excel manual, asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan & target, detail tema.
+
+## Dokumen
+
+- `docs/product-info-kerjakitaai-v2/` — PRD v2 (14 halaman; sumber HTML + outline). Ini acuan utama.
+- `wayfinder/MAP.md` — peta fitur/alur/layar + keputusan; `wayfinder/tickets/` — 13 tiket keputusan (00–13) beserta riset pendukungnya.
+- `wayfinder/peta-data-per-layar.md` — data apa yang tampil di tiap layar.
+- `docs/riset-tech-stack-kerjakitaai.md` — riset stack (27 Nov 2026) + pengukuran VPS.
+
+## Keputusan kunci (ringkas; detail di PRD)
+
+- Sembilan output final: profil kekuatan/kelemahan per orang, rekomendasi training, rekomendasi promosi/jalur karier, strategi pengembangan individu, entity graph/jejak audit, alert digest, analisis progres pengembangan, decision log, resep agent terpandu.
+- Tujuh layar: dashboard, daftar karyawan, tampilan per orang, detail tema, setup jabatan, target, asisten percakapan. Layar Analisis AI dipensiunkan; entity graph bukan layar sendiri (jejak bukti daftar + toggle graf).
+- TIDAK ada layar formulir 360 di prototipe — 360 berjalan konvensional di luar aplikasi; data masuk lewat connector layer atau upload manual CSV/Excel (jalur utama klien tanpa HRIS; template Excel fleksibel, kolom KPI dipetakan HR saat upload).
+- AI hanya merangkum bila data 360 menyertakan kolom feedback tertulis; bila hanya angka, AI hanya membaca dan memvisualisasi angka.
+- MCP: 13 tool (10 baca + 3 tulis), impor masuk staging dan menunggu persetujuan HR, identitas penilai disembunyikan (hanya peran), satu Bearer token per customer, `/mcp/v1`.
+
+## Dokumen biner (tidak ada di repo ini)
+
+PDF PRD v2, deck PPTX untuk PT Javan, RAB, dan dokumen pertanyaan validasi tidak bisa diunggah lewat konektor GitHub (hanya file teks). Dokumen-dokumen itu ada di workspace proyek — minta ke Nawal, atau tambahkan lewat upload di GitHub web.
