@@ -68,3 +68,34 @@ def test_evidence_page_has_no_assessor_identity(hr_client, ids):
     body = hr_client.get("/evidence").text
     assert "assessor_name" not in body
     assert "assessor_email" not in body
+
+
+def test_upload_valid_xlsx_goes_to_staging(hr_client, ids):
+    """Seam HTTP: unggah xlsx valid -> 303 ke detail, baris masuk staging, bukan graph."""
+    pytest.importorskip("app.services.imports", reason="menunggu K2: app/services/imports.py belum merge")
+    _require_template("imports.html")
+    import io
+
+    import openpyxl
+
+    from app.db import one
+
+    person = one("select name from people where id = %s", (ids["person"],))["name"]
+    cycle = one("select label from cycles order by id limit 1")["label"]
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["nama", "jabatan", "periode", "peran_penilai", "feedback", "rating_Kualitas kode"])
+    ws.append([person, "Backend Engineer", cycle, "peer", "Bukti dari tes QA.", 4])
+    bio = io.BytesIO()
+    wb.save(bio)
+
+    before_graph = one("select count(*) as n from assessments")["n"]
+    response = hr_client.post(
+        "/imports",
+        files={"file": ("qa.xlsx", bio.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert response.status_code == 303, response.text
+    import_id = int(response.headers["location"].rsplit("/", 1)[-1])
+    head = one("select status, row_count from imports where id = %s", (import_id,))
+    assert head["status"] == "staging" and head["row_count"] == 1
+    assert one("select count(*) as n from assessments")["n"] == before_graph, "staging tidak boleh menulis graph"
