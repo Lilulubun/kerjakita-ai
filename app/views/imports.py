@@ -21,7 +21,15 @@ async def upload(request: Request, file: UploadFile = File(...)):
         return RedirectResponse("/login", status_code=303)
     from ..services.imports import stage_upload
 
-    import_id = stage_upload(file.filename or "upload.xlsx", await file.read(), request.session.get("hr", "hr"))
+    try:
+        import_id = stage_upload(file.filename or "upload.xlsx", await file.read(), request.session.get("hr", "hr"))
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request,
+            "imports.html",
+            {"imports": repository.imports_list(), "error": str(exc)},
+            status_code=400,
+        )
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
 
 
