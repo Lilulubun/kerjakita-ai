@@ -8,10 +8,10 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 
 ## Bangun dari sini
 
-- **Stack:** monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1`; model Claude Haiku 5.5. Detail dan alasan: `docs/riset-tech-stack-kerjakitaai.md`.
+- **Stack:** monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1`; model `push` lewat router Bubunnn (SDK `openai`, OpenAI-compatible). Detail dan alasan: `docs/riset-tech-stack-kerjakitaai.md`.
 - **Deploy:** satu aplikasi Dokploy Compose (2 service: `app` + `db`) di VPS Tencent. Neo4j TIDAK dipakai — graph dimodelkan sebagai tabel di Postgres (adjacency list + JSONB + CTE rekursif).
-- **Horizon 1 (1 Desember):** kerangka hidup read-only — repo + deploy live, tabel graph + data contoh (3 jabatan, 2 periode), dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. Urutan prioritas lengkap: `wayfinder/ship-priority.md`.
-- **Horizon 2 (Demo Day):** upload Excel manual, asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan & target, detail tema.
+- **Horizon 1 (1 Desember):** kerangka hidup read-only — repo + deploy live, tabel graph + data contoh (3 jabatan, 12 orang, 2 periode), upload Excel manual + staging + persetujuan HR, dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. Urutan prioritas lengkap: `wayfinder/ship-priority.md`.
+- **Horizon 2 (Demo Day):** asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan & target, detail tema.
 
 ## Dokumen
 
