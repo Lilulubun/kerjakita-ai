@@ -52,3 +52,25 @@ def test_token_stored_hashed():
 
     assert token not in str(query("select * from mcp_tokens"))
     revoke_token(token)
+
+
+def test_analyze_ai_path_idempotent(monkeypatch):
+    """Label AI bebas berubah tiap run; jumlah tema/alert tidak boleh tumbuh."""
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    calls = {"n": 0}
+
+    def fake(messages, schema):
+        calls["n"] += 1
+        return {"themes": [{"label": f"tema ai {calls['n']}", "kind": "pattern", "summary": "ringkas"}]}
+
+    import app.ai as ai_module
+    from app.db import one
+    from app.services.analyze import analyze
+
+    monkeypatch.setattr(ai_module, "chat_json", fake)
+    analyze()
+    themes_1 = one("select count(*) as n from themes")["n"]
+    alerts_1 = one("select count(*) as n from alerts")["n"]
+    analyze()
+    assert one("select count(*) as n from themes")["n"] == themes_1
+    assert one("select count(*) as n from alerts")["n"] == alerts_1

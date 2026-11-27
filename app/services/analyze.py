@@ -43,6 +43,20 @@ def analyze(cycle_label: str | None = None) -> dict:
             themes = None
     if themes is None:
         themes = _fallback(rows)
+    # Idempoten untuk jalur AI juga: tema hasil analisis tidak punya bukti dan
+    # tidak dipakai keputusan, jadi ganti bersih tiap run (label AI bebas berubah).
+    execute(
+        """delete from alerts a using themes t
+           where a.theme_id = t.id and t.first_cycle_id = %s
+             and not exists (select 1 from evidence e where e.theme_id = t.id)""",
+        (cycle["id"],),
+    )
+    execute(
+        """delete from themes t where t.first_cycle_id = %s
+             and not exists (select 1 from evidence e where e.theme_id = t.id)
+             and not exists (select 1 from decisions d where d.theme_id = t.id)""",
+        (cycle["id"],),
+    )
     for t in themes:
         execute("insert into themes (label, kind, summary, first_cycle_id) values (%s,%s,%s,%s) on conflict (label, first_cycle_id) do update set summary=excluded.summary", (t["label"], t["kind"] if t["kind"] in ("strength", "risk", "pattern") else "pattern", t["summary"], cycle["id"]))
         th = query("select id from themes where label=%s and first_cycle_id=%s", (t["label"], cycle["id"]))[0]
