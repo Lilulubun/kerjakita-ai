@@ -235,7 +235,7 @@ section,.out,table{break-inside:avoid}
 <tr><td>Frontend</td><td>Jinja2 + HTMX + Tailwind, server-rendered, tanpa build step</td></tr>
 <tr><td>Database + graph</td><td>PostgreSQL 16-alpine; graph sebagai tabel (adjacency list + JSONB + CTE rekursif), bukan database graph &mdash; Neo4j tidak muat di VPS (minimum resmi 2 GB)</td></tr>
 <tr><td>MCP server</td><td>FastMCP (SDK resmi Python), di-mount di aplikasi FastAPI yang sama pada <b>/mcp/v1</b>, transport Streamable HTTP</td></tr>
-<tr><td>AI</td><td>Anthropic API, model <b>claude-haiku-5-5</b> (nama model satu konstanta); Sonnet 5.5 hanya cadangan kualitas</td></tr>
+<tr><td>AI</td><td>Router Bubunnn (OpenAI-compatible), model <b>push</b> (nama model satu konstanta), SDK <b>openai</b> Python; cadangan <span class="small">hermes-vps</span> di router yang sama</td></tr>
 <tr><td>Import CSV/Excel</td><td>openpyxl + modul csv stdlib (bukan pandas); staging &rarr; persetujuan HR &rarr; masuk graph</td></tr>
 <tr><td>Auth</td><td>Web: satu akun HR (email + password) untuk prototipe. MCP: Bearer token per customer, disimpan ter-hash</td></tr>
 <tr><td>Deploy</td><td>Satu aplikasi Dokploy Compose: 2 service (app + db), Traefik sudah ada di VPS; total &plusmn;250&ndash;350 MB RAM</td></tr>
@@ -249,7 +249,7 @@ section,.out,table{break-inside:avoid}
 <h3>Isi copy prompt (diputuskan 27 November 2026)</h3>
 <p>Panduan langkah-demi-langkah untuk agent customer berisi: endpoint MCP (<span class="small">/mcp/v1</span>); autentikasi sebagai placeholder token (token diberikan HR secara terpisah, di luar prompt); skema data; template pemetaan field (kolom mereka &rarr; kolom skema kita); langkah verifikasi (impor uji beberapa record, lalu tunjukkan node graph yang terbentuk); dan daftar &ldquo;jangan&rdquo; eksplisit (jangan membangun fitur analisis/rating/rekomendasi di aplikasi customer &mdash; tugas agent adalah menyambungkan DATA saja). Teks prompt ditulis saat pembangunan, bukan di dokumen ini.</p>
 <h3>Rencana ship: dua horizon</h3>
-<p><b>Horizon 1 &mdash; 1 Desember 2026 (pitch):</b> kerangka hidup read-only &mdash; repo + deploy live, tabel graph + data contoh (3 jabatan, 2 periode), dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. <b>Horizon 2 &mdash; Demo Day:</b> upload Excel manual, asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan &amp; target, detail tema. Urutan prioritas lengkap ada di <span class="small">wayfinder/ship-priority.md</span>.</p>
+<p><b>Horizon 1 &mdash; 1 Desember 2026 (pitch):</b> kerangka hidup read-only &mdash; repo + deploy live, tabel graph + data contoh (3 jabatan, 12 orang, 2 periode) + upload Excel manual (staging + persetujuan HR), dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. <b>Horizon 2 &mdash; Demo Day:</b> asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan &amp; target, detail tema. Urutan prioritas lengkap ada di <span class="small">wayfinder/ship-priority.md</span>.</p>
 <div class="warn"><p><b>Hostinger KVM 4 tidak dibeli untuk prototipe.</b> Stack di atas muat di VPS Tencent, sehingga Rp641.700 di Termin 1 dapat dicoret &mdash; gap Termin 1 menyusut dari Rp719.010 menjadi Rp77.310 terhadap dana Rp3.500.000. Keputusan mencoretnya masih menunggu tim (halaman 14). KVM 4 tetap menjadi jalur pertumbuhan bila nanti butuh Neo4j atau beban multi-tenant naik.</p></div>
 <div class="foot"><span>PRD KerjaKitaAI v2</span><span>12</span></div>
 </div>
@@ -266,7 +266,7 @@ section,.out,table{break-inside:avoid}
 <tr><td>VPS kehabisan memori saat demo</td><td>Stack ringan (&plusmn;250&ndash;350 MB) dengan limit memori di kedua container; ukur ulang RAM setelah deploy pertama; jangan menjalankan build di VPS bersamaan dengan beban Hermes.</td></tr>
 </table>
 <h3>Definisi keberhasilan prototipe</h3>
-<p>Angka target keberhasilan <b>belum ditetapkan tim</b>, sehingga dokumen ini tidak mengarangnya. Kriteria demo: <b>Horizon 1 (1 Desember):</b> kerangka read-only live &mdash; data contoh dua periode untuk 3 jabatan (termasuk kolom feedback tertulis) dapat dibaca, dashboard + daftar karyawan + tampilan per orang + jejak bukti dapat diklik, dan setiap rekomendasi dapat ditelusuri ke buktinya. <b>Horizon 2 (Demo Day):</b> upload manual + asisten + MCP bekerja, kesembilan output dihasilkan. Metrik pilot ditetapkan bersama problem owner.</p>
+<p>Angka target keberhasilan <b>belum ditetapkan tim</b>, sehingga dokumen ini tidak mengarangnya. Kriteria demo: <b>Horizon 1 (1 Desember):</b> kerangka read-only live &mdash; data contoh dua periode untuk 3 jabatan dan 12 orang (termasuk kolom feedback tertulis) dapat dibaca, upload manual bekerja, dashboard + daftar karyawan + tampilan per orang + jejak bukti dapat diklik, dan setiap rekomendasi dapat ditelusuri ke buktinya. <b>Horizon 2 (Demo Day):</b> asisten + MCP bekerja, kesembilan output dihasilkan. Metrik pilot ditetapkan bersama problem owner.</p>
 <div class="foot"><span>PRD KerjaKitaAI v2</span><span>13</span></div>
 </div>
 <div class="page">
