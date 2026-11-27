@@ -3,6 +3,23 @@
 Target: VPS Tencent (1 GB RAM), Ubuntu, Dokploy terpasang. Satu aplikasi Compose:
 `app` (FastAPI/uvicorn port 8000) + `db` (postgres:16-alpine, volume `dbdata`).
 
+## 0. Urutan deploy (pasti, jangan dibalik)
+
+Setiap deploy, jalankan berurutan:
+
+1. Deploy aplikasi di Dokploy (build image + `docker compose up -d`). Container `db` harus
+   `healthy` dulu; `app` menunggu lewat `depends_on: condition: service_healthy`.
+2. **Migrate**: `docker compose run --rm app python -m migrations.migrate`.
+3. **Seed (opsional, sekali per DB baru)**: `docker compose run --rm app python -m app.services.seed`.
+4. **Healthz**: `curl -fsS https://kerjakita.<domain>/healthz` harus `{"ok":true}`.
+5. **Smoke**: `BASE_URL=https://kerjakita.<domain> make smoke` (healthz + login + 6 route utama).
+
+Langkah 4 gagal berarti migrasi/DB belum benar; jangan lanjut ke langkah 5.
+Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env shell.
+
+> **Peringatan `DATABASE_URL`:** di compose, host DB adalah `db`, bukan `127.0.0.1` atau
+> `localhost`. Nilai lokal (`127.0.0.1:5433`) hanya untuk mesin dev dan akan gagal di VPS.
+
 ## 1. Prasyarat
 
 - Dokploy jalan dan bisa diakses (biasanya `http://<IP-VPS>:3000`).
@@ -22,18 +39,19 @@ Target: VPS Tencent (1 GB RAM), Ubuntu, Dokploy terpasang. Satu aplikasi Compose
 
 ## 3. Env wajib
 
-| Variabel | Contoh / catatan |
-|---|---|
-| `DATABASE_URL` | `postgresql://kerjakita:<password>@db:5432/kerjakita` — host **`db`**, bukan localhost |
-| `SESSION_SECRET` | string acak panjang, mis. `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
-| `HR_EMAIL` | email HR untuk login aplikasi |
-| `HR_PASSWORD` | kata sandi HR (ganti dari default demo) |
-| `OPENAI_BASE_URL` | `https://router.bubunnn.studio/v1` |
-| `OPENAI_API_KEY` | kunci router Bubunnn (isi lewat UI Dokploy, bukan repo) |
-| `AI_MODEL` | `push` |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | dipakai service `db`; samakan dengan `DATABASE_URL` |
+| Variabel | Wajib | Contoh / catatan |
+|---|---|---|
+| `DATABASE_URL` | ya | `postgresql://kerjakita:<password>@db:5432/kerjakita` — host **`db`**, bukan localhost |
+| `SESSION_SECRET` | ya | string acak panjang, mis. `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
+| `HR_EMAIL` | ya | email HR untuk login aplikasi |
+| `HR_PASSWORD` | ya | kata sandi HR (ganti dari default demo) |
+| `OPENAI_BASE_URL` | ya | `https://router.bubunnn.studio/v1` |
+| `OPENAI_API_KEY` | tidak | kunci router Bubunnn (isi lewat UI Dokploy, bukan repo). Kosong -> app tetap jalan, analisis pakai fallback deterministik |
+| `AI_MODEL` | ya | `push` |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | ya | dipakai service `db`; samakan dengan `DATABASE_URL` |
 
-Tanpa `OPENAI_API_KEY`, app tetap jalan dan analisis jatuh ke fallback deterministik.
+Tanpa `OPENAI_API_KEY`, app tetap jalan: `/assistant` dan analisis memakai fallback
+non-AI. Isi key hanya kalau jawaban AI sungguhan dibutuhkan saat demo.
 
 ## 4. Migrasi saat deploy
 
@@ -54,7 +72,7 @@ ikut jalan tiap deploy. Aman diulang: `migrations/migrate.py` mencatat versi di 
 
 ```bash
 curl -fsS https://kerjakita.<domain>/healthz          # {"ok":true}
-BASE_URL=https://kerjakita.<domain> make smoke        # healthz + login + 5 route
+BASE_URL=https://kerjakita.<domain> make smoke        # healthz + login + 6 route utama + /assistant
 ```
 
 `scripts/smoke.sh` login memakai `HR_EMAIL`/`HR_PASSWORD` dari env shell; exit non-zero
