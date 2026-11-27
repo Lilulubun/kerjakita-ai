@@ -73,7 +73,7 @@ def test_invalid_bearer_token_rejected(client, app_module):
         "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "qa", "version": "0"}},
     }
     response = client.post(
-        prefix,
+        prefix.rstrip("/") + "/",
         headers={"Authorization": "Bearer token-palsu", "Accept": "application/json, text/event-stream"},
         content=json.dumps(body),
     )
@@ -88,5 +88,5 @@ def test_missing_token_rejected(client, app_module):
     if prefix is None:
         pytest.skip("menunggu K4: mount /mcp/v1 belum ada")
 
-    response = client.post(prefix, headers={"Accept": "application/json, text/event-stream"}, json={})
+    response = client.post(prefix.rstrip("/") + "/", headers={"Accept": "application/json, text/event-stream"}, json={})
     assert response.status_code in (401, 403), f"tanpa token -> {response.status_code}, harus 401/403"
