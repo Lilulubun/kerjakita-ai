@@ -2,7 +2,7 @@
 
 **Tujuan:** produk bisa dibuka di browser dan diklik di depan audiens tanggal 1 Desember,
 dengan cakupan seminimal mungkin. Stack: monolit Python 3.12 + FastAPI + Postgres 16,
-Jinja2 + HTMX + Tailwind, FastMCP di `/mcp/v1`, Claude Haiku 5.5
+Jinja2 + HTMX + Tailwind, FastMCP di `/mcp/v1`, model `push` via router Bubunnn (SDK `openai`)
 (rekomendasi riset 27 Nov 2026 — lihat `files/riset-tech-stack-kerjakitaai.md`).
 Deploy: satu aplikasi Dokploy Compose (app + db) di VPS Tencent, kode di GitHub.
 
@@ -12,7 +12,7 @@ Sesuatu yang bisa dibuka di browser dan diklik di depan audiens. Tulis belakanga
 
 ### P0 — Fondasi (harus ada sebelum apa pun)
 1. Repo + Dokploy Compose + halaman "hello" live di VPS (buktikan jalur deploy).
-2. Tabel graph + **data contoh**: 3 jabatan, ±10 orang, **2 periode** — periode kedua
+2. Tabel graph + **data contoh**: 3 jabatan, 12 orang, **2 periode** — periode kedua
    inilah yang membuat analisis progres (output 7) bisa didemo.
 3. Upload Excel manual — template fleksibel (kolom inti tetap, kolom KPI dipetakan HR
    saat upload) + staging + persetujuan HR. Tanpa data masuk, tidak ada yang didemo.
@@ -27,7 +27,7 @@ Selesai. Itu saja yang harus hidup tanggal 1 Desember.
 
 ## Horizon 2 — Demo Day (demo penuh)
 
-7. **Asisten percakapan** minimal (Haiku 5.5, tanya-jawab atas graph dengan kutipan
+7. **Asisten percakapan** minimal (model `push`, tanya-jawab atas graph dengan kutipan
    wajib: kutipan + sumber + peran penilai).
 8. **Server MCP `/mcp/v1`** — 13 tool (10 baca + 3 tulis staging), Bearer per customer.
    Tool baca dulu, lalu tool tulis.
@@ -43,7 +43,7 @@ Selesai. Itu saja yang harus hidup tanggal 1 Desember.
 
 ## Aturan main selama build
 - Satu analisis utuh dulu (data contoh masuk → profil + rekomendasi keluar), baru tambah fitur.
-- Claude tidak pernah menulis langsung ke graph: validasi Pydantic → staging →
+- Model tidak pernah menulis langsung ke graph: validasi Pydantic → staging →
   persetujuan HR → baru masuk graph.
 - Angka (ratings, rata-rata) dihitung deterministik + traceability (sumber + rumus);
   confidence score hanya untuk klaim turunan kualitatif.
