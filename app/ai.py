@@ -16,7 +16,7 @@ def _client() -> OpenAI:
     key = config.OPENAI_API_KEY()
     if not key:
         raise AIMissingKey("OPENAI_API_KEY kosong; jalankan tanpa AI (fallback) atau isi env")
-    return OpenAI(base_url=config.OPENAI_BASE_URL(), api_key=key)
+    return OpenAI(base_url=config.OPENAI_BASE_URL(), api_key=key, timeout=30, max_retries=1)
 
 
 def chat(messages: list[dict[str, str]], schema: dict[str, Any] | None = None) -> str:
