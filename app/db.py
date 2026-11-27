@@ -5,8 +5,12 @@ import psycopg
 from psycopg.rows import dict_row
 
 
-def _conn():
+def connect():
     return psycopg.connect(os.environ.get("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita"), row_factory=dict_row)
+
+
+def _conn():
+    return connect()
 
 
 def query(sql: str, params: tuple = ()) -> list[dict[str, Any]]:
