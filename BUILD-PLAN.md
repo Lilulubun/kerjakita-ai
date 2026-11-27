@@ -68,7 +68,7 @@ Branch `build/cto`. Deliverable:
 6. `app/mcp_server.py`: FastMCP mount `/mcp/v1`, 13 tool sesuai tiket 08, Bearer token hash + scope + rate limit sederhana, resources skema + BARS, tanpa prompt review_brief.
 Acceptance: `python -m app.services.analyze` jalan (dengan key -> AI, tanpa key -> fallback); `pytest tests/test_ai.py` (mock/offline) hijau; MCP list tools = 13.
 
-### K5 — QA & keamanan (QA) — tahap 1-2 selesai (8e5d1c0, 00311b8); review dua sumbu final menyusul
+### K5 — QA & keamanan (QA) — SELESAI: M1-M9 + R1 fixed, report final (docs/QA-REPORT.md), 68 passed tanpa xfail
 Branch `build/qa`. Deliverable:
 1. `tests/test_smoke.py`: login redirect, 6 route utama 200, 404 data tidak ada.
 2. `tests/test_security.py`: route tanpa sesi -> redirect, upload non-xlsx ditolak, token MCP disimpan hash (bukan plaintext), kutipan tidak membocorkan identitas penilai.
