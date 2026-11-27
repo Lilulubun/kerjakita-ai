@@ -82,3 +82,9 @@ def ids(seeded):
         "theme": db_one("select id from themes order by id limit 1")["id"],
         "cycle": db_one("select id from cycles order by id limit 1")["id"],
     }
+
+
+@pytest.fixture(autouse=True)
+def _no_live_ai(monkeypatch):
+    """Tes tidak boleh memanggil router AI: analyze/asisten selalu jalur fallback."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
