@@ -1,0 +1,84 @@
+"""Fixture bersama untuk tes QA (K5).
+
+DB memakai Postgres lokal dari BUILD-PLAN; tes tidak membuat DB sendiri.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+os.environ.setdefault("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
+os.environ.setdefault("SESSION_SECRET", "qa-test-secret")
+
+HR_EMAIL = os.environ.get("HR_EMAIL", "hr@kerjakita.local")
+HR_PASSWORD = os.environ.get("HR_PASSWORD", "kerjakita-demo")
+
+# 6 route utama Horizon 1 (dashboard, karyawan, orang, tema, bukti, impor).
+MAIN_ROUTES = ["/", "/employees", "/evidence", "/imports"]
+
+# Semua route yang wajib minta sesi HR.
+PROTECTED_ROUTES = ["/", "/employees", "/evidence", "/imports", "/assistant", "/themes/1", "/employees/1"]
+
+
+@pytest.fixture(scope="session")
+def app_module():
+    from app.main import app
+
+    return app
+
+
+@pytest.fixture()
+def client(app_module):
+    from fastapi.testclient import TestClient
+
+    return TestClient(app_module, follow_redirects=False)
+
+
+@pytest.fixture()
+def hr_client(client):
+    response = client.post("/login", data={"email": HR_EMAIL, "password": HR_PASSWORD})
+    assert response.status_code == 303, response.text
+    return client
+
+
+def db_one(sql: str, params: tuple = ()):
+    from app.db import one
+
+    return one(sql, params)
+
+
+@pytest.fixture(scope="session")
+def seeded():
+    """Jalankan seed K2 sekali. Skip bila tiket K2 belum merge."""
+    pytest.importorskip("app.services.seed", reason="menunggu K2: app/services/seed.py belum merge")
+
+    from app.services import seed
+
+    for name in ("run", "main", "seed", "seed_all"):
+        entry = getattr(seed, name, None)
+        if callable(entry):
+            entry()
+            break
+    else:
+        pytest.fail("app/services/seed.py tidak punya entry point run()/main()/seed()")
+
+    assert db_one("select id from people order by id limit 1"), "seed jalan tapi tabel people kosong"
+    return True
+
+
+@pytest.fixture(scope="session")
+def ids(seeded):
+    """ID nyata dari data seed, dipakai tes 200 supaya tidak bergantung angka tetap."""
+    return {
+        "person": db_one("select id from people order by id limit 1")["id"],
+        "theme": db_one("select id from themes order by id limit 1")["id"],
+        "cycle": db_one("select id from cycles order by id limit 1")["id"],
+    }
