@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Impor · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Impor assessment</h1>
+<p class="muted">Unggah file Excel assessment. Baris masuk staging dan hanya masuk graph setelah persetujuan HR.</p>
+<section class="card">
+  <h2>Unggah file</h2>
+  <form method="post" action="/imports" enctype="multipart/form-data" class="stack">
+    <label>File Excel (.xlsx) <input type="file" name="file" accept=".xlsx" required></label>
+    <button class="btn primary" type="submit">Unggah</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Riwayat impor</h2>
+  {% if imports %}
+  <table><thead><tr><th>File</th><th>Status</th><th>Baris</th><th>Oleh</th><th>Waktu</th></tr></thead>
+  <tbody>{% for i in imports %}<tr>
+    <td><a href="/imports/{{ i.id }}">{{ i.filename }}</a></td>
+    <td><span class="badge {{ 'success' if i.status == 'approved' else ('danger' if i.status == 'rejected' else '') }}">{{ i.status|status_label }}</span></td>
+    <td>{{ i.row_count }}</td><td>{{ i.uploaded_by }}</td>
+    <td>{{ i.created_at }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada riwayat impor.</p>{% endif %}
+</section>
+{% endblock %}

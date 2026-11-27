@@ -1,0 +1,19 @@
+<section class="card answer">
+  <h2>Jawaban</h2>
+  {% if answer %}
+    {% if answer is string %}
+      <p>{{ answer }}</p>
+    {% elif answer.text %}
+      <p>{{ answer.text }}</p>
+      {% if answer.quote %}<blockquote class="quote">“{{ answer.quote }}”{% if answer.assessor_role %} — {{ answer.assessor_role }}{% endif %}</blockquote>{% endif %}
+      {% if answer.sources %}
+        <ul class="list">{% for s in answer.sources %}<li><blockquote class="quote">{{ s.quote }}</blockquote><p class="muted">{{ s.assessor_role or "" }}</p></li>{% endfor %}</ul>
+      {% endif %}
+      {% if answer.refusal %}<p class="badge warning">{{ answer.refusal }}</p>{% endif %}
+    {% else %}
+      <p>{{ answer }}</p>
+    {% endif %}
+  {% else %}
+    <p class="muted">Belum ada jawaban. Ajukan pertanyaan di atas.</p>
+  {% endif %}
+</section>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="muted">Antrean HR: aksi pengembangan, alert, dan tema dari assessment tim.</p>
+<div class="grid cols-3">
+  <div class="card stat-card"><span class="stat-label">Aksi terbuka</span><span class="stat">{{ actions|length }}</span><span class="muted">rencana menunggu tindak lanjut</span></div>
+  <div class="card stat-card"><span class="stat-label">Alert terbuka</span><span class="stat">{{ alerts|length }}</span><span class="muted">butuh keputusan HR</span></div>
+  <div class="card stat-card"><span class="stat-label">Tema terdeteksi</span><span class="stat">{{ themes|length }}</span><span class="muted">pola dari assessment tim</span></div>
+</div>
+<section class="card">
+  <h2>Daftar aksi</h2>
+  {% if actions %}
+  <table><thead><tr><th>Karyawan</th><th>Aksi</th><th>Siklus</th><th>Status</th><th>Jatuh tempo</th></tr></thead>
+  <tbody>{% for p in actions %}<tr>
+    <td><a href="/employees/{{ p.person_id }}">{{ p.person_name }}</a></td>
+    <td>{{ p.item }}</td><td>{{ p.cycle_label }}</td>
+    <td><span class="badge {{ p.status }}">{{ p.status|status_label }}</span></td>
+    <td>{{ p.due_on or "-" }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada aksi pengembangan yang terbuka.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Alert</h2>
+  {% if alerts %}
+  <ul class="list">{% for a in alerts %}
+    <li><span class="badge {{ a.severity }}">{{ a.severity }}</span>
+        <span class="badge">{{ a.kind }}</span>
+        <a href="/themes/{{ a.theme_id }}">{{ a.theme_label }}</a>
+        <span class="muted">· {{ a.cycle_label }}</span>
+        <p class="muted">{{ a.action }}</p></li>
+  {% endfor %}</ul>
+  {% else %}<p class="empty">Tidak ada alert terbuka.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Ringkasan tema</h2>
+  {% if themes %}
+  <table><thead><tr><th>Tema</th><th>Jenis</th><th>Bukti</th></tr></thead>
+  <tbody>{% for t in themes %}<tr>
+    <td><a href="/themes/{{ t.id }}">{{ t.label }}</a></td>
+    <td><span class="badge {{ 'success' if t.kind == 'strength' else ('danger' if t.kind == 'risk' else '') }}">{{ t.kind }}</span></td>
+    <td>{{ t.evidence_count }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada tema.</p>{% endif %}
+</section>
+{% endblock %}

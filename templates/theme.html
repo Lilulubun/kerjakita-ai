@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ theme.label }} · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>{{ theme.label }}</h1>
+<p><span class="badge {{ 'success' if theme.kind == 'strength' else ('danger' if theme.kind == 'risk' else '') }}">{{ theme.kind }}</span>
+{% if theme.confidence is not none %}<span class="badge">keyakinan {{ theme.confidence|rating }}</span>{% endif %}</p>
+{% if theme.summary %}<section class="card"><h2>Ringkasan</h2><p>{{ theme.summary }}</p></section>{% endif %}
+<section class="card">
+  <h2>Kutipan</h2><p class="muted">{{ evidence|length }} bukti</p>
+  {% if evidence %}
+  <ul class="list">{% for e in evidence %}
+    <li><blockquote class="quote">{{ e.quote }}</blockquote>
+      <p class="muted">Peran penilai: {{ e.assessor_role or "-" }}{% if e.person_name %} · <a href="/employees/{{ e.person_id }}">{{ e.person_name }}</a>{% endif %}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}</p></li>
+  {% endfor %}</ul>
+  {% else %}<p class="empty">Belum ada kutipan untuk tema ini.</p>{% endif %}
+</section>
+{% endblock %}

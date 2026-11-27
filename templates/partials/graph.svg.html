@@ -1,0 +1,20 @@
+{% set w = 760 %}{% set row_h = 34 %}{% set top = 10 %}
+{% set h = top*2 + nodes|length*row_h %}
+{% set pos = {} %}{% for n in nodes %}{% if pos.update({n.id: loop.index0}) %}{% endif %}{% endfor %}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ w }} {{ h }}" class="graph-svg" role="img" aria-label="Graf bukti karyawan">
+  {% for n in nodes %}
+  {% set cx = 70 if n.kind == 'person' else (330 if n.kind == 'evidence' else 600) %}
+  {% set cy = top + pos[n.id]*row_h + row_h/2 %}
+  <circle cx="{{ cx }}" cy="{{ cy }}" r="6" class="node node-{{ n.kind }}"></circle>
+  <text x="{{ cx + 12 }}" y="{{ cy + 4 }}" class="node-label">{{ n.label }}{% if n.kind == 'evidence' %} (bukti){% endif %}</text>
+  {% endfor %}
+  {% for e in edges %}
+  {% set s = nodes|selectattr('id','equalto',e.source)|first %}
+  {% set t = nodes|selectattr('id','equalto',e.target)|first %}
+  {% if s and t %}
+  {% set sx = 70 if s.kind == 'person' else (330 if s.kind == 'evidence' else 600) %}
+  {% set tx = 70 if t.kind == 'person' else (330 if t.kind == 'evidence' else 600) %}
+  <line x1="{{ sx + 6 }}" y1="{{ top + pos[s.id]*row_h + row_h/2 }}" x2="{{ tx - 6 }}" y2="{{ top + pos[t.id]*row_h + row_h/2 }}" class="edge"></line>
+  {% endif %}
+  {% endfor %}
+</svg>

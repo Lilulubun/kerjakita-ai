@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Impor #{{ import.id }} · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Impor #{{ import.id }}: {{ import.filename }}</h1>
+<p><span class="badge {{ 'success' if import.status == 'approved' else ('danger' if import.status == 'rejected' else '') }}">{{ import.status|status_label }}</span>
+<span class="muted">{{ import.row_count }} baris · diunggah {{ import.uploaded_by }} · {{ import.created_at }}</span></p>
+{% if import.status == 'staging' %}
+<div class="row">
+  <form method="post" action="/imports/{{ import.id }}/approve"><button class="btn primary" type="submit">Setujui</button></form>
+  <form method="post" action="/imports/{{ import.id }}/reject"><button class="btn danger" type="submit">Tolak</button></form>
+</div>
+{% endif %}
+<section class="card">
+  <h2>Baris staging</h2>
+  {% if rows %}
+  <table><thead><tr><th>#</th><th>Payload</th><th>Status</th><th>Catatan</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.id }}</td><td><code>{{ r.payload }}</code></td>
+    <td><span class="badge {{ 'success' if r.status == 'accepted' else ('danger' if r.status == 'rejected' else '') }}">{{ r.status }}</span></td>
+    <td>{{ r.error or "-" }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Tidak ada baris.</p>{% endif %}
+</section>
+{% endblock %}
