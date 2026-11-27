@@ -1,10 +1,10 @@
-import os
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from .config import SESSION_SECRET
 from .mcp_server import mcp_app
 from .views import assistant, auth, dashboard, evidence, imports, people, themes
 
@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 def create_app() -> FastAPI:
     app = FastAPI(title="KerjaKitaAI")
-    app.add_middleware(SessionMiddleware, secret_key=os.environ.get("SESSION_SECRET", "dev-only-secret"), same_site="lax")
+    app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET(), same_site="lax")
     app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
     app.mount("/mcp/v1", mcp_app(), name="mcp")
 

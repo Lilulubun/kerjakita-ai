@@ -13,7 +13,6 @@ COPY app ./app
 COPY migrations ./migrations
 COPY static ./static
 COPY templates ./templates
-COPY wayfinder ./wayfinder
 
 RUN useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app

@@ -12,7 +12,7 @@ Setiap deploy, jalankan berurutan:
 2. **Migrate**: `docker compose run --rm app python -m migrations.migrate`.
 3. **Seed (opsional, sekali per DB baru)**: `docker compose run --rm app python -m app.services.seed`.
 4. **Healthz**: `curl -fsS https://kerjakita.<domain>/healthz` harus `{"ok":true}`.
-5. **Smoke**: `BASE_URL=https://kerjakita.<domain> make smoke` (healthz + login + 6 route utama).
+5. **Smoke**: `BASE_URL=https://kerjakita.<domain> make smoke` (healthz + login + 6 route utama + /assistant).
 
 Langkah 4 gagal berarti migrasi/DB belum benar; jangan lanjut ke langkah 5.
 Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env shell.
@@ -33,6 +33,8 @@ Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env s
 2. Nama: `kerjakita`. Provider: GitHub, repo `Lilulubun/kerjakita-ai`, branch `main`,
    Compose path: `docker-compose.yml`.
 3. **Environment** — tempel isi `.env` (lihat tabel di bawah). Jangan taruh secret di repo.
+   Set `ENV=prod` di VPS: tanpa `SESSION_SECRET` terisi, container `app` sengaja gagal start
+   (fail-fast, bukan diam-diam memakai secret default).
 4. **Domains** -> Add Domain: host `kerjakita.<domain>`, container port `8000`,
    HTTPS via Let's Encrypt.
 5. Deploy.
@@ -42,6 +44,7 @@ Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env s
 | Variabel | Wajib | Contoh / catatan |
 |---|---|---|
 | `DATABASE_URL` | ya | `postgresql://kerjakita:<password>@db:5432/kerjakita` — host **`db`**, bukan localhost |
+| `ENV` | ya | `prod` di VPS. Dengan `ENV=prod`, app menolak start (`RuntimeError`) kalau `SESSION_SECRET` kosong; `dev` memakai default lokal |
 | `SESSION_SECRET` | ya | string acak panjang, mis. `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
 | `HR_EMAIL` | ya | email HR untuk login aplikasi |
 | `HR_PASSWORD` | ya | kata sandi HR (ganti dari default demo) |
@@ -105,10 +108,10 @@ Salin keluar VPS minimal mingguan (`scp`/rclone). Volume `dbdata` saja bukan bac
    ```bash
    docker compose exec -T db createdb -U kerjakita kerjakita_restore
    docker compose exec -T db pg_restore -U kerjakita -d kerjakita_restore --clean --if-exists < dump.dump
-   docker compose exec -T db psql -U kerjakita -d kerjakita_restore -c 'select count(*) from employees;'
+   docker compose exec -T db psql -U kerjakita -d kerjakita_restore -c 'select count(*) from people;'
    ```
 
-2. Bandingkan jumlah baris tabel inti dengan produksi (`employees`, `assessments`, `evidence`).
+2. Bandingkan jumlah baris tabel inti dengan produksi (`people`, `assessments`, `evidence`).
 3. Hapus database uji: `docker compose exec -T db dropdb -U kerjakita kerjakita_restore`.
 
 Restore penuh (produksi rusak): stop `app`, `pg_restore --clean --if-exists` ke `kerjakita`,
