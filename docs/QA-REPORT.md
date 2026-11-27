@@ -1,40 +1,47 @@
 # QA Report — Horizon 1 (K5)
 
-Branch: `build/qa`. DB: `postgresql://bubunnn@127.0.0.1:5433/kerjakita` (Postgres 18 lokal).
-Tes: `tests/test_smoke.py`, `tests/test_security.py`, `tests/test_mcp.py` (fixture bersama: `tests/conftest.py`).
+Branch: `build/qa` · DB: `postgresql://bubunnn@127.0.0.1:5433/kerjakita` (Postgres 18 lokal)
+Jalankan: `.venv/bin/python -m pytest -q` (`.venv` = symlink ke `../kerjakita-ai/.venv`)
 
-## Status tes terhadap kontrak
+Status terakhir: `17 passed, 32 skipped, 0 failed` di atas scaffold K0 (+ K1 belum merge ke branch ini).
+Skip selalu berarti "menunggu tiket lain" dan hilang sendiri setelah merge; tidak ada tes yang dipaksa hijau.
 
-Terakhir jalan: `2a6282a` (scaffold K0) — K1/K2/K3/K4 belum merge, `build/horizon-1` == `main`.
+## Cakupan tes
 
-| File | Hasil | Menunggu |
+| File | Isi | Menunggu |
 |---|---|---|
-| `tests/test_smoke.py` | 3 passed, 9 skipped | K2 (`app/services/seed.py`) untuk 200 + 404, K3 untuk template layar |
-| `tests/test_security.py` | 11 passed, 8 skipped | K2 (seed), K4 (`app/mcp_server.py`) untuk `issue_token` |
-| `tests/test_mcp.py` | 5 skipped | K4 (`app/mcp_server.py`, mount `/mcp/v1`) |
+| `tests/conftest.py` | fixture client, sesi HR, seed K2, id nyata dari DB | K2 |
+| `tests/test_smoke.py` | login (303/401), 4 route 200, 404 data tidak ada | K2, K3 |
+| `tests/test_pages.py` | 6 route utama 200, 404 `/employees/999999` + `/themes/999999`, halaman orang tidak memuat nama penilai | K2, K3 |
+| `tests/test_security.py` | 7 route + 3 POST tanpa sesi, upload non-xlsx 400 tanpa jejak, token MCP sha256, anonimitas penilai | K2, K4 |
+| `tests/test_mcp.py` | 13 tool terdaftar, mount `/mcp/v1`, token invalid 401/403 | K4 |
+| `tests/test_seed_counts.py` | seed idempoten: roles 3, people 12, cycles 2, assessments 96 | K2 |
 
-`14 passed, 22 skipped` — nol gagal di scaffold. Skip bukan lulus: semuanya menunggu tiket lain dan akan jalan otomatis setelah merge.
+## Status acceptance per tiket
 
-### Yang sudah hijau (kontrak K0 terbukti)
+Bukti dijalankan ulang oleh QA setelah merge; kolom "bukti" adalah perintah yang dipakai.
 
-- `/` tanpa sesi → `303 /login`; `POST /login` kredensial benar → `303 /`; salah → `401`.
-- 7 route terlindungi + 3 `POST` impor tanpa sesi → `303 /login`; `POST /logout` membersihkan sesi.
-
-### Yang belum bisa diverifikasi (menunggu merge)
-
-1. 6 route utama 200 dengan data seed; 404 untuk person/tema/impor yang tidak ada (K2+K3).
-2. Upload non-xlsx ditolak 400 tanpa menulis baris `imports` (K2). **Catatan Spec:** `app/views/imports.py` memanggil `stage_upload` tanpa menangkap `ValueError`, jadi penolakan berisiko jadi 500, bukan 400. Tes menuntut 400; kalau nanti merah, perbaikan ada di `app/views/imports.py` (pemilik Cindy) bukan di tes.
-3. Token MCP tersimpan sebagai hash sha256 hex, bukan plaintext (K4).
-4. 13 tool MCP + mount `/mcp/v1` + token invalid → 401/403 (K4).
-5. Halaman orang tidak memuat identitas penilai, hanya `assessor_role` (K2+K3).
+| Tiket | Acceptance | Status |
+|---|---|---|
+| K1 Infra | `bash -n scripts/smoke.sh`, compose valid, CI file valid | pending (branch `build/devops` belum merge ke `build/qa`) |
+| K2 Data | seed 2x tidak duplikat, upload→approve menambah graph, reject tidak menyentuh graph | pending: `app/services/seed.py` + `imports.py` belum ada |
+| K3 UI | 6 route utama 200, tanpa horizontal scroll 320px, graf lewat tombol, form upload bisa submit | pending: 8 template layar belum ada |
+| K4 CTO | `analyze` jalan dengan/tanpa key, `pytest tests/test_ai.py`, MCP list 13 tool | pending: `app/ai.py`, `app/services/analyze.py`, `app/mcp_server.py` belum ada |
+| K5 QA | `make check` hijau di `build/horizon-1`, report memuat status K1–K4 | tes siap, report kerangka siap |
 
 ## Review dua sumbu `build/horizon-1`
 
-Belum bisa dijalankan: branch `build/horizon-1` masih menunjuk commit scaffold yang sama dengan `main`
-(`git log main..build/horizon-1` kosong; `build/backend`, `build/cto`, `build/frontend`, `build/devops` juga kosong).
-Bagian ini diisi setelah K1–K4 merge: temuan per severity (Blocker / Major / Minor / Nit) + perintah bukti.
+Belum dijalankan: `build/horizon-1` baru berisi scaffold + K1 + K5 (`git log main..build/horizon-1`).
+Diisi setelah K1–K4 merge: **Standards** (konvensi repo, `GLOSSARY.md`, batas modul dalam, trust boundary keamanan, code smell Fowler) dan **Spec** (kecocokan acceptance tiket + perilaku eksternal di seam tes), dengan severity Blocker/Major/Minor/Nit dan perintah bukti.
+
+## Temuan untuk pemilik file
+
+1. **Backend (`app/services/imports.py`, K2)**: `stage_upload` wajib melempar `ValueError` dengan pesan jelas untuk file non-xlsx dan baris tanpa kolom inti, dan tidak boleh menulis baris `imports` sebelum validasi lolos. Tes `test_non_xlsx_upload_rejected` menuntut `400` dan jumlah `imports` tidak berubah.
+2. **Cindy (`app/views/imports.py`)**: view memanggil `stage_upload` tanpa menangkap `ValueError`, sehingga penolakan validasi jadi `500`. Perlu `try/except ValueError` → `400` (atau `422`, lihat keputusan di bawah). QA tidak mengubah `app/**`.
+3. **CTO (K4)**: `app/mcp_server.py` harus mengekspos instance FastMCP (nama modul: `mcp`, `server`, atau `mcp_server`) dan `issue_token(customer)` yang mengembalikan plaintext sekali pakai. Tes menyimpan plaintext itu dan memastikan tidak ada di tabel `mcp_tokens`.
+4. **Frontend (K3)**: 8 template layar + `partials/` belum ada, semua tes 200/page skip. Halaman orang tidak boleh menampilkan nama penilai, cukup `assessor_role`.
 
 ## Keputusan yang perlu Cindy
 
-1. `app/views/imports.py`: tangkap `ValueError` dari `stage_upload` dan balas 400 dengan pesan jelas (trust boundary, bukan kosmetik). Saya tidak mengubah `app/**`.
-2. Konfirmasi target status untuk upload non-xlsx: `400` (dipakai tes) atau `422`.
+1. Status HTTP upload non-xlsx: `400` (dipakai tes) atau `422`.
+2. Perbaikan `app/views/imports.py` (tangkap `ValueError`) dikerjakan Cindy atau didelegasikan ke Backend.

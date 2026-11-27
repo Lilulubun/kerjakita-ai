@@ -34,7 +34,8 @@ def test_logout_clears_session(hr_client):
     "filename",
     ["data.csv", "data.xls", "data.txt", "data"],
 )
-def test_non_xlsx_upload_rejected(hr_client, seeded, filename):
+def test_non_xlsx_upload_rejected(hr_client, filename):
+    pytest.importorskip("app.services.imports", reason="menunggu K2: app/services/imports.py belum merge")
     before = db_one("select count(*) as n from imports")["n"]
     response = hr_client.post(
         "/imports",
@@ -42,6 +43,7 @@ def test_non_xlsx_upload_rejected(hr_client, seeded, filename):
     )
     assert response.status_code == 400, f"{filename} -> {response.status_code} (harus 400, bukan 500/sukses)"
     assert db_one("select count(*) as n from imports")["n"] == before
+    assert not response.text.strip().startswith("Internal Server Error")
 
 
 def test_mcp_token_stored_as_hash_not_plaintext(seeded):
