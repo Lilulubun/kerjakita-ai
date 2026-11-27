@@ -18,3 +18,7 @@ Istilah kanonik yang dipakai peta Wayfinder dan PRD. Diperbarui saat istilah dip
 - **Keterlacakan (traceability)** — untuk data kuantitatif: tiap angka tertaut ke sumber + rumus perhitungannya.
 - **Agent loop** — pekerjaan tetap agent per karyawan: memeriksa gap saat impor, mengawasi rencana antar periode, menyusun draf pertanyaan recall, belajar dari override HR. Bertindak otonom pada DATA, tidak pernah pada ORANG.
 - **Decision log** — calon output: tiap analisis dikaitkan dengan keputusan yang berubah karenanya atau "belum ada", lengkap dengan metrik dan tanggal pengecekan.
+- **Staging** — antrean data hasil impor (Excel atau MCP) yang belum masuk graph; HR menyetujui atau menolak. Data staging tidak pernah dihitung sebagai angka resmi.
+- **Theme (tema)** — pola yang diekstrak dari feedback tertulis lintas penilai dalam satu periode, dengan kind strength/risk/pattern dan confidence (klaim kualitatif).
+- **Evidence trail (jejak bukti)** — rantai kutipan verbatim dari penilai ke tema/keputusan; identitas penilai disembunyikan, hanya perannya yang tampil.
+- **Astryx tokens** — variabel desain resmi (`--color-*`, `--font-*`, `--radius-*`) dari tema neutral Astryx yang di-vendor ke `static/astryx/`, dipakai semua komponen tanpa React.

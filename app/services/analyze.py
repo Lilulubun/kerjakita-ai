@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+import json
+from collections import Counter
+
+from .. import ai, config
+from ..db import execute, query
+
+SCHEMA = {"type": "object", "properties": {"themes": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "kind": {"type": "string"}, "summary": {"type": "string"}}, "required": ["label", "kind", "summary"], "additionalProperties": False}}}, "required": ["themes"], "additionalProperties": False}
+
+
+def _rows(cycle_label: str | None):
+    if cycle_label:
+        return query("select a.assessor_role, a.feedback_text, p.name as person_name from assessments a left join people p on p.id=a.person_id join cycles c on c.id=a.cycle_id where c.label=%s", (cycle_label,)), cycle_label
+    cyc = query("select label from cycles order by starts_on desc limit 1")
+    if not cyc:
+        return [], None
+    label = cyc[0]["label"]
+    return query("select a.assessor_role, a.feedback_text, p.name as person_name from assessments a left join people p on p.id=a.person_id join cycles c on c.id=a.cycle_id where c.label=%s", (label,)), label
+
+
+def _fallback(rows):
+    words = Counter()
+    for r in rows:
+        if r.get("feedback_text"):
+            words.update(w.strip(".,;:!?()\"'").lower() for w in r["feedback_text"].split() if len(w) > 4)
+    themes = [{"label": f"pola-{w}", "kind": "pattern", "summary": f"Fallback deterministik: kata '{w}' paling sering."} for w, n in words.most_common(3)]
+    return themes or [{"label": "pola-umum", "kind": "pattern", "summary": "Tidak ada feedback pada periode ini."}]
+
+
+def analyze(cycle_label: str | None = None) -> dict:
+    rows, label = _rows(cycle_label)
+    cyc = query("select * from cycles where label=%s", (label,))
+    if not cyc:
+        return {"cycle": label, "themes": [], "source": "fallback-empty"}
+    cycle = cyc[0]
+    themes = None
+    if config.OPENAI_API_KEY():
+        try:
+            data = ai.chat_json([{"role": "system", "content": "Ringkaskan feedback 360 menjadi max 3 tema singkat Bahasa Indonesia."}, {"role": "user", "content": json.dumps([{"role": r["assessor_role"], "text": r["feedback_text"]} for r in rows if r.get("feedback_text")], ensure_ascii=False)}], SCHEMA)
+            themes = data["themes"]
+        except Exception:
+            themes = None
+    if themes is None:
+        themes = _fallback(rows)
+    for t in themes:
+        execute("insert into themes (label, kind, summary, first_cycle_id) values (%s,%s,%s,%s) on conflict (label, first_cycle_id) do update set summary=excluded.summary", (t["label"], t["kind"] if t["kind"] in ("strength", "risk", "pattern") else "pattern", t["summary"], cycle["id"]))
+        th = query("select id from themes where label=%s and first_cycle_id=%s", (t["label"], cycle["id"]))[0]
+        execute("insert into alerts (theme_id, cycle_id, kind, severity, action) values (%s,%s,'new','medium',%s) on conflict do nothing", (th["id"], cycle["id"], t["summary"]))
+    return {"cycle": label, "themes": themes, "source": "ai" if themes and config.OPENAI_API_KEY() else "fallback"}
+
+
+if __name__ == "__main__":
+    print(json.dumps(analyze(), ensure_ascii=False, indent=1))
