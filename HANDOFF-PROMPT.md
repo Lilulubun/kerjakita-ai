@@ -21,7 +21,7 @@ Bangun prototipe KerjaKitaAI dari repo ini: https://github.com/Lilulubun/kerjaki
 
 ## Stack — sudah diputuskan, jangan diganti
 
-- Monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1`; model Claude Haiku 5.5
+- Monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1`; model `push` lewat router Bubunnn (SDK `openai`, OpenAI-compatible)
 
 ## Jangan dibangun dulu
 
