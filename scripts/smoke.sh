@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Smoke check: /healthz, login, lalu 5 route utama. Exit non-zero bila ada yang gagal.
+# Smoke check: /healthz, login (cookie sesi), lalu 6 route utama + /assistant.
+# Exit non-zero bila ada yang gagal. Butuh DB ter-migrate + seed (id 1 ada).
 # Pakai: BASE_URL=http://127.0.0.1:8000 ./scripts/smoke.sh
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://127.0.0.1:8000}"
 HR_EMAIL="${HR_EMAIL:-hr@kerjakita.local}"
 HR_PASSWORD="${HR_PASSWORD:-kerjakita-demo}"
+SMOKE_PERSON_ID="${SMOKE_PERSON_ID:-1}"
+SMOKE_THEME_ID="${SMOKE_THEME_ID:-1}"
 
 command -v curl >/dev/null || { echo "curl tidak ada; pasang curl dulu" >&2; exit 2; }
 
@@ -15,9 +18,9 @@ failed=0
 
 report() { # status name detail
   if [ "$1" = ok ]; then
-    printf 'ok   %-12s %s\n' "$2" "$3"
+    printf 'ok   %-16s %s\n' "$2" "$3"
   else
-    printf 'FAIL %-12s %s\n' "$2" "$3"
+    printf 'FAIL %-16s %s\n' "$2" "$3"
     failed=1
   fi
 }
@@ -35,7 +38,7 @@ else
   report fail healthz "$code $body"
 fi
 
-# 2. login: form 200, submit 303
+# 2. login: form 200, submit 303 (cookie tersimpan di $jar)
 code="$(get_code "$BASE_URL/login")"
 [ "$code" = 200 ] && report ok login-form "$code" || report fail login-form "$code"
 
@@ -43,8 +46,9 @@ code="$(curl -sS -o /dev/null -w '%{http_code}' -b "$jar" -c "$jar" \
   -d "email=$HR_EMAIL" -d "password=$HR_PASSWORD" "$BASE_URL/login")"
 [ "$code" = 303 ] && report ok login-post "$code" || report fail login-post "$code"
 
-# 3. route utama (butuh sesi HR)
-for path in / /employees /evidence /assistant /imports; do
+# 3. route utama dengan sesi HR
+for path in / /employees "/employees/$SMOKE_PERSON_ID" "/themes/$SMOKE_THEME_ID" \
+  /evidence /imports /assistant; do
   code="$(get_code "$BASE_URL$path")"
   [ "$code" = 200 ] && report ok "$path" "$code" || report fail "$path" "$code"
 done
