@@ -3,11 +3,9 @@ from __future__ import annotations
 
 import os
 
-import psycopg
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-DB_URL = os.environ.get("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
+from ..db import connect
 
 # (role name, [(indicator, target, unit, direction)])
 ROLES = [
@@ -122,7 +120,7 @@ def role_of(index: int) -> str:
 
 
 def seed() -> None:
-    with psycopg.connect(DB_URL, row_factory=dict_row) as conn, conn.cursor() as cur:
+    with connect() as conn, conn.cursor() as cur:
         cur.executemany(
             "insert into cycles (label, starts_on, ends_on) values (%s, %s, %s) on conflict (label) do nothing",
             CYCLES,
@@ -280,11 +278,6 @@ def _insert(cur: psycopg.Cursor, sql: str, params: tuple) -> int | None:
 def _exists(cur: psycopg.Cursor, sql: str, params: tuple) -> bool:
     cur.execute(sql, params)
     return cur.fetchone() is not None
-
-
-def _person_id(cur: psycopg.Cursor, name: str) -> int:
-    cur.execute("select id from people where name = %s order by id limit 1", (name,))
-    return cur.fetchone()["id"]
 
 
 def _indicator_id(cur: psycopg.Cursor, role_name: str, indicator_name: str) -> int:

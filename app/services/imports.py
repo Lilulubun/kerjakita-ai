@@ -6,11 +6,9 @@ import json
 import os
 
 import openpyxl
-import psycopg
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-DB_URL = os.environ.get("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
+from ..db import connect
 
 CORE_COLUMNS = ["nama", "jabatan", "periode", "peran_penilai", "feedback"]
 ASSESSOR_ROLES = ("self", "peer", "manager", "report")
@@ -76,7 +74,7 @@ def _parse(filename: str, data: bytes) -> tuple[list[dict], dict]:
 
 def stage_upload(filename: str, data: bytes, uploaded_by: str = "hr") -> int:
     parsed, mapping = _parse(filename, data)
-    with psycopg.connect(DB_URL, row_factory=dict_row) as conn, conn.cursor() as cur:
+    with connect() as conn, conn.cursor() as cur:
         cur.execute(
             "insert into imports (filename, status, mapping, row_count, uploaded_by) values (%s, 'staging', %s, %s, %s) returning id",
             (filename, Jsonb(mapping), len(parsed), uploaded_by),
@@ -92,7 +90,7 @@ def stage_upload(filename: str, data: bytes, uploaded_by: str = "hr") -> int:
 
 
 def review(import_id: int, approve: bool, reviewer: str = "hr") -> str:
-    with psycopg.connect(DB_URL, row_factory=dict_row) as conn, conn.cursor() as cur:
+    with connect() as conn, conn.cursor() as cur:
         cur.execute("select * from imports where id = %s for update", (import_id,))
         head = cur.fetchone()
         if head is None:
