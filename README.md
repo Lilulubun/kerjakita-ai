@@ -19,6 +19,8 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 - `wayfinder/MAP.md` — peta fitur/alur/layar + keputusan; `wayfinder/tickets/` — 13 tiket keputusan (00–13) beserta riset pendukungnya.
 - `wayfinder/peta-data-per-layar.md` — data apa yang tampil di tiap layar.
 - `docs/riset-tech-stack-kerjakitaai.md` — riset stack (27 Nov 2026) + pengukuran VPS.
+- `docs/diagram-arsitektur-knowledge-graph.html` — diagram arsitektur knowledge graph (diperbarui 28 Nov 2026; Neo4j diganti tabel Postgres, jejak bukti daftar + toggle graf). Buka file ini di browser.
+- `docs/riset-graph-hindsight.md` — riset implementasi graph Hindsight (Vectorize, lisensi MIT): graph dibangun saat ingest, Constellation canvas 2D dengan layout hash-ring deterministik — acuan implementasi toggle graf.
 
 ## Keputusan kunci (ringkas; detail di PRD)
 
