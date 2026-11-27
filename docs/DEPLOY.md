@@ -72,7 +72,7 @@ ikut jalan tiap deploy. Aman diulang: `migrations/migrate.py` mencatat versi di 
 
 ```bash
 curl -fsS https://kerjakita.<domain>/healthz          # {"ok":true}
-BASE_URL=https://kerjakita.<domain> make smoke        # healthz + login + 5 route
+BASE_URL=https://kerjakita.<domain> make smoke        # healthz + login + 6 route utama + /assistant
 ```
 
 `scripts/smoke.sh` login memakai `HR_EMAIL`/`HR_PASSWORD` dari env shell; exit non-zero
