@@ -12,7 +12,7 @@ Setiap deploy, jalankan berurutan:
 2. **Migrate**: `docker compose run --rm app python -m migrations.migrate`.
 3. **Seed (opsional, sekali per DB baru)**: `docker compose run --rm app python -m app.services.seed`.
 4. **Healthz**: `curl -fsS https://kerjakita.<domain>/healthz` harus `{"ok":true}`.
-5. **Smoke**: `BASE_URL=https://kerjakita.<domain> make smoke` (healthz + login + 6 route utama).
+5. **Smoke**: `BASE_URL=https://kerjakita.<domain> make smoke` (healthz + login + 6 route utama + /assistant).
 
 Langkah 4 gagal berarti migrasi/DB belum benar; jangan lanjut ke langkah 5.
 Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env shell.
@@ -105,10 +105,10 @@ Salin keluar VPS minimal mingguan (`scp`/rclone). Volume `dbdata` saja bukan bac
    ```bash
    docker compose exec -T db createdb -U kerjakita kerjakita_restore
    docker compose exec -T db pg_restore -U kerjakita -d kerjakita_restore --clean --if-exists < dump.dump
-   docker compose exec -T db psql -U kerjakita -d kerjakita_restore -c 'select count(*) from employees;'
+   docker compose exec -T db psql -U kerjakita -d kerjakita_restore -c 'select count(*) from people;'
    ```
 
-2. Bandingkan jumlah baris tabel inti dengan produksi (`employees`, `assessments`, `evidence`).
+2. Bandingkan jumlah baris tabel inti dengan produksi (`people`, `assessments`, `evidence`).
 3. Hapus database uji: `docker compose exec -T db dropdb -U kerjakita kerjakita_restore`.
 
 Restore penuh (produksi rusak): stop `app`, `pg_restore --clean --if-exists` ke `kerjakita`,
