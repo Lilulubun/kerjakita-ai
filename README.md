@@ -15,6 +15,7 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 
 ## Dokumen
 
+- `HANDOFF-PROMPT.md` — prompt siap tempel untuk coding agent; baca ini dulu sebelum mulai membangun.
 - `docs/product-info-kerjakitaai-v2/` — PRD v2 (14 halaman; sumber HTML + outline). Ini acuan utama.
 - `wayfinder/MAP.md` — peta fitur/alur/layar + keputusan; `wayfinder/tickets/` — 13 tiket keputusan (00–13) beserta riset pendukungnya.
 - `wayfinder/peta-data-per-layar.md` — data apa yang tampil di tiap layar.
