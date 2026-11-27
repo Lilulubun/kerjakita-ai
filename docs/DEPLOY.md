@@ -33,6 +33,8 @@ Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env s
 2. Nama: `kerjakita`. Provider: GitHub, repo `Lilulubun/kerjakita-ai`, branch `main`,
    Compose path: `docker-compose.yml`.
 3. **Environment** — tempel isi `.env` (lihat tabel di bawah). Jangan taruh secret di repo.
+   Set `ENV=prod` di VPS: tanpa `SESSION_SECRET` terisi, container `app` sengaja gagal start
+   (fail-fast, bukan diam-diam memakai secret default).
 4. **Domains** -> Add Domain: host `kerjakita.<domain>`, container port `8000`,
    HTTPS via Let's Encrypt.
 5. Deploy.
@@ -42,6 +44,7 @@ Langkah 5 butuh data seed (route detail memakai id 1) dan kredensial HR di env s
 | Variabel | Wajib | Contoh / catatan |
 |---|---|---|
 | `DATABASE_URL` | ya | `postgresql://kerjakita:<password>@db:5432/kerjakita` — host **`db`**, bukan localhost |
+| `ENV` | ya | `prod` di VPS. Dengan `ENV=prod`, app menolak start (`RuntimeError`) kalau `SESSION_SECRET` kosong; `dev` memakai default lokal |
 | `SESSION_SECRET` | ya | string acak panjang, mis. `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
 | `HR_EMAIL` | ya | email HR untuk login aplikasi |
 | `HR_PASSWORD` | ya | kata sandi HR (ganti dari default demo) |
