@@ -15,7 +15,7 @@
   <tbody>{% for a in assessments %}<tr>
     <td>{{ a.cycle_label }}</td>
     <td>{{ a.assessor_role }}</td>
-    <td>{{ (a.ratings.values()|list|first)|rating if a.ratings else "-" }}</td>
+    <td>{% if a.ratings %}<ul class="ratings">{% for name, val in a.ratings.items() %}<li>{{ name }}: {{ val|rating }}</li>{% endfor %}</ul>{% else %}-{% endif %}</td>
     <td>{{ a.feedback_text or "-" }}</td>
   </tr>{% endfor %}</tbody></table>
   {% else %}<p class="empty">Belum ada assessment.</p>{% endif %}
