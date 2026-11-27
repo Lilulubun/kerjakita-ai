@@ -97,11 +97,11 @@ CI menjalankan migrasi, seed, pytest, `bash -n scripts/smoke.sh`, dan smoke hidu
 | K2 Data | seed idempoten 3 jabatan/12 orang/2 periode/96 assessment; upload→approve; reject aman | **Lulus**: `test_seed_counts.py` + `test_imports.py` hijau; upload xlsx valid lewat HTTP → 303 staging tanpa menulis graph; non-xlsx → 400 tanpa baris `imports`. |
 | K3 UI | 6 route 200; 320px tanpa scroll; graf lewat tombol; upload bisa submit | **Lulus** kecuali 320px yang belum diuji browser (bukti statis: `@media (max-width: 640px)`, tabel scroll internal, `overflow-x:auto` pada wrapper graf). 4 indikator rating tampil. |
 | K4 CTO | `analyze` AI+fallback idempoten; `test_ai` hijau; MCP 13 tool + auth | **Lulus**: 13 tool, token sha256, scope fail-closed, rate limit 60/menit, batch 500, idempotensi tulis + analisis, resources skema+BARS. |
-| K5 QA | `make check` hijau; report memuat status K1–K4 | **Lulus**: 68 passed, smoke 10/10, report ini. |
+| K5 QA | `make check` hijau; report memuat status K1–K4 | **Lulus**: 69 passed, smoke 10/10, report ini. |
 
 ## 7. Sisa pekerjaan
 
 1. Verifikasi 320px di browser sungguhan (butuh mata manusia atau Playwright; di luar run ini).
 2. `docker build` + `docker compose up` di mesin/VPS ber-docker sebelum demo.
-3. Putuskan minor §5 mana yang masuk Horizon 1 (usul: `m5` login throttle dan `n1` dedupe evidence,
-   keduanya murah) dan sisanya dicatat untuk Horizon 2.
+3. Keputusan Cindy: seluruh minor §5 ditunda ke **Horizon 2**; Horizon 1 ditutup tanpa temuan mayor.
+   `m5`, `m6`, `m9b` dan sisa §5 masuk backlog Horizon 2 bersama dedupe evidence setelah reject.
