@@ -1,6 +1,7 @@
 # Riset Tech Stack — Prototipe KerjaKitaAI
 
 **Tanggal:** 27 November 2026
+**Pembaruan 2026-11-28:** model diputuskan `push` lewat router Bubunnn (OpenAI-compatible, SDK `openai`). Bagian harga Claude di bawah dipertahankan sebagai catatan riset historis, bukan konfigurasi aktif.
 **Tujuan:** memilih stack untuk prototipe yang di-deploy di VPS Tencent via Dokploy, kode di GitHub, dan bisa ditunjukkan tanggal 1 Desember 2026.
 **Prinsip riset:** tidak ada asumsi lama yang dianggap sudah diputuskan — termasuk diagram Neo4j/Postgres dari 24 November, yang di sini dinilai sebagai satu opsi di antara yang lain.
 
@@ -14,7 +15,7 @@
 | Frontend | **Jinja2 + HTMX + Tailwind** (server-rendered, tanpa build step) |
 | Database + graph | **PostgreSQL 16-alpine** — graph dimodelkan sebagai tabel (adjacency list + JSONB), bukan graph DB |
 | MCP server | **FastMCP (SDK resmi Python `mcp`)**, di-mount di aplikasi FastAPI yang sama pada `/mcp/v1` (Streamable HTTP) |
-| AI | **Anthropic API, model `claude-haiku-5-5`** (Haiku 5.5); Sonnet 5.5 hanya sebagai cadangan kualitas |
+| AI | **Bubunnn router, model `push`** (OpenAI-compatible, SDK `openai`); `hermes-vps` di router yang sama sebagai cadangan |
 | Import CSV/Excel | **openpyxl** (bukan pandas) + parser CSV stdlib; staging → persetujuan HR → masuk graph |
 | Auth | Web: sesi email + password (satu akun HR untuk prototipe). MCP: Bearer token per customer, disimpan ter-hash |
 | Deploy | **Satu aplikasi Dokploy Compose**: 2 service (`app` + `db`), Traefik sudah ada di VPS |
@@ -59,7 +60,7 @@ Traefik (sudah ada di VPS, Dokploy)
                    shared_buffers=128MB, max_connections=20
 ```
 
-Secrets (kunci API Anthropic, password DB, dsb.) lewat **tab Environment Dokploy** — tidak pernah di-commit ke repo.
+Secrets (kunci API Bubunnn, password DB, dsb.) lewat **tab Environment Dokploy** — tidak pernah di-commit ke repo.
 
 ### 1.2 Anggaran RAM (estimasi, bukan janji)
 
@@ -98,7 +99,9 @@ Konsekuensinya besar: 13 tool MCP itu **thin wrapper di atas fungsi service yang
 
 Auth MCP: middleware yang membaca header `Authorization: Bearer <token>` **per request**, mencocokkan hash-nya ke `mcp_tokens`, lalu menyimpan identitas customer di ContextVar untuk dipakai tool. Perangkap yang harus dihindari: kredensial yang hanya dibaca dari environment (satu identitas untuk semua pemanggil) — itu bug keamanan yang nyata pada pola mount ini, sudah didokumentasikan di beberapa hardening spec publik.
 
-### 1.5 Claude: Haiku 5.5, dipatok namanya
+### 1.5 Model: Bubunnn `push` (diputuskan 2026-11-28)
+
+Keputusan 2026-11-28 mengganti Claude Haiku 5.5 dengan model `push` dari router Bubunnn. Tabel harga Claude di bawah adalah catatan riset 27 November, bukan konfigurasi aktif.
 
 | Model | Harga input / output per 1 juta token | Konteks | Status |
 |---|---|---|---|
@@ -108,13 +111,13 @@ Auth MCP: middleware yang membaca header `Authorization: Bearer <token>` **per r
 
 Aturan praktis:
 
-- **Nama model satu konstanta** (env var `CLAUDE_MODEL`, default `claude-haiku-5-5`) — ganti model berarti ganti satu baris, bukan berburu string di kode.
-- **Prompt dijaga di bawah 100 ribu token** (chunk bukti per orang) — di atas garis itu harga naik 5×. Tokenizer Haiku 5.5 juga menghitung teks yang sama ±30% lebih banyak token daripada Haiku 4.5.
-- **Prompt caching** untuk system prompt + definisi BARS (cache read $0,01/juta token) — bagian yang sama di semua panggilan tidak dibayar penuh berulang kali.
-- **Batch API (diskon 50%)** untuk analisis saat impor (tema, alert digest) — pekerjaannya asinkron, jadi tidak perlu jawaban instan.
-- **Anggaran:** RAB menyediakan US$20 untuk API Claude. Dengan harga Haiku 5.5, US$20 ≈ 200 juta token input — prototipe akan menghabiskan sebagian kecilnya. Dengan Sonnet 5.5, US$20 ≈ 10 juta token input — masih cukup untuk prototipe, tapi tidak ada alasan membayar 20× lipat sebelum terbukti Haiku kurang.
-- **Ke mana model dipakai:** asisten percakapan (Haiku 5.5, jawaban atas graph dengan kutipan wajib: kutipan + sumber + peran penilai); analisis impor (tema, alert digest, rekomendasi — Haiku 5.5 dulu, Sonnet 5.5 hanya untuk langkah penulisan rekomendasi bila kualitas Haiku terbukti kurang). SDK: paket Python `anthropic`, Messages API, klien async.
-- **Validasi output:** JSON dari Claude **selalu divalidasi terhadap skema Pydantic sebelum ditulis ke database**. Model tidak pernah menulis langsung ke graph — jalurnya selalu: Claude mengusulkan (teks/JSON) → kode memvalidasi → staging/persetujuan HR → baru masuk graph.
+- **Nama model satu konstanta** (env var `AI_MODEL`, default `push`) — ganti model berarti ganti satu baris, bukan berburu string di kode.
+- **Konteks 200 ribu token**, dengan overhead router sekitar 7,6 ribu token per panggilan. Jaga chunk bukti per orang tetap kecil.
+- **Tanpa prompt caching berbayar** di prototipe; kirim system prompt ringkas dan definisi BARS secukupnya.
+- **Tanpa Batch API**; analisis saat impor dijalankan sebagai job background di proses aplikasi.
+- **Biaya:** model `push` tercatat nol di konfigurasi provider. Tetap catat pemakaian token agar bisa dihitung ulang bila harga berubah.
+- **Ke mana model dipakai:** asisten percakapan (jawaban atas graph dengan kutipan wajib: kutipan + sumber + peran penilai) dan analisis impor (tema, alert digest, rekomendasi). SDK: paket Python `openai`, Chat Completions, `json_schema` untuk output terstruktur dan `tools` untuk agent.
+- **Validasi output:** JSON dari model **selalu divalidasi terhadap skema Pydantic sebelum ditulis ke database**. Model tidak pernah menulis langsung ke graph — jalurnya selalu: Claude mengusulkan (teks/JSON) → kode memvalidasi → staging/persetujuan HR → baru masuk graph.
 
 ### 1.6 Import CSV/Excel
 
@@ -132,13 +135,13 @@ Satu akun HR untuk prototipe: email + password, hash bcrypt, sesi server-side (c
 kerjakita-ai/
 ├── docker-compose.dokploy.yml   # 2 service: app + db
 ├── Dockerfile                   # python:3.12-slim, uvicorn
-├── pyproject.toml               # fastapi, uvicorn, sqlalchemy, anthropic, mcp, openpyxl
+├── pyproject.toml               # fastapi, uvicorn, sqlalchemy, openai, mcp, openpyxl
 ├── app/
 │   ├── main.py                  # FastAPI app, mount /mcp/v1
 │   ├── db.py                    # engine + session SQLAlchemy
 │   ├── models.py                # tabel graph
 │   ├── auth.py                  # sesi web + token Bearer MCP
-│   ├── llm.py                   # klien Anthropic, konstanta nama model
+│   ├── llm.py                   # klien OpenAI-compatible (Bubunnn), konstanta model push
 │   ├── services/                # import, analisis, tema, alert, keputusan
 │   ├── mcp_server.py            # 13 tool + 2 resource FastMCP
 │   ├── templates/               # Jinja2 — 7 layar
@@ -156,13 +159,13 @@ Satu Dockerfile, satu file compose, dua service. Tidak ada monorepo, tidak ada w
 Setiap pilihan dikaitkan ke kebutuhan konkret, bukan pujian generik:
 
 1. **VPS hampir penuh → monolit Python + Postgres.** Satu-satunya kombinasi yang muat di ±350 MB dari 1.283 MB yang tersedia, dengan headroom untuk Hermes. Semua alternatif yang "lebih benar secara arsitektur" (Neo4j, Next.js, microservice) gagal di angka ini dulu, sebelum soal lain.
-2. **Satu orang membangun → satu bahasa, satu proses, satu repo.** Python di semua tempat: web, MCP, impor Excel, pemanggilan Claude. Tidak ada kontrak API antara frontend dan backend yang harus dijaga, tidak ada dua bahasa, tidak ada service kedua yang harus di-deploy dan di-debug. Nawal (koordinator teknis + desain) bisa memegang seluruhnya; desainer UI/UX (Fastwork) bekerja pada template Jinja/Tailwind yang sama, bukan pada repo frontend terpisah.
+2. **Satu orang membangun → satu bahasa, satu proses, satu repo.** Python di semua tempat: web, MCP, impor Excel, pemanggilan model. Tidak ada kontrak API antara frontend dan backend yang harus dijaga, tidak ada dua bahasa, tidak ada service kedua yang harus di-deploy dan di-debug. Nawal (koordinator teknis + desain) bisa memegang seluruhnya; desainer UI/UX (Fastwork) bekerja pada template Jinja/Tailwind yang sama, bukan pada repo frontend terpisah.
 3. **Tenggat 1 Desember (4 hari) → tanpa build step.** FastAPI + Jinja + HTMX: yang di-deploy adalah kode Python apa adanya (`pip install` lalu jalan). Tidak ada `npm run build`, tidak ada bundler, tidak ada CI yang harus disiapkan dulu. Dokploy bisa build di server langsung.
 4. **Graph kecil, query tetangga → Postgres cukup.** Kebutuhan graph-nya adalah lookup tetangga dan daftar kronologis ("jejak bukti"), bukan algoritma graph. Database graph tidak memberi apa-apa pada skala ini kecuali tagihan RAM 2 GB.
 5. **MCP 13 tool + staging + token Bearer → FastMCP di dalam FastAPI.** Tool MCP dan halaman web berbagi fungsi service dan tabel staging yang sama — aturan "impor menunggu persetujuan HR" dan "identitas penilai disembunyikan (hanya peran)" diterapkan sekali, bukan dua kali di dua service. Keputusan tiket 08 (Bearer saja, `/mcp/v1`, batch-only, limit longgar, kunci idempotensi) semuanya adalah konfigurasi di lapisan ini, bukan service baru.
-6. **Asisten menjawab atas seluruh graph dengan kutipan → retrieval di Postgres + Haiku 5.5.** Bukti diambil dari database sebagai konteks, jawaban wajib mengutip (kutipan + sumber + peran). Ini aturan aplikasi, dan paling mudah diterapkan ketika asisten dan database tinggal di proses yang sama.
+6. **Asisten menjawab atas seluruh graph dengan kutipan → retrieval di Postgres + model `push`.** Bukti diambil dari database sebagai konteks, jawaban wajib mengutip (kutipan + sumber + peran). Ini aturan aplikasi, dan paling mudah diterapkan ketika asisten dan database tinggal di proses yang sama.
 7. **Klien tanpa HRIS adalah jalur utama → upload Excel adalah fitur kelas satu, bukan pinggiran.** openpyxl + staging + pemetaan kolom HR adalah alur yang sama dengan impor MCP — keduanya bermuara di tabel `imports` yang sama.
-8. **Anggaran API kecil (US$20) → Haiku 5.5.** 20× lebih murah dari Sonnet 5.5 per token, dengan konteks 1 juta token. Uang itu cukup untuk seluruh demo; Sonnet hanya dipakai bila kualitas Haiku terbukti kurang pada satu langkah spesifik.
+8. **Model `push` lewat router Bubunnn.** Konteks 200 ribu token, output maksimum 64 ribu, dan biaya tercatat nol. Jalur cadangan `hermes-vps` ada di router yang sama.
 
 ---
 
@@ -175,8 +178,8 @@ Setiap pilihan dikaitkan ke kebutuhan konkret, bukan pujian generik:
 | **Django** (ganti FastAPI) | Admin bawaan gratis (berguna untuk persetujuan staging) | FastAPI menang di dua hal yang lebih penting di sini: mounting FastMCP yang bersih, dan bobot lebih ringan. Admin staging bisa dibuat sebagai 1–2 halaman Jinja. |
 | **Microservice terpisah** (web + MCP + worker) | Pemisahan bersih | Menggandakan deployment, auth, dan permukaan database untuk tim satu orang. Monolit dengan modul yang rapi memberi 90% manfaatnya dengan sepertiga pekerjaan. |
 | **SQLite** (ganti Postgres) | Lebih ringan lagi (nol container, file saja) | Postgres lebih aman untuk tulis bersamaan (HR menyetujui staging sementara MCP menulis impor) dan jalur upgrade ke multi-tenant sudah jelas. SQLite adalah **cadangan yang sah** bila Postgres bermasalah — bukan pilihan utama. (Catatan: OpenConnector sendiri memakai SQLite, jadi pola ini bukan hal aneh.) |
-| **LangChain / LlamaIndex** untuk agent | Abstraksi agent siap pakai | Logika agent di sini bersifat custom (staging, kutipan, BARS, persetujuan manusia). Framework menambah abstraksi tanpa nilai pada skala ini — panggilan langsung ke SDK Anthropic lebih sederhana dan lebih mudah di-debug. |
-| **Self-host LLM (Ollama)** di VPS | Tanpa biaya API | Mustahil: 2 vCPU, tanpa GPU, RAM 3,6 GB — dan pitch produk ini adalah Claude. |
+| **LangChain / LlamaIndex** untuk agent | Abstraksi agent siap pakai | Logika agent di sini bersifat custom (staging, kutipan, BARS, persetujuan manusia). Framework menambah abstraksi tanpa nilai pada skala ini — panggilan langsung ke SDK OpenAI-compatible lebih sederhana dan lebih mudah di-debug. |
+| **Self-host LLM (Ollama)** di VPS | Tanpa biaya API | Mustahil: 2 vCPU, tanpa GPU, RAM 3,6 GB — dan pitch produk ini adalah process intelligence, bukan model tertentu. |
 | **React/Vue SPA terpisah** | Interaktivitas penuh | 7 layar ini mayoritas daftar, detail, dan form — tepat untuk server-rendered + HTMX. SPA menambah repo kedua, build kedua, dan kontrak API — tanpa kebutuhan yang menuntutnya. |
 
 ---
@@ -185,11 +188,11 @@ Setiap pilihan dikaitkan ke kebutuhan konkret, bukan pujian generik:
 
 1. **OOM killer.** Risiko terbesar bukan bug, melainkan RAM. Pasang limit memori di kedua container (`deploy.resources.limits.memory`), jaga `shared_buffers` Postgres tetap 128 MB, dan jangan menjalankan build di VPS bersamaan dengan beban Hermes. Setelah deploy pertama, periksa `free -m`: bila `available` jatuh di bawah ±500 MB, ada yang bocor.
 2. **Build Node di server.** Bila ada yang mengusulkan Next.js/React, ingat: build-nya tidak boleh jalan di VPS ini. Build di GitHub Actions atau jangan pakai JS framework.
-3. **Haiku 4.5.** Jangan mematok `claude-haiku-4-5` — jendela dukungannya sudah lewat. Patok `claude-haiku-5-5`, dan jaga prompt <100 ribu token (di atas itu harga 5×).
-4. **Claude menulis langsung ke graph.** Jangan pernah. Selalu: validasi Pydantic → staging → persetujuan HR. Satu baris bukti yang salah atribut merusak janji auditabilitas produk ini.
+3. **Axis effort yang tidak ada.** Model `push` tidak punya axis effort; jangan kirim `reasoning_effort`. Pakai role `system`, bukan `developer`.
+4. **Model menulis langsung ke graph.** Jangan pernah. Selalu: validasi Pydantic → staging → persetujuan HR. Satu baris bukti yang salah atribut merusak janji auditabilitas produk ini.
 5. **Auth MCP yang salah pasang.** Perangkap yang terdokumentasi: middleware yang membaca kredensial dari environment sehingga semua pemanggil menjadi satu identitas. Token harus diperiksa **per request** dari header, lalu disimpan di ContextVar.
 6. **pandas untuk Excel.** Jangan. openpyxl saja.
-7. **Secret di repo.** Kunci API Anthropic, password DB, dan token MCP hanya lewat tab Environment Dokploy. `.env` masuk `.gitignore` sejak commit pertama.
+7. **Secret di repo.** Kunci API Bubunnn, password DB, dan token MCP hanya lewat tab Environment Dokploy. `.env` masuk `.gitignore` sejak commit pertama.
 8. **Image Docker gemuk.** Pakai `python:3.12-slim`, jangan install build tools di image final (multi-stage bila perlu kompilasi). Image kecil = deploy cepat + RAM kecil.
 9. **Backup.** Volume Postgres harus di-backup — minimal `pg_dump` terjadwal (cron di host atau job Dokploy) sebelum Demo Day. Kehilangan database demo sehari sebelum pitch adalah kegagalan yang tidak perlu.
 10. **Jangan membangun connector dulu.** Composio/OpenConnector adalah distraksi untuk irisan 1 Desember (lihat §6). Upload manual + data contoh dulu.
@@ -200,17 +203,17 @@ Setiap pilihan dikaitkan ke kebutuhan konkret, bukan pujian generik:
 
 ### Horizon 1 — 1 Desember 2026 (pitch): kerangka yang hidup
 
-Tujuan: sesuatu yang bisa dibuka di browser dan diklik di depan audiens. Read-only dulu, tulis belakangan.
+Tujuan: sesuatu yang bisa dibuka di browser dan diklik di depan audiens. Read-only dulu; satu jalur tulis (upload Excel + persetujuan HR) ikut Horizon 1 karena tanpa data tidak ada yang didemo.
 
 1. Repo + compose Dokploy + halaman "hello" live di VPS (buktikan jalur deploy).
-2. Tabel graph + **data contoh** (3 jabatan, ±10 orang, 2 periode — periode kedua inilah yang membuat analisis progres bisa didemo).
-3. **Dashboard varian B** (daftar aksi + ringkasan tema) + **daftar karyawan** + **tampilan per orang** (output 1–4 + progres 7) + **jejak bukti** (daftar + toggle graf SVG).
-4. Selesai. Itu saja yang harus hidup tanggal 1 Desember.
+2. Tabel graph + **data contoh** (3 jabatan, 12 orang, 2 periode — periode kedua inilah yang membuat analisis progres bisa didemo).
+3. **Upload Excel manual** + template + pemetaan kolom HR + staging + persetujuan HR.
+4. **Dashboard varian B** (daftar aksi + alert digest + seksi daftar tema) + **daftar karyawan** + **tampilan per orang** (output 1–4 + progres 7) + **jejak bukti** (daftar + toggle graf SVG).
+5. Selesai. Itu saja yang harus hidup tanggal 1 Desember.
 
 ### Horizon 2 — Demo Day (demo penuh)
 
-5. **Upload Excel manual** (template + pemetaan kolom HR + staging + persetujuan).
-6. **Asisten percakapan** (Haiku 5.5, jawaban berkutipan atas graph).
+6. **Asisten percakapan** (model `push`, jawaban berkutipan atas graph).
 7. **Server MCP `/mcp/v1`** — tool baca dulu, lalu tool tulis (staging).
 8. Alert digest, decision log, resep agent terpandu; setup jabatan & target; detail tema.
 
