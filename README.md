@@ -8,7 +8,7 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 
 ## Bangun dari sini
 
-- **Stack:** monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1`; model `push` lewat router Bubunnn (SDK `openai`, OpenAI-compatible). Detail dan alasan: `docs/riset-tech-stack-kerjakitaai.md`.
+- **Stack:** monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1/`; model `push` lewat router Bubunnn (SDK `openai`, OpenAI-compatible). Detail dan alasan: `docs/riset-tech-stack-kerjakitaai.md`.
 - **Deploy:** satu aplikasi Dokploy Compose (2 service: `app` + `db`) di VPS Tencent. Neo4j TIDAK dipakai — graph dimodelkan sebagai tabel di Postgres (adjacency list + JSONB + CTE rekursif).
 - **Horizon 1 (1 Desember):** kerangka hidup read-only — repo + deploy live, tabel graph + data contoh (3 jabatan, 12 orang, 2 periode), upload Excel manual + staging + persetujuan HR, dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. Urutan prioritas lengkap: `wayfinder/ship-priority.md`.
 - **Horizon 2 (Demo Day):** asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan & target, detail tema.
@@ -29,7 +29,7 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 - Tujuh layar: dashboard, daftar karyawan, tampilan per orang, detail tema, setup jabatan, target, asisten percakapan. Layar Analisis AI dipensiunkan; entity graph bukan layar sendiri (jejak bukti daftar + toggle graf).
 - TIDAK ada layar formulir 360 di prototipe — 360 berjalan konvensional di luar aplikasi; data masuk lewat connector layer atau upload manual CSV/Excel (jalur utama klien tanpa HRIS; template Excel fleksibel, kolom KPI dipetakan HR saat upload).
 - AI hanya merangkum bila data 360 menyertakan kolom feedback tertulis; bila hanya angka, AI hanya membaca dan memvisualisasi angka.
-- MCP: 13 tool (10 baca + 3 tulis), impor masuk staging dan menunggu persetujuan HR, identitas penilai disembunyikan (hanya peran), satu Bearer token per customer, `/mcp/v1`.
+- MCP: 13 tool (10 baca + 3 tulis), impor masuk staging dan menunggu persetujuan HR, identitas penilai disembunyikan (hanya peran), satu Bearer token per customer, `/mcp/v1/`.
 
 ## Dokumen biner (tidak ada di repo ini)
 

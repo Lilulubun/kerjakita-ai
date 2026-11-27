@@ -10,6 +10,7 @@ from contextvars import ContextVar
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from psycopg.types.json import Jsonb
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -64,7 +65,7 @@ def _rate_ok(token_hash: str) -> bool:
 
 def _scopes() -> list[str]:
     ctx = _current.get()
-    return ctx["scopes"] if ctx else ["read", "ingest", "propose"]  # no ctx = in-process call (tests/CLI)
+    return list(ctx["scopes"]) if ctx else ["read"]
 
 
 def _need(scope: str) -> None:
@@ -124,7 +125,11 @@ def schema_resource() -> str:
 def bars_resource(role_id: str) -> str:
     import json
 
-    row = one("select name, bars from roles where id=%s", (int(role_id),))
+    try:
+        role_id_int = int(role_id)
+    except (TypeError, ValueError):
+        return json.dumps({"error": "invalid_role_id"}, ensure_ascii=False)
+    row = one("select name, bars from roles where id=%s", (role_id_int,))
     return json.dumps(row or {"error": "role not found"}, ensure_ascii=False, default=str)
 
 
@@ -246,6 +251,9 @@ def submit_360_results(payload: dict) -> dict:
     rows = payload.get("rows") or []
     if len(rows) > BATCH_LIMIT:
         return {"error": "batch_too_large", "limit": BATCH_LIMIT}
+    for i, row in enumerate(rows):
+        if not row.get("nama") or not row.get("periode") or not row.get("peran_penilai") or not row.get("ratings"):
+            return {"error": "invalid_row", "index": i, "required": ["nama", "periode", "peran_penilai", "ratings"]}
     key = payload.get("idempotency_key")
     if not key:
         return {"error": "idempotency_key_required"}
@@ -254,10 +262,10 @@ def submit_360_results(payload: dict) -> dict:
         return {"import_id": existing["id"], "status": "staging", "idempotent": True}
     head = execute_returning(
         "insert into imports (filename, status, mapping, row_count) values (%s,'staging',%s,%s) returning id",
-        (payload.get("filename", "mcp-360"), {"idempotency_key": key, "customer": (_current.get() or {}).get("customer")}, len(rows)),
+        (payload.get("filename", "mcp-360"), Jsonb({"idempotency_key": key, "customer": (_current.get() or {}).get("customer")}), len(rows)),
     )
     for row in rows:
-        execute("insert into import_rows (import_id, payload) values (%s,%s)", (head["id"], row))
+        execute("insert into import_rows (import_id, payload) values (%s,%s)", (head["id"], Jsonb(row)))
     return {"import_id": head["id"], "status": "staging", "rows": len(rows)}
 
 
@@ -268,6 +276,9 @@ def submit_evidence(payload: dict) -> dict:
     items = payload.get("items") or []
     if len(items) > BATCH_LIMIT:
         return {"error": "batch_too_large", "limit": BATCH_LIMIT}
+    for i, item in enumerate(items):
+        if not item.get("quote") or not (item.get("person_id") or item.get("theme_id")):
+            return {"error": "invalid_item", "index": i, "required": ["quote", "person_id|theme_id"]}
     key = payload.get("idempotency_key")
     if not key:
         return {"error": "idempotency_key_required"}
@@ -276,10 +287,10 @@ def submit_evidence(payload: dict) -> dict:
         return {"import_id": existing["id"], "status": "staging", "idempotent": True}
     head = execute_returning(
         "insert into imports (filename, status, mapping, row_count) values (%s,'staging',%s,%s) returning id",
-        (payload.get("filename", "mcp-evidence"), {"idempotency_key": key, "kind": "evidence"}, len(items)),
+        (payload.get("filename", "mcp-evidence"), Jsonb({"idempotency_key": key, "kind": "evidence"}), len(items)),
     )
     for item in items:
-        execute("insert into import_rows (import_id, payload) values (%s,%s)", (head["id"], item))
+        execute("insert into import_rows (import_id, payload) values (%s,%s)", (head["id"], Jsonb(item)))
     return {"import_id": head["id"], "status": "staging", "items": len(items)}
 
 
@@ -290,12 +301,21 @@ def propose_decision(payload: dict) -> dict:
     key = payload.get("idempotency_key")
     if not key:
         return {"error": "idempotency_key_required"}
+    existing = one(
+        "select import_id from import_rows where payload->>'idempotency_key'=%s limit 1",
+        (key,),
+    )
+    if existing:
+        return {"approval_id": existing["import_id"], "status": "pending_hr", "idempotent": True}
     row = execute_returning(
         """insert into imports (filename, status, mapping, row_count)
            values ('decision-proposal','staging',%s,1) returning id""",
-        ({"kind": "decision_proposal", "idempotency_key": key, "payload": payload},),
+        (Jsonb({"kind": "decision_proposal", "idempotency_key": key, "payload": payload}),),
     )
-    execute("insert into import_rows (import_id, payload) values (%s,%s)", (row["id"], payload))
+    execute(
+        "insert into import_rows (import_id, payload) values (%s,%s)",
+        (row["id"], Jsonb({**payload, "idempotency_key": key})),
+    )
     return {"approval_id": row["id"], "status": "pending_hr"}
 
 

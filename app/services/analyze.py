@@ -46,7 +46,10 @@ def analyze(cycle_label: str | None = None) -> dict:
     for t in themes:
         execute("insert into themes (label, kind, summary, first_cycle_id) values (%s,%s,%s,%s) on conflict (label, first_cycle_id) do update set summary=excluded.summary", (t["label"], t["kind"] if t["kind"] in ("strength", "risk", "pattern") else "pattern", t["summary"], cycle["id"]))
         th = query("select id from themes where label=%s and first_cycle_id=%s", (t["label"], cycle["id"]))[0]
-        execute("insert into alerts (theme_id, cycle_id, kind, severity, action) values (%s,%s,'new','medium',%s) on conflict do nothing", (th["id"], cycle["id"], t["summary"]))
+        execute(
+            "insert into alerts (theme_id, cycle_id, kind, severity, action) select %s,%s,'new','medium',%s where not exists (select 1 from alerts where theme_id=%s and cycle_id=%s and kind='new')",
+            (th["id"], cycle["id"], t["summary"], th["id"], cycle["id"]),
+        )
     return {"cycle": label, "themes": themes, "source": "ai" if themes and config.OPENAI_API_KEY() else "fallback"}
 
 

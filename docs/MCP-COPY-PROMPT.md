@@ -5,7 +5,7 @@ Salin teks di bawah ke agent Anda. Token diterbitkan HR dari dashboard; jangan t
 ```text
 Sambungkan aplikasi HRIS custom kami ke KerjaKitaAI lewat MCP.
 
-1. Endpoint: POST /mcp/v1 (Streamable HTTP). Header: Authorization: Bearer <token>.
+1. Endpoint: POST /mcp/v1/ (Streamable HTTP). Header: Authorization: Bearer <token>.
    Token satu per perusahaan, diterbitkan HR, bisa dicabut. Scope: read, ingest, propose.
 2. Langkah pertama: panggil describe_schema (atau baca resource kerjakita://schema)
    untuk mempelajari model data. Baca juga kerjakita://bars/{role_id} untuk skala BARS.
