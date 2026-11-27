@@ -1,4 +1,4 @@
-.PHONY: dev migrate seed analyze check clean
+.PHONY: dev migrate seed analyze check clean db-local smoke
 
 dev:
 	uvicorn app.main:app --reload --port 8000
@@ -17,3 +17,11 @@ check:
 
 clean:
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+
+# DB lokal sudah jalan di port 5433 (Postgres 18, trust). Compose tetap 16.
+db-local:
+	@echo "DATABASE_URL=postgresql://bubunnn@127.0.0.1:5433/kerjakita"
+	@pg_isready -h 127.0.0.1 -p 5433 -U bubunnn || echo "DB lokal belum jalan (lihat docs/DEPLOY.md)"
+
+smoke:
+	BASE_URL=$${BASE_URL:-http://127.0.0.1:8000} ./scripts/smoke.sh

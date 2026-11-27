@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Smoke check: /healthz, login, lalu 5 route utama. Exit non-zero bila ada yang gagal.
+# Pakai: BASE_URL=http://127.0.0.1:8000 ./scripts/smoke.sh
+set -euo pipefail
+
+BASE_URL="${BASE_URL:-http://127.0.0.1:8000}"
+HR_EMAIL="${HR_EMAIL:-hr@kerjakita.local}"
+HR_PASSWORD="${HR_PASSWORD:-kerjakita-demo}"
+
+command -v curl >/dev/null || { echo "curl tidak ada; pasang curl dulu" >&2; exit 2; }
+
+jar="$(mktemp)"
+trap 'rm -f "$jar"' EXIT
+failed=0
+
+report() { # status name detail
+  if [ "$1" = ok ]; then
+    printf 'ok   %-12s %s\n' "$2" "$3"
+  else
+    printf 'FAIL %-12s %s\n' "$2" "$3"
+    failed=1
+  fi
+}
+
+get_code() { # url -> http code
+  curl -sS -o /dev/null -w '%{http_code}' -b "$jar" -c "$jar" "$1"
+}
+
+# 1. healthz
+body="$(curl -sS -b "$jar" -c "$jar" "$BASE_URL/healthz" || true)"
+code="$(get_code "$BASE_URL/healthz")"
+if [ "$code" = 200 ] && printf '%s' "$body" | grep -q '"ok"'; then
+  report ok healthz "$code"
+else
+  report fail healthz "$code $body"
+fi
+
+# 2. login: form 200, submit 303
+code="$(get_code "$BASE_URL/login")"
+[ "$code" = 200 ] && report ok login-form "$code" || report fail login-form "$code"
+
+code="$(curl -sS -o /dev/null -w '%{http_code}' -b "$jar" -c "$jar" \
+  -d "email=$HR_EMAIL" -d "password=$HR_PASSWORD" "$BASE_URL/login")"
+[ "$code" = 303 ] && report ok login-post "$code" || report fail login-post "$code"
+
+# 3. route utama (butuh sesi HR)
+for path in / /employees /evidence /assistant /imports; do
+  code="$(get_code "$BASE_URL$path")"
+  [ "$code" = 200 ] && report ok "$path" "$code" || report fail "$path" "$code"
+done
+
+if [ "$failed" -ne 0 ]; then
+  echo "smoke gagal" >&2
+  exit 1
+fi
+echo "smoke ok"
