@@ -99,3 +99,21 @@ def test_upload_valid_xlsx_goes_to_staging(hr_client, ids):
     head = one("select status, row_count from imports where id = %s", (import_id,))
     assert head["status"] == "staging" and head["row_count"] == 1
     assert one("select count(*) as n from assessments")["n"] == before_graph, "staging tidak boleh menulis graph"
+
+
+def test_approve_import_with_unknown_person_returns_400(hr_client):
+    """Baris staging dengan nama tak dikenal tidak boleh jadi 500 saat approve."""
+    from app.db import one
+    from psycopg.types.json import Jsonb
+    from app.db import execute_returning
+
+    head = execute_returning(
+        "insert into imports (filename, status, row_count) values ('qa-unknown.xlsx','staging',1) returning id"
+    )
+    execute_returning(
+        "insert into import_rows (import_id, payload) values (%s,%s) returning id",
+        (head["id"], Jsonb({"nama": "Orang Tidak Ada", "jabatan": "Backend Engineer", "periode": "2026-H1", "peran_penilai": "peer", "ratings": {"Kualitas kode": 4}})),
+    )
+    response = hr_client.post(f"/imports/{head['id']}/approve")
+    assert response.status_code == 400, response.text
+    assert one("select status from imports where id = %s", (head["id"],))["status"] == "staging"

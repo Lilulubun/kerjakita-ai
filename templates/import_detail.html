@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Impor #{{ import.id }} · KerjaKitaAI{% endblock %}
 {% block content %}
+{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
 <h1>Impor #{{ import.id }}: {{ import.filename }}</h1>
 <p><span class="badge {{ 'success' if import.status == 'approved' else ('danger' if import.status == 'rejected' else '') }}">{{ import.status|status_label }}</span>
 <span class="muted">{{ import.row_count }} baris · diunggah {{ import.uploaded_by }} · {{ import.created_at }}</span></p>

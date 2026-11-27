@@ -49,7 +49,12 @@ def approve(request: Request, import_id: int):
         return RedirectResponse("/login", status_code=303)
     from ..services.imports import review
 
-    review(import_id, approve=True, reviewer=request.session.get("hr", "hr"))
+    try:
+        review(import_id, approve=True, reviewer=request.session.get("hr", "hr"))
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request, "import_detail.html", {**repository.import_detail(import_id), "error": str(exc)}, status_code=400
+        )
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
 
 
@@ -59,5 +64,10 @@ def reject(request: Request, import_id: int):
         return RedirectResponse("/login", status_code=303)
     from ..services.imports import review
 
-    review(import_id, approve=False, reviewer=request.session.get("hr", "hr"))
+    try:
+        review(import_id, approve=False, reviewer=request.session.get("hr", "hr"))
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request, "import_detail.html", {**repository.import_detail(import_id), "error": str(exc)}, status_code=400
+        )
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
