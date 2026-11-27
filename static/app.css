@@ -1,0 +1,75 @@
+/* Astryx neutral tokens (vendored) + small component layer. No build step. */
+body {
+  margin: 0;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--text-body-size, 15px);
+  line-height: var(--text-body-leading, 1.5);
+}
+a { color: var(--color-text-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 0.75rem 1.25rem;
+  background: var(--color-background-surface);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky; top: 0; z-index: 10;
+}
+.brand { font-family: var(--font-family-heading); font-weight: 700; color: var(--color-text-primary); }
+.nav { display: flex; gap: 1rem; flex-wrap: wrap; flex: 1; }
+.nav a { color: var(--color-text-secondary); font-weight: 500; }
+.nav a:hover { color: var(--color-text-primary); }
+.page { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+.card {
+  background: var(--color-background-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container, 12px);
+  padding: var(--astryx-card-padding, 1.25rem);
+  margin-bottom: 1rem;
+}
+.card.narrow { max-width: 420px; margin: 3rem auto; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.stack { display: flex; flex-direction: column; gap: 0.75rem; }
+.row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--color-text-secondary); }
+h1, h2, h3 { font-family: var(--font-family-heading); margin: 0 0 0.5rem; }
+h1 { font-size: var(--text-heading-1-size, 1.75rem); }
+h2 { font-size: var(--text-heading-2-size, 1.35rem); }
+h3 { font-size: var(--text-heading-3-size, 1.1rem); }
+table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm, 0.9rem); }
+th, td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+th { color: var(--color-text-secondary); font-weight: 600; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.45rem 0.9rem; border-radius: var(--radius-element, 8px);
+  border: 1px solid var(--color-border); background: var(--color-background-surface);
+  color: var(--color-text-primary); font: inherit; cursor: pointer;
+}
+.btn:hover { background: var(--color-background-muted); text-decoration: none; }
+.btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--color-text-secondary); }
+.badge {
+  display: inline-block; padding: 0.1rem 0.5rem; border-radius: var(--radius-full, 999px);
+  font-size: var(--font-size-xs, 0.75rem); font-weight: 600;
+  background: var(--color-background-muted); color: var(--color-text-secondary);
+}
+.badge.high, .badge.danger { background: var(--color-error-muted); color: var(--color-on-error-muted); }
+.badge.medium, .badge.warning { background: var(--color-warning-muted); color: var(--color-on-warning-muted); }
+.badge.low, .badge.success { background: var(--color-success-muted); color: var(--color-on-success-muted); }
+.badge.info { background: var(--color-info-muted); color: var(--color-on-info-muted); }
+.quote { border-left: 3px solid var(--color-border-emphasized); padding-left: 0.75rem; color: var(--color-text-secondary); }
+.stat { font-family: var(--font-family-heading); font-size: 1.5rem; font-weight: 700; }
+input, select, textarea {
+  width: 100%; padding: 0.5rem 0.65rem; border-radius: var(--radius-element, 8px);
+  border: 1px solid var(--color-border); background: var(--color-background-surface); color: var(--color-text-primary); font: inherit;
+}
+label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 500; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.list li { border-bottom: 1px solid var(--color-border); padding-bottom: 0.75rem; }
+.graph svg { width: 100%; height: auto; }
+.actions li { display: flex; justify-content: space-between; gap: 0.5rem; }
+@media (max-width: 640px) {
+  .page { padding: 1rem 0.85rem 3rem; }
+  th:nth-child(n+4), td:nth-child(n+4) { display: none; }
+}

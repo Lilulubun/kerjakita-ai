@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Masuk · KerjaKitaAI{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Masuk</h1>
+  <p class="muted">Prototipe HR. Satu akun untuk tim HR.</p>
+  {% if error %}<p class="badge danger">{{ error }}</p>{% endif %}
+  <form method="post" action="/login" class="stack">
+    <label>Email <input type="email" name="email" required autocomplete="username"></label>
+    <label>Kata sandi <input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn primary" type="submit">Masuk</button>
+  </form>
+</section>
+{% endblock %}
