@@ -124,3 +124,17 @@ start `app`, lalu jalankan `make smoke` terhadap domain.
 - Mesin dev tidak punya Docker: validasi Dockerfile/compose dilakukan statis
   (`python -c "import yaml;yaml.safe_load(open('docker-compose.yml'))"`, `bash -n scripts/smoke.sh`).
   Build image nyata pertama terjadi di VPS/Dokploy.
+
+## 9. Catatan Horizon 2
+
+Tidak ada langkah deploy baru. Ringkasan:
+
+- **Migrasi `002_themes_source.sql`**: jalan otomatis lewat perintah migrate yang sudah ada
+  (`docker compose run --rm app python -m migrations.migrate`), karena `migrations/migrate.py`
+  menerapkan semua `*.sql` yang belum tercatat di `schema_migrations`. Tidak ada perintah manual tambahan.
+- **CSRF**: middleware + hidden `csrf_token` di semua form POST, tanpa env baru. Tidak ada yang perlu diset.
+- **Login throttle**: opsional, default sudah aman. `LOGIN_THROTTLE_MAX` default `5` percobaan gagal,
+  `LOGIN_THROTTLE_WINDOW` default `60` detik. Counter disimpan **in-memory per proses**, jadi budget
+  terhitung per worker uvicorn (deploy ini 1 worker: aman). Reset saat container restart.
+- **Compose (`docker-compose.yml`) dan `Dockerfile`**: tidak berubah; env wajib sama seperti §3.
+- CI sekarang menjalankan `ruff check .` sebelum tes, jadi lint bersih ikut jadi syarat deploy.
