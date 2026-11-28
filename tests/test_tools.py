@@ -46,7 +46,7 @@ def test_every_tool_returns_uniform_shape(seeded):
     }
     for name, args in calls.items():
         out = assistant_tools.run_tool(name, args)
-        assert set(out) == {"result", "note"}, name
+        assert {"result", "note"} <= set(out), name  # template boleh menambah answer/citations/suggestions/template
         assert out["result"] != [], f"{name} harus punya data seed"
         assert isinstance(out["note"], str) and out["note"]
     for name in ("person_scores", "person_plans"):
