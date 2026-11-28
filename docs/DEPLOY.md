@@ -168,3 +168,7 @@ Tidak ada langkah deploy baru. Ringkasan:
   CLI menghapus percakapan `created_at` lebih lama dari 90 hari; pesan ikut terhapus (`on delete cascade`).
   Uji manual tanpa jadwal: `make retention` (di host, sama seperti `make migrate`).
 - **Tanpa dependency baru.** Tool agent hanya baca; tidak ada tool tulis yang terekspos.
+
+## 10. Auto-deploy VPS
+
+Cron tiap 2 menit: fetch main, bila ada commit baru, compose build + up + migrate. Build gagal = container lama tetap jalan.
