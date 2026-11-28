@@ -54,16 +54,38 @@ def test_approve_after_reject_keeps_single_evidence(hr_client, ids):
     cycle = db_one("select label from cycles where id = %s", (ids["cycle"],))["label"]
     quote = "Bukti dobel H2-1: dedupe approve setelah reject."
 
+    original = db_one(
+        "select ratings, feedback_text, import_id from assessments "
+        "where person_id = %s and cycle_id = %s and assessor_role = 'peer'",
+        (ids["person"], ids["cycle"]),
+    )
     import_id = _upload(hr_client, (person, "Backend Engineer", cycle, "peer", quote, 4))
-    assert _review(hr_client, import_id, "approve") == 303
-    assert _review(hr_client, import_id, "reject") == 303
-    assert _review(hr_client, import_id, "approve") == 303
+    try:
+        assert _review(hr_client, import_id, "approve") == 303
+        assert _review(hr_client, import_id, "reject") == 303
+        assert _review(hr_client, import_id, "approve") == 303
 
-    total = db_one(
-        "select count(*) as n from evidence where person_id = %s and cycle_id = %s and quote = %s",
-        (ids["person"], ids["cycle"], quote),
-    )["n"]
-    assert total == 1, f"evidence ganda: {total} baris untuk kutipan yang sama"
+        total = db_one(
+            "select count(*) as n from evidence where person_id = %s and cycle_id = %s and quote = %s",
+            (ids["person"], ids["cycle"], quote),
+        )["n"]
+        assert total == 1, f"evidence ganda: {total} baris untuk kutipan yang sama"
+    finally:
+        # Kembalikan data seed: upload di atas menimpa satu assessment lewat upsert.
+        from psycopg.types.json import Jsonb
+
+        from app.db import execute
+
+        execute("delete from evidence where quote = %s", (quote,))
+        if original is not None:
+            execute(
+                "update assessments set ratings = %s, feedback_text = %s, import_id = %s "
+                "where person_id = %s and cycle_id = %s and assessor_role = 'peer'",
+                (Jsonb(original["ratings"]), original["feedback_text"], original["import_id"],
+                 ids["person"], ids["cycle"]),
+            )
+        execute("delete from import_rows where import_id = %s", (import_id,))
+        execute("delete from imports where id = %s", (import_id,))
 
 
 # ---------------------------------------------------------------- H2-2
@@ -97,6 +119,7 @@ def test_analyze_keeps_manual_theme_and_is_atomic(seeded, ids):
     assert db_one("select count(*) as n from themes where source = 'analysis'")["n"] == analysis_first, (
         "tema analysis menumpuk antar run"
     )
+    execute("delete from themes where id = %s", (manual["id"],))
 
 
 # ---------------------------------------------------------------- H2-3

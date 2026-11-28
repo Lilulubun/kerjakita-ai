@@ -105,3 +105,84 @@ CI menjalankan migrasi, seed, pytest, `bash -n scripts/smoke.sh`, dan smoke hidu
 2. `docker build` + `docker compose up` di mesin/VPS ber-docker sebelum demo.
 3. Keputusan Cindy: seluruh minor §5 ditunda ke **Horizon 2**; Horizon 1 ditutup tanpa temuan mayor.
    `m5`, `m6`, `m9b` dan sisa §5 masuk backlog Horizon 2 bersama dedupe evidence setelah reject.
+
+# QA Report — Horizon 2 (hardening pasca-demo)
+
+Review dua sumbu atas `main` = `82e83f5` (diff `bcfdac5..82e83f5`), basis `docs/HORIZON-2.md`.
+Worktree `kk-qa` (`build/qa`) sudah `git reset --hard origin/main`, jadi tes dan aplikasi di sini
+identik dengan `main`. Tidak ada kode aplikasi yang diubah QA.
+DB: `postgresql://bubunnn@127.0.0.1:5433/kerjakita` (Postgres 18 lokal, migrasi `002_themes_source.sql` sudah jalan).
+
+## 8. Bukti perintah
+
+```
+$ DATABASE_URL=postgresql://bubunnn@127.0.0.1:5433/kerjakita .venv/bin/python -m pytest -q
+80 passed in 5.5s          # 0 failed, 0 skipped (H2-5 tidak lagi di-skip: app/ratelimit.py ada)
+
+$ .venv/bin/ruff check .
+All checks passed!
+
+$ BASE_URL=http://127.0.0.1:8010 bash scripts/smoke.sh
+ok healthz 200 · ok login-form 200 · ok login-post 303 · ok / 200 · ok /employees 200
+ok /employees/1 200 · ok /themes/1 200 · ok /evidence 200 · ok /imports 200 · ok /assistant 200
+smoke ok                   # exit 0, uvicorn :8010
+```
+
+## 9. Status H2-1..H2-8
+
+| # | Item | Status | Bukti |
+|---|---|---|---|
+| H2-1 | Evidence tidak ganda saat approve-setelah-reject | **Lulus** | `app/services/imports.py:130-138` pakai `insert ... select ... where not exists (person_id, cycle_id, quote)`. `test_approve_after_reject_keeps_single_evidence`: approve→reject→approve = **1 baris** evidence (sebelumnya 4). `assessments` juga tidak ganda (upsert `on conflict (person_id, cycle_id, assessor_role)`). |
+| H2-2 | Analyze aman untuk tema manual + atomik | **Lulus** | `migrations/002_themes_source.sql` (default `'manual'`, backfill `label like 'pola-%'`). `analyze()` menandai `source='analysis'` dan delete+insert dalam satu `with connect()`; tema manual bertahan lewat 2x `analyze()`, jumlah tema analysis stabil (`test_analyze_keeps_manual_theme_and_is_atomic`). Bonus: `source` pada return sekarang jujur (`ai` hanya bila AI benar-benar dipakai, `fallback` bila tidak). |
+| H2-3 | MCP validasi status alert + gap progres | **Lulus sebagian** | `list_alerts("ngawur")` → `{"error":"invalid_status","allowed":["open","ack","dismissed"]}`; `get_progress` mengembalikan `gap` per rencana + `summary{total,on_track,behind}`; helper `_err()` menyeragamkan error tool. **Cacat:** arah indikator diabaikan → lihat **M10**. |
+| H2-4 | CSRF untuk semua POST | **Lulus** (implementasi menyimpang dari kata "middleware") | `app/csrf.py` (token `secrets.token_urlsafe(32)`, `compare_digest`, 403). Keenam route POST memanggil `csrf.check`: `/login`, `/logout`, `/imports`, `/imports/{id}/approve`, `/imports/{id}/reject`, `/assistant/ask`. `/mcp` dikecualikan (Bearer token). POST tanpa token → 403; dengan token → 303/400 normal. Semua form memuat hidden `csrf_token`. |
+| H2-5 | Login throttle | **Lulus** | `app/ratelimit.py`: `LOGIN_THROTTLE_MAX` (default 5), `LOGIN_THROTTLE_WINDOW` (default 60), `reset()` tanpa argumen mengosongkan semua. `LOGIN_THROTTLE_MAX=3` → 401,401,401,429. Login sukses mereset penghitung IP itu. |
+| H2-6 | Data contoh netral | **Lulus** | `Joko Widodo` → `Joko Pramono`; `people` bersih dari tokoh publik. Rating seed `1 + (index+cycle+offset) % 5` → distinct `{1,2,3,4,5}`. |
+| H2-7 | Lint deterministik | **Lulus** | `pyproject.toml` (ruff, `line-length=120`, rules `E4,E7,E9,F,I`, `tests/*` abaikan `E501`); CI langkah `ruff check .` sebelum migrasi; `ruff check .` bersih. |
+| H2-8 | Tes dan review | **Lulus** | `tests/test_horizon2.py` 11 tes mengunci H2-1..H2-6, semua hijau. Report ini adalah review dua sumbu pasca-merge. |
+
+Definition of done terpenuhi: `pytest -q` 80 hijau, `ruff check .` bersih, `smoke.sh` 10/10.
+
+## 10. Temuan baru Horizon 2
+
+### Major
+
+**M10. `get_progress` salah menghitung `behind` untuk indikator `direction='down'`** — `app/mcp_server.py:253-256`
+`gap` dihitung `value_now - value_prev` lalu `behind += 1` bila `gap < 0`, tanpa melihat `indicators.direction`.
+Bukti nyata di data seed: orang 6, rencana "Percepat onboarding dari 14 menjadi 10 hari" (indikator `Waktu proses`,
+`direction='down'`, prev 14 → now 10). Turun 4 hari = kemajuan, tapi output:
+`get_progress(6)` → `{"summary": {"total": 1, "on_track": 0, "behind": 1}}`, `gap: -4.0`.
+Setiap indikator "makin kecil makin baik" (2 dari 12 indikator seed) akan selalu dilaporkan `behind`.
+Perbaikan: hitung `behind` dari `direction` (`gap < 0` untuk `up`, `gap > 0` untuk `down`), dan `gap` sebaiknya
+dilaporkan sebagai jarak ke target (`value_now - target`, bertanda sesuai arah), bukan selisih periode.
+Catatan: cabang `elif plan.get("status") == "behind"` (`mcp_server.py:256-257`) tidak pernah aktif karena
+`plans.status` hanya `open/closed/no_evidence`; hapus atau samakan dengan enum.
+
+### Minor
+
+| # | Temuan | Lokasi | Dampak / saran |
+|---|---|---|---|
+| m14 | Spec H2-4 menyebut "middleware", implementasi per-view `csrf.check` | `app/csrf.py:13`, 6 pemanggilan di `app/views/*` | Perilaku sekarang benar, tapi POST route baru bisa lupa. Tambah asersi tes: setiap `router.post` yang bukan `/mcp` wajib punya `csrf_token: str = Form(...)`. |
+| m15 | 403 CSRF membalas JSON `{"detail": "csrf token tidak valid"}`, bukan halaman HTML | `app/csrf.py:16` | HR yang membuka form lama (sesi kadaluarsa) melihat JSON mentah. Tangkap `HTTPException` dan render `login.html` dengan pesan. |
+| m16 | Throttle login memakai `request.client.host`, `X-Forwarded-For` tidak dibaca | `app/views/auth.py:26` | Di belakang reverse proxy (Dokploy/Traefik) semua klien terlihat satu IP: 5 salah kata sandi mengunci seluruh HR 60 detik, dan penyerang bisa sengaja melakukannya. Perlu opsi trust-proxy atau kunci per email+IP. |
+| m17 | Respons 429 tanpa header `Retry-After` | `app/views/auth.py:28-29` | Klien/automation tidak tahu kapan boleh coba lagi. |
+| m18 | `ruff>=0.6` masuk `requirements.txt` (dipasang ke image runtime) | `requirements.txt:12` | Menambah ~30 MB image produksi untuk alat dev. Pindah ke `requirements-dev.txt` khusus CI. |
+| m19 | Backfill migrasi `002` hanya menangkap label `pola-%` | `migrations/002_themes_source.sql:3` | Tema analysis lama yang labelnya bebas (mis. "Dokumentasi & berbagi konteks") tetap `source='manual'` selamanya, jadi tidak pernah diganti `analyze()` dan menumpuk di dashboard. Sesuai keputusan final, tapi butuh migrasi pembersihan sekali jalan di Horizon 3. |
+| m20 | `analyze()` menimpa `summary` tema manual bila labelnya kebetulan sama | `app/services/analyze.py:66` (`on conflict ... do update set summary`) | Tema manual berlabel identik dengan label AI di cycle yang sama kehilangan ringkasan aslinya. Tambah `where themes.source = 'analysis'` pada `do update`. |
+| m21 | Approve impor menimpa `assessments` lama tanpa jejak | `app/services/imports.py:118-124` | Bukan regresi H2 (perilaku H1), tapi relevan sebelum dipakai HR nyata: mengunggah xlsx kedua untuk orang+periode+peran yang sama mengganti rating dan `import_id` sebelumnya tanpa konfirmasi/audit. Perlu keputusan produk. |
+| m22 | Sesi/DB dev dipakai bersama tes; tes meninggalkan baris | `tests/` | `imports` staging sisa tes (`qa.xlsx`, `h2.xlsx`) menumpuk di DB dev (55 baris saat review). Tidak memengaruhi produksi, tapi jumlahnya menyesatkan bila dilihat manual. Bersihkan di fixture `session` atau pakai skema tes terpisah. |
+
+`conn.commit()` eksplisit di dalam `with connect()` (`app/services/analyze.py:78`) hanya redundan, bukan temuan.
+
+## 11. Keputusan yang sudah final (dipakai review ini)
+
+1. Status alert sah: `open`, `ack`, `dismissed` (bukan `acknowledged`/`resolved`).
+2. CSRF untuk `/login` wajib (form login memuat token; POST tanpa token 403).
+3. Migrasi `002` hanya mem-backfill label berpola `pola-%`.
+4. `app.ratelimit.reset()` tanpa argumen mereset semua penghitung.
+
+## 12. Sisa pekerjaan Horizon 2
+
+1. **M10** (Major) diperbaiki di Horizon 3 atau hotfix; satu-satunya temuan yang mengubah angka yang dibaca pimpinan.
+2. Minor m14–m22 masuk backlog; prioritas: m16 (throttle di belakang proxy), m19 (tema lama), m15 (UX 403).
+3. Verifikasi 320px di browser sungguhan dan `docker build`/`compose up` di mesin ber-docker masih terbuka dari Horizon 1.
