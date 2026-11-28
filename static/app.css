@@ -138,3 +138,43 @@ code { display: block; max-height: 6rem; overflow: auto; }
 .answer summary { cursor: pointer; }
 .answer .quote { overflow-wrap: anywhere; }
 .answer h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+
+/* Chat asisten (H3) */
+.chat { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; }
+.bubble {
+  max-width: 100%; padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-container, 12px);
+  border: 1px solid var(--color-border);
+  background: var(--color-background-card);
+}
+.bubble p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble.user { align-self: flex-end; background: var(--color-background-muted); }
+.bubble.assistant { align-self: flex-start; }
+.src-badge { margin-bottom: 0.4rem; }
+.clarify { border-left: 3px solid var(--color-border-emphasized); padding-left: 0.75rem; margin: 0.25rem 0; }
+.clarify-label {
+  font-size: var(--font-size-xs, 0.75rem); font-weight: 700;
+  color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.citations li { border-bottom: none; padding-bottom: 0.5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.chip {
+  display: inline-block; padding: 0.3rem 0.7rem; border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--color-border); background: var(--color-background-surface);
+  color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm, 0.85rem);
+  cursor: pointer; text-align: left; max-width: 100%;
+}
+.chip:hover { background: var(--color-background-muted); }
+.thinking {
+  padding: 0.5rem 0.9rem; margin-bottom: 0.75rem;
+  color: var(--color-text-secondary); font-size: var(--font-size-sm, 0.85rem);
+}
+.thinking.htmx-request { display: block; }
+.chips .chip-form { margin: 0; display: inline-block; max-width: 100%; }
+.chat .bubble, .chat .answer { width: auto; }
+@media (max-width: 480px) {
+  .bubble { padding: 0.6rem 0.7rem; }
+  .chips .chip-form { display: block; width: 100%; }
+  .chip { width: 100%; }
+}

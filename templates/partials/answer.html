@@ -1,45 +1,51 @@
-<section class="card answer">
-  <h2>Jawaban</h2>
-  {% if answer %}
-    {% if answer is string %}
-      <p>{{ answer }}</p>
-    {% elif answer.text %}
-      <p>{{ answer.text }}</p>
-      {% if answer.sources %}
-        <ul class="list">
-          {% for s in answer.sources %}
-            <li>
-              <blockquote class="quote">{{ s.quote }}</blockquote>
-              <p class="muted">{{ [s.person_name, s.theme_label, s.assessor_role] | select | join(" · ") }}</p>
-            </li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-      {% if answer.suggestions %}
-        <h3>Saran</h3>
-        <ul class="list">
-          {% for s in answer.suggestions %}<li>{{ s }}</li>{% endfor %}
-        </ul>
-      {% endif %}
-      {% if answer.context %}
-        <details class="muted">
-          <summary>Cakupan data</summary>
-          {% if answer.context.indicators %}
-            <p>Indikator: {% for i in answer.context.indicators %}{{ i.name }}{% if i.unit %} ({{ i.unit }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-          {% endif %}
-          {% if answer.context.cycles %}
-            <p>Periode: {% for c in answer.context.cycles %}{{ c.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-          {% endif %}
-          {% if answer.context.counts %}
-            <p>{{ answer.context.counts.people }} orang · {{ answer.context.counts.assessments }} penilaian · {{ answer.context.counts.evidence }} bukti</p>
-          {% endif %}
-        </details>
-      {% endif %}
-      {% if answer.refusal %}<p class="badge warning">{{ answer.refusal }}</p>{% endif %}
-    {% else %}
-      <p>{{ answer }}</p>
-    {% endif %}
+{% set cites = answer.citations or answer.sources or [] %}
+{% set src = answer.source or '' %}
+{% set src_label = {'llm': 'AI', 'fallback': 'pencarian kata', 'clarify': 'klarifikasi', 'plafon': 'batas harian', 'tool': 'data graph'}.get(src, '') %}
+<div class="bubble assistant" data-source="{{ src }}">
+  {% if src_label %}<span class="badge src-badge">{{ src_label }}</span>{% endif %}
+  {% if answer.clarify or src == 'clarify' %}
+    <div class="clarify">
+      <p class="clarify-label">Pertanyaan balik</p>
+      <p>{{ answer.clarify or answer.text }}</p>
+    </div>
   {% else %}
-    <p class="muted">Belum ada jawaban. Ajukan pertanyaan di atas.</p>
+    <p>{{ answer.text or answer }}</p>
+    {% if cites %}
+      <ul class="list citations">
+        {% for s in cites %}
+          <li>
+            <blockquote class="quote">{{ s.quote }}</blockquote>
+            <p class="muted">{{ [s.person_name, s.theme_label, s.assessor_role] | select | join(" · ") }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if answer.suggestions %}
+      <h3>Saran</h3>
+      <div class="chips">
+        {% for s in answer.suggestions[:3] %}
+          <form class="chip-form" hx-post="/assistant/ask" hx-target="#conversation" hx-swap="beforeend" hx-indicator="#thinking" hx-on::after-request="this.reset()">
+            <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+            <input type="hidden" name="question" value="{{ s }}">
+            <button class="chip" type="submit">{{ s }}</button>
+          </form>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if answer.context %}
+      <details class="muted">
+        <summary>Cakupan data</summary>
+        {% if answer.context.indicators %}
+          <p>Indikator: {% for i in answer.context.indicators %}{{ i.name }}{% if i.unit %} ({{ i.unit }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if answer.context.cycles %}
+          <p>Periode: {% for c in answer.context.cycles %}{{ c.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if answer.context.counts %}
+          <p>{{ answer.context.counts.people }} orang · {{ answer.context.counts.assessments }} penilaian · {{ answer.context.counts.evidence }} bukti</p>
+        {% endif %}
+      </details>
+    {% endif %}
+    {% if answer.refusal %}<p class="badge warning">{{ answer.refusal }}</p>{% endif %}
   {% endif %}
-</section>
+</div>

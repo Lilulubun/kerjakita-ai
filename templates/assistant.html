@@ -3,14 +3,28 @@
 {% block content %}
 <h1>Asisten</h1>
 <p class="muted">Tanya data karyawan, tema, atau bukti. Jawaban selalu disertai kutipan dari graph.</p>
+<section class="chat" id="conversation" aria-live="polite">
+{% if messages %}
+  {% for m in messages %}
+    {% if m.role == 'user' %}
+      <div class="bubble user"><p>{{ m.content.text }}</p></div>
+    {% elif m.role == 'assistant' %}
+      {% set answer = {'text': m.content.text, 'citations': m.content.citations or m.content.sources or [], 'sources': m.content.citations or m.content.sources or [], 'suggestions': m.content.suggestions or [], 'source': m.source} %}
+      {% include "partials/answer.html" %}
+    {% endif %}
+  {% endfor %}
+{% else %}
+  <p class="empty">Belum ada percakapan. Ajukan pertanyaan pertama di bawah.</p>
+{% endif %}
+</section>
+<div id="thinking" class="thinking" hidden>Sedang mencari...</div>
 <section class="card">
-  <form hx-post="/assistant/ask" hx-target="#answer" hx-swap="innerHTML" class="stack">
+  <form hx-post="/assistant/ask" hx-target="#conversation" hx-swap="beforeend" hx-indicator="#thinking"
+        hx-on::before-request="for (const el of this.closest('main').querySelectorAll('.empty')) el.remove()"
+        hx-on::after-request="this.reset()" class="stack">
     <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
     <label>Pertanyaan <textarea name="question" rows="2" required placeholder="Contoh: bagaimana perkembangan dokumentasi Budi?">{{ question }}</textarea></label>
     <button class="btn primary" type="submit">Tanya</button>
   </form>
-</section>
-<section id="answer" aria-live="polite">
-  {% if answer %}{% include "partials/answer.html" %}{% endif %}
 </section>
 {% endblock %}

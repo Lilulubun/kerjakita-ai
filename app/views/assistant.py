@@ -39,7 +39,7 @@ def ask(request: Request, question: str = Form(...), csrf_token: str = Form(""))
     result = answer(question, conversation_id=conversation_id)
 
     response = templates.TemplateResponse(
-        request, "partials/answer.html", {"answer": result, "question": question}
+        request, "partials/turn.html", {"answer": result, "question": question}
     )
     response.set_cookie(COOKIE, sign_conversation(conversation_id), httponly=True, samesite="lax")
     return response
