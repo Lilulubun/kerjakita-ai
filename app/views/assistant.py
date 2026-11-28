@@ -11,7 +11,14 @@ router = APIRouter()
 
 
 def _conversation_id(request: Request) -> str | None:
-    return read_conversation(request.cookies.get(COOKIE))
+    """Cookie sah hanya dipakai bila transkripnya milik sesi HR aktif (M25)."""
+    conversation_id = read_conversation(request.cookies.get(COOKIE))
+    if not conversation_id:
+        return None
+    conversation = conversations.get_conversation(conversation_id)
+    if conversation is None or conversation["user_email"] != request.session.get("hr"):
+        return None
+    return conversation_id
 
 
 @router.get("/assistant", response_class=HTMLResponse)
