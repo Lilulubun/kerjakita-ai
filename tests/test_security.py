@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from conftest import PROTECTED_ROUTES, db_one
+from conftest import PROTECTED_ROUTES, db_one, form_post
 
 
 @pytest.mark.parametrize("path", PROTECTED_ROUTES)
@@ -18,13 +18,13 @@ def test_route_without_session_redirects(client, path):
 
 @pytest.mark.parametrize("path", ["/imports", "/imports/1/approve", "/imports/1/reject"])
 def test_post_without_session_redirects(client, path):
-    response = client.post(path, files={"file": ("x.xlsx", b"", "application/octet-stream")})
+    response = form_post(client, path, page="/login", files={"file": ("x.xlsx", b"", "application/octet-stream")})
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
 
 
 def test_logout_clears_session(hr_client):
-    hr_client.post("/logout")
+    form_post(hr_client, "/logout", page="/")
     response = hr_client.get("/")
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
@@ -37,8 +37,10 @@ def test_logout_clears_session(hr_client):
 def test_non_xlsx_upload_rejected(hr_client, filename):
     pytest.importorskip("app.services.imports", reason="menunggu K2: app/services/imports.py belum merge")
     before = db_one("select count(*) as n from imports")["n"]
-    response = hr_client.post(
+    response = form_post(
+        hr_client,
         "/imports",
+        page="/imports",
         files={"file": (filename, b"nama,jabatan\nA,B\n", "application/octet-stream")},
     )
     assert response.status_code == 400, f"{filename} -> {response.status_code} (harus 400, bukan 500/sukses)"

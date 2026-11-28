@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import HR_EMAIL, HR_PASSWORD, MAIN_ROUTES
+from conftest import HR_EMAIL, HR_PASSWORD, MAIN_ROUTES, form_post
 
 
 def test_root_without_session_redirects_to_login(client):
@@ -14,13 +14,13 @@ def test_root_without_session_redirects_to_login(client):
 
 
 def test_login_correct_credentials_redirect(client):
-    response = client.post("/login", data={"email": HR_EMAIL, "password": HR_PASSWORD})
+    response = form_post(client, "/login", page="/login", data={"email": HR_EMAIL, "password": HR_PASSWORD})
     assert response.status_code == 303
     assert response.headers["location"] == "/"
 
 
 def test_login_wrong_password_is_401(client):
-    response = client.post("/login", data={"email": HR_EMAIL, "password": "salah"})
+    response = form_post(client, "/login", page="/login", data={"email": HR_EMAIL, "password": "salah"})
     assert response.status_code == 401
     assert "salah" in response.text.lower()
 

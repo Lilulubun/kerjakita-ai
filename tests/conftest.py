@@ -6,6 +6,7 @@ DB memakai Postgres lokal dari BUILD-PLAN; tes tidak membuat DB sendiri.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -42,9 +43,29 @@ def client(app_module):
     return TestClient(app_module, follow_redirects=False)
 
 
+CSRF_RE = re.compile(r'name="csrf_token"[^>]*value="([^"]+)"|value="([^"]+)"[^>]*name="csrf_token"')
+
+
+def csrf_token(client, page: str = "/") -> str | None:
+    """Ambil token CSRF dari form di halaman; None bila aplikasi belum punya CSRF (H2-4)."""
+    match = CSRF_RE.search(client.get(page).text)
+    return (match.group(1) or match.group(2)) if match else None
+
+
+def form_post(client, path: str, page: str = "/", data: dict | None = None, **kwargs):
+    """POST dengan field csrf_token bila halaman menyediakannya."""
+    payload = dict(data or {})
+    token = csrf_token(client, page)
+    if token:
+        payload["csrf_token"] = token
+    if payload:
+        kwargs["data"] = payload
+    return client.post(path, **kwargs)
+
+
 @pytest.fixture()
 def hr_client(client):
-    response = client.post("/login", data={"email": HR_EMAIL, "password": HR_PASSWORD})
+    response = form_post(client, "/login", page="/login", data={"email": HR_EMAIL, "password": HR_PASSWORD})
     assert response.status_code == 303, response.text
     return client
 

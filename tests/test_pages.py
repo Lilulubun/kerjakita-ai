@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import form_post
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # 6 route utama Horizon 1 beserta template yang harus ada (K3).
@@ -90,8 +92,10 @@ def test_upload_valid_xlsx_goes_to_staging(hr_client, ids):
     wb.save(bio)
 
     before_graph = one("select count(*) as n from assessments")["n"]
-    response = hr_client.post(
+    response = form_post(
+        hr_client,
         "/imports",
+        page="/imports",
         files={"file": ("qa.xlsx", bio.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
     )
     assert response.status_code == 303, response.text
@@ -114,6 +118,6 @@ def test_approve_import_with_unknown_person_returns_400(hr_client):
         "insert into import_rows (import_id, payload) values (%s,%s) returning id",
         (head["id"], Jsonb({"nama": "Orang Tidak Ada", "jabatan": "Backend Engineer", "periode": "2026-H1", "peran_penilai": "peer", "ratings": {"Kualitas kode": 4}})),
     )
-    response = hr_client.post(f"/imports/{head['id']}/approve")
+    response = form_post(hr_client, f"/imports/{head['id']}/approve", page="/imports")
     assert response.status_code == 400, response.text
     assert one("select status from imports where id = %s", (head["id"],))["status"] == "staging"
