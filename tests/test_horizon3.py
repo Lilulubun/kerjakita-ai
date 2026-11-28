@@ -404,3 +404,26 @@ def test_conversation_schema_matches_contract():
     messages = _columns("messages")
     assert {"id"} <= conversations, sorted(conversations)
     assert {"id", "conversation_id", "role", "content", "created_at"} <= messages, sorted(messages)
+
+
+def test_valid_cookie_continues_same_conversation(hr_client):
+    """Cookie valid -> percakapan yang sama, bukan percakapan baru."""
+    _require_conversation_schema()
+    hr_client.get("/assistant")
+    if not any("conversation" in name.lower() for name in hr_client.cookies.keys()):
+        _skip("H3-1: cookie percakapan belum dipasang di /assistant")
+
+    before = db_one("select count(*) as n from conversations")["n"]
+    hr_client.get("/assistant")
+    hr_client.get("/assistant")
+    after = db_one("select count(*) as n from conversations")["n"]
+    assert after == before, f"cookie valid malah membuat percakapan baru: {before} -> {after}"
+
+
+def test_transcript_has_no_update_path():
+    """Transkrip append-only: tidak ada API update/delete pesan untuk jalur normal."""
+    _require_conversation_schema()
+    conversations = _conversation_module()
+    forbidden = {"update_message", "edit_message", "delete_message", "set_message"}
+    present = forbidden & set(dir(conversations))
+    assert present == set(), f"jalur ubah transkrip tidak boleh ada: {sorted(present)}"
