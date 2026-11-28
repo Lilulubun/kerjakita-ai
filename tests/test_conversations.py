@@ -73,3 +73,35 @@ def test_route_fake_cookie_starts_new_conversation(hr_client):
     assert cid
     assert len(_rows("select id from messages where conversation_id = %s", (cid,))) == 2
     hr_client.cookies.clear()
+
+
+def test_cookie_of_other_hr_session_starts_new_conversation(monkeypatch):
+    """M25: cookie sah milik HR lain tidak boleh membuka transkrip; sesi baru dapat percakapan baru."""
+    from conftest import HR_EMAIL, HR_PASSWORD, form_post
+    from fastapi.testclient import TestClient
+
+    from app.conversations import COOKIE, read_conversation
+    from app.main import app
+
+    first_client = TestClient(app, follow_redirects=False)
+    login = form_post(first_client, "/login", page="/login", data={"email": HR_EMAIL, "password": HR_PASSWORD})
+    assert login.status_code == 303
+    token = csrf_token(first_client, "/assistant")
+    first = first_client.post("/assistant/ask", data={"question": "berapa karyawan", "csrf_token": token})
+    stolen_id = read_conversation(first.cookies.get(COOKIE))
+    assert stolen_id
+
+    monkeypatch.setenv("HR_EMAIL", "hr-kedua@kerjakita.local")
+    monkeypatch.setenv("HR_PASSWORD", "kedua-demo")
+    second_client = TestClient(app, follow_redirects=False)
+    login2 = form_post(
+        second_client, "/login", page="/login", data={"email": "hr-kedua@kerjakita.local", "password": "kedua-demo"}
+    )
+    assert login2.status_code == 303
+
+    second_client.cookies.set(COOKIE, first.cookies.get(COOKIE), domain="testserver.local", path="/")
+    token2 = csrf_token(second_client, "/assistant")
+    second = second_client.post("/assistant/ask", data={"question": "berapa karyawan", "csrf_token": token2})
+    assert second.status_code == 200
+    new_id = read_conversation(second.cookies.get(COOKIE))
+    assert new_id and new_id != stolen_id
