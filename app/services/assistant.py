@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 import re
 
-from .. import ai
+from .. import ai, config
 from ..assistant_policy import build_prompt
-from . import repository
+from . import assistant_tools, conversations, repository
 
 QA = {"atasan": "manager", "rekan": "peer", "rekan sejawat": "peer", "bawahan": "report", "diri": "self", "self": "self"}
 STOP = set("bagaimana yang dan di ke dari untuk dengan adalah apa apakah siapa kapan dimana mengapa kenapa boleh bisa sudah telah atau ini itu dalam pada menjadi juga agar oleh tentang sejak hingga terhadap selama kami kita mereka".split())
@@ -207,10 +207,20 @@ def _llm_answer(question: str, hits: list[dict], people: list[str], catalog: dic
     return {
         "answer": text, "text": text, "citations": citations, "sources": citations,
         "suggestions": suggestions, "context": _context(catalog), "people": people,
+        "source": "llm",
     }
 
 
-def answer(question: str) -> dict:
+def answer(question: str, conversation_id: str | None = None) -> dict:
+    """Tanpa conversation_id: one-shot lama. Dengan conversation_id: loop tool + audit + plafon."""
+    if conversation_id is not None:
+        return _agent_answer(question, conversation_id)
+    out = _answer_once(question)
+    out.setdefault("source", "fallback")
+    return out
+
+
+def _answer_once(question: str) -> dict:
     """Intent daftar/hitung deterministik; sisanya LLM bersitasi per orang, fallback kata kunci."""
     intent = _people_intent(question)
     if intent:
@@ -229,3 +239,194 @@ def answer(question: str) -> dict:
         return _keyword_answer([], people) if people else _scope_answer(None, catalog)
     return _llm_answer(question, hits, people, catalog, None) or _keyword_answer(hits, people)
 
+
+# ------------------------------------------------------------------ H3-3 agent
+
+AGENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "tool": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "arguments": {"type": "object"},
+        "answer": {"type": "string"},
+        "citation_ids": {"type": "array", "items": {"type": "integer"}},
+        "suggestions": {"type": "array", "items": {"type": "string"}},
+        "clarify": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    },
+    "required": ["tool", "arguments", "answer", "citation_ids", "suggestions", "clarify"],
+    "additionalProperties": False,
+}
+
+AGENT_PROTOCOL = """Protokol jawab:
+- Balas JSON sesuai schema. Untuk memakai data, isi "tool" dengan nama tool dan "arguments".
+  Satu balasan = satu tool. Setelah hasil tool diberikan lagi, lanjutkan.
+- Tool di luar daftar akan ditolak; jangan meminta tool tulis.
+- Bila cukup bukti, isi "answer" + "citation_ids" (subset id bukti yang diberikan).
+- Bila pertanyaan ambigu, isi "clarify" dengan satu pertanyaan singkat.
+- Jangan mengarang angka atau klaim di luar bukti."""
+
+
+def _collect_evidence(target: dict[int, dict], value: object) -> None:
+    """Kumpulkan semua dict {id, quote} dari retrieval/tool sebagai bukti yang boleh disitasi."""
+    if isinstance(value, dict):
+        if isinstance(value.get("id"), int) and value.get("quote"):
+            target.setdefault(value["id"], value)
+            return
+        for item in value.values():
+            _collect_evidence(target, item)
+    elif isinstance(value, list):
+        for item in value:
+            _collect_evidence(target, item)
+
+
+def _agent_messages(history: list[dict], question: str, catalog: dict, subject: dict | None, hits: list[dict]) -> list[dict]:
+    system = (
+        build_prompt(catalog)
+        + "\n\nTool baca yang tersedia:\n"
+        + assistant_tools.tools_prompt()
+        + "\n\n"
+        + AGENT_PROTOCOL
+    )
+    messages = [{"role": "system", "content": system}]
+    for row in history[-20:]:
+        role = "assistant" if row["role"] == "assistant" else "user"
+        messages.append({"role": role, "content": json.dumps(row["content"], ensure_ascii=False, default=str)})
+    evidence = [
+        {"id": h["id"], "quote": h.get("quote"), "person": h.get("person_name") or "", "role": _role(h)}
+        for h in hits
+    ]
+    messages.append(
+        {
+            "role": "user",
+            "content": json.dumps(
+                {"question": question, "subject": subject, "evidence": evidence}, ensure_ascii=False, default=str
+            ),
+        }
+    )
+    return messages
+
+
+def _agent_payload(
+    text: str, citations: list[dict], suggestions: list[str], source: str, catalog: dict, people: list | None = None
+) -> dict:
+    return {
+        "answer": text,
+        "text": text,
+        "citations": citations,
+        "sources": citations,
+        "suggestions": suggestions,
+        "context": _context(catalog),
+        "people": people or [],
+        "source": source,
+    }
+
+
+def _agent_answer(question: str, conversation_id: str) -> dict:
+    conversation = conversations.get_conversation(conversation_id)
+    email = conversation["user_email"] if conversation else ""
+    cap = config.AGENT_DAILY_TURNS()
+    history = conversations.list_messages(conversation_id)
+
+    if conversations.count_turns_today(email) >= cap:
+        conversations.append_message(conversation_id, "user", {"text": question})
+        text = f"Plafon harian tercapai ({cap} pertanyaan). Coba lagi besok."
+        conversations.append_message(conversation_id, "assistant", {"text": text}, source="plafon")
+        return _agent_payload(text, [], [], "plafon", repository.catalog())
+
+    subject = _subject(question)
+    catalog = repository.catalog()
+    if subject is not None:
+        name_words = {w.lower() for w in re.findall(r"\w+", subject["name"])}
+        hits = repository.person_evidence(subject["id"], [t for t in _tokens(question) if t not in name_words])
+    else:
+        hits, _people = _citations(question)
+    allowed: dict[int, dict] = {}
+    _collect_evidence(allowed, hits)
+
+    conversations.append_message(conversation_id, "user", {"text": question})
+    messages = _agent_messages(history, question, catalog, subject, hits)
+    max_tools = config.AGENT_MAX_TOOL_CALLS_PER_TURN()
+    max_final = config.AGENT_MAX_REQUESTS_PER_TURN()
+    tool_calls = final_attempts = 0
+    limit_note = ""
+
+    for _ in range(max_tools + max_final + 2):
+        ai.LAST_USAGE = {}
+        try:
+            out = ai.chat_json(messages, AGENT_SCHEMA) or {}
+        except Exception:
+            return _agent_fallback(allowed, subject, catalog, conversation_id)
+
+        tool = out.get("tool") or None
+        if tool:
+            tool_calls += 1
+            if tool_calls > max_tools:
+                limit_note = "Batas tool tercapai untuk pertanyaan ini. "
+                break
+            if tool in assistant_tools.ALLOWED_TOOLS:
+                result = assistant_tools.run_tool(tool, out.get("arguments") or {})
+                _collect_evidence(allowed, result)
+                ok = True
+            else:
+                result = {"error": "tool_not_allowed"}
+                ok = False
+            messages.append({"role": "assistant", "content": json.dumps(out, ensure_ascii=False, default=str)})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": "HASIL TOOL "
+                    + json.dumps({"tool": tool, "ok": ok, "result": result}, ensure_ascii=False, default=str),
+                }
+            )
+            continue
+
+        final_attempts += 1
+        clarify = (out.get("clarify") or "").strip()
+        if clarify:
+            conversations.append_message(conversation_id, "assistant", {"text": clarify}, source="clarify")
+            return _agent_payload(clarify, [], [], "clarify", catalog, [subject["name"]] if subject else [])
+
+        text = (out.get("answer") or "").strip()
+        ids = [i for i in dict.fromkeys(out.get("citation_ids") or []) if i in allowed]
+        if subject is not None:
+            ids = [i for i in ids if (allowed[i].get("person_name") or "") == subject["name"]]
+        if text and ids:
+            citations = [_citation(allowed[i]) for i in ids]
+            suggestions = _clean_suggestions(out.get("suggestions") or [])
+            conversations.append_message(
+                conversation_id,
+                "assistant",
+                {"text": text, "citations": citations, "suggestions": suggestions},
+                source="llm",
+            )
+            return _agent_payload(text, citations, suggestions, "llm", catalog, [subject["name"]] if subject else [])
+
+        if final_attempts >= max_final:
+            limit_note = "Batas percobaan model tercapai. "
+            break
+
+    return _agent_fallback(allowed, subject, catalog, conversation_id, limit_note)
+
+
+def _agent_fallback(
+    allowed: dict[int, dict],
+    subject: dict | None,
+    catalog: dict,
+    conversation_id: str,
+    prefix: str = "",
+) -> dict:
+    hits = list(allowed.values())
+    if subject is not None:
+        hits = [h for h in hits if (h.get("person_name") or "") == subject["name"]]
+    if hits:
+        out = _keyword_answer(hits, [subject["name"]] if subject else [])
+    else:
+        out = _scope_answer(subject, catalog)
+    text = (prefix + out["text"]).strip()
+    out.update(answer=text, text=text, context=_context(catalog), source="fallback")
+    conversations.append_message(
+        conversation_id,
+        "assistant",
+        {"text": text, "citations": out["citations"], "suggestions": out["suggestions"]},
+        source="fallback",
+    )
+    return out

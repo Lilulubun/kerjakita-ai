@@ -36,14 +36,7 @@ def ask(request: Request, question: str = Form(...), csrf_token: str = Form(""))
     if not conversation_id or conversations.get_conversation(conversation_id) is None:
         conversation_id = conversations.create_conversation(request.session.get("hr", ""))
 
-    conversations.append_message(conversation_id, "user", {"text": question})
-    result = answer(question)
-    conversations.append_message(
-        conversation_id,
-        "assistant",
-        {"text": result["text"], "citations": result["citations"], "suggestions": result["suggestions"]},
-        source=result.get("source", "fallback"),
-    )
+    result = answer(question, conversation_id=conversation_id)
 
     response = templates.TemplateResponse(
         request, "partials/answer.html", {"answer": result, "question": question}
