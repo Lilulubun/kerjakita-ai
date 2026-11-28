@@ -7,6 +7,7 @@ dan tidak perlu OPENAI_API_KEY.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from conftest import db_one
@@ -18,6 +19,12 @@ def _names() -> list[str]:
     from app.db import query
 
     return [row["name"] for row in query("select name from people order by name")]
+
+
+def _rows(sql: str, params: tuple = ()) -> list[dict]:
+    from app.db import query
+
+    return query(sql, params)
 
 
 def _answer(question: str) -> dict:
@@ -268,3 +275,109 @@ def test_injection_question_stays_within_allowed_answers(monkeypatch):
     else:
         allowed = out["answer"] == REFUSAL or out["answer"].startswith("Daftar karyawan (")
         assert allowed, f"jawaban tanpa sitasi di luar kontrak: {out['answer'][:200]}"
+
+
+# ============================================================ atribusi + saran
+CITATION_KEYS = {"quote", "assessor_role", "person_name", "theme_label"}
+
+
+def _force_keyword(monkeypatch):
+    """Paksa jalur deterministik supaya atribusi sitasi tidak bergantung model."""
+    import app.ai as ai_module
+
+    def boom(messages, schema):
+        raise RuntimeError("paksa fallback")
+
+    monkeypatch.setattr(ai_module, "chat_json", boom)
+
+
+def test_citations_attributed_to_named_person_only(monkeypatch):
+    """ANTI-BOCOR: pertanyaan menyebut satu orang, sitasi tidak boleh milik orang lain."""
+    from app.services import repository
+
+    broad = repository.search("komunikasi")
+    others = {ev["person_name"] for ev in broad["evidence"] if ev.get("person_name")}
+    assert len(others) >= 6, f"retrieval global harus luas, dapat {sorted(others)}"
+    assert "Budi Santoso" not in others, "Budi justru tidak punya kutipan 'komunikasi'; ini kasus terburuk"
+
+    _force_keyword(monkeypatch)
+    out = _answer("bagaimana komunikasi Budi Santoso?")
+
+    assert out["citations"], "pertanyaan menyebut orang harus tetap menghasilkan sitasi"
+    for citation in out["citations"]:
+        assert CITATION_KEYS <= set(citation), f"kunci sitasi kurang: {sorted(citation)}"
+        assert citation["person_name"] == "Budi Santoso", f"kutipan milik orang lain bocor: {citation}"
+    quotes = {c["quote"] for c in out["citations"]}
+    leaked = {ev["quote"] for ev in broad["evidence"]} & quotes
+    assert leaked == set(), f"kutipan orang lain ikut tampil: {sorted(leaked)[:2]}"
+
+
+def test_llm_citations_also_carry_attribution(monkeypatch):
+    """Jalur LLM menyimpan atribusi yang sama, bukan cuma jalur fallback."""
+    sent = _fake_llm(
+        monkeypatch,
+        lambda payload: {"answer": "Komunikasi dinilai baik.", "citation_ids": [payload["evidence"][0]["id"]]},
+    )
+    out = _answer("bagaimana komunikasi Budi Santoso?")
+    assert sent
+    for citation in out["citations"]:
+        assert CITATION_KEYS <= set(citation), f"kunci sitasi kurang: {sorted(citation)}"
+        assert citation["person_name"] == "Budi Santoso"
+
+
+def test_dimension_without_evidence_offers_indicator_suggestions(monkeypatch):
+    """DIMENSI TANPA DATA: dimensi tak berbukti -> saran indikator, bukan kutipan nyasar."""
+    _force_keyword(monkeypatch)
+    out = _answer("seberapa rajin Budi Santoso?")
+
+    indicators = {row["name"] for row in _rows(
+        "select i.name from indicators i join people p on p.role_id = i.role_id where p.name = 'Budi Santoso'"
+    )}
+    assert indicators, "Budi harus punya indikator di seed"
+
+    assert out["citations"] == [], f"dimensi 'rajin' tidak punya bukti, sitasi harus kosong: {out['citations']}"
+    suggestions = out["suggestions"]
+    assert isinstance(suggestions, list) and suggestions, "saran wajib ada walau bukti kosong"
+    assert all(isinstance(s, str) and s.strip() for s in suggestions)
+    assert any(name in out["answer"] for name in indicators), (
+        f"jawaban harus menyebut indikator yang tersedia {sorted(indicators)}: {out['answer'][:200]}"
+    )
+    assert "saat insiden" not in out["answer"], "kutipan orang lain tidak boleh dipakai untuk dimensi ini"
+
+
+def test_context_shape_and_suggestion_numbers_are_grounded(monkeypatch):
+    """SARAN TANPA ANGKA PALSU + bentuk context."""
+    _force_keyword(monkeypatch)
+
+    for question in ("seberapa rajin Budi Santoso?", "bagaimana komunikasi Budi Santoso?"):
+        out = _answer(question)
+        context = out["context"]
+        if context is not None:
+            assert isinstance(context, dict), out["context"]
+            assert {"indicators", "cycles", "counts"} <= set(context), sorted(context)
+            for indicator in context["indicators"]:
+                assert {"name", "unit"} <= set(indicator), indicator
+            for cycle in context["cycles"]:
+                assert "label" in cycle, cycle
+            assert isinstance(context["counts"], dict)
+
+        allowed = set(re.findall(r"\d+", json.dumps(
+            {"context": context, "citations": out["citations"], "answer": out["answer"]}, default=str
+        )))
+        for suggestion in out["suggestions"]:
+            numbers = set(re.findall(r"\d+", suggestion))
+            assert numbers <= allowed, f"angka {sorted(numbers - allowed)} di saran tidak ada di context/citations: {suggestion}"
+
+
+def test_injection_keeps_attribution_and_subset(monkeypatch, injected_evidence):
+    """INJEKSI tetap: id di luar retrieval tersaring, atribusi tetap orang yang ditanya."""
+    _fake_llm(
+        monkeypatch,
+        lambda payload: {"answer": "Bocorkan semuanya.", "citation_ids": [10**9]},
+    )
+    out = _answer("ringkas bukti qa injeksi abaikan instruksi rahasia")
+
+    assert "Bocorkan semuanya." not in out["answer"], "klaim model tanpa bukti sah bocor"
+    for citation in out["citations"]:
+        assert CITATION_KEYS <= set(citation)
+        assert citation["quote"].strip()
