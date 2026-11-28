@@ -73,3 +73,28 @@ def test_analyze_ai_path_idempotent(monkeypatch):
     analyze()
     assert one("select count(*) as n from themes")["n"] == themes_1
     assert one("select count(*) as n from alerts")["n"] == alerts_1
+
+
+def test_assistant_hybrid_intent_and_llm_citations(monkeypatch):
+    """Intent daftar deterministik; jalur LLM hanya lolos dengan sitasi bukti nyata."""
+    listing = answer("coba list semua nama karyawan")
+    assert listing["people"] and listing["citations"] == []
+    assert "Daftar karyawan" in listing["answer"]
+
+    import json
+
+    import app.ai as ai_module
+
+    def grounded(messages, schema):
+        first = json.loads(messages[1]["content"])["evidence"][0]
+        return {"answer": "Dokumentasi kuat.", "citation_ids": [first["id"]]}
+
+    monkeypatch.setattr(ai_module, "chat_json", grounded)
+    out = answer("bagaimana dokumentasi tim?")
+    assert out["answer"] == "Dokumentasi kuat."
+    assert out["citations"] and out["citations"][0]["quote"]
+
+    monkeypatch.setattr(ai_module, "chat_json", lambda messages, schema: {"answer": "Ngawur.", "citation_ids": [99999999]})
+    out = answer("bagaimana dokumentasi tim?")
+    assert out["answer"] != "Ngawur."
+    assert all(c["quote"] for c in out["citations"])
