@@ -13,10 +13,10 @@ def _rows(sql: str, params: tuple = ()):
     return query(sql, params)
 
 
-def _conversation(email: str = "agent@test.local") -> str:
+def _conversation(email: str | None = None) -> str:
     from app.services import conversations
 
-    return conversations.create_conversation(email)
+    return conversations.create_conversation(email or f"agent-{uuid.uuid4()}@test.local")
 
 
 def _reply(answer="", ids=None, tool=None, args=None, clarify=None, suggestions=None) -> dict:
@@ -237,3 +237,33 @@ def test_rejected_write_tool_is_audited(monkeypatch):
     assert row["content"]["tool_name"] == "submit_evidence"
     assert row["content"]["ok"] is False
     assert row["content"]["result"] == {"error": "tool_not_allowed"}
+
+
+def test_usage_tokens_persisted_per_assistant_message(monkeypatch):
+    import app.ai as ai_module
+    from app.services.assistant import answer
+
+    eid = _evidence_id()
+    cid = _conversation(f"usage-{uuid.uuid4()}@test.local")
+
+    def fake(messages, schema):
+        ai_module.LAST_USAGE = {"prompt_tokens": 123, "completion_tokens": 45}
+        return _reply("Dengan sitasi.", [eid])
+
+    monkeypatch.setattr(ai_module, "chat_json", fake)
+    answer("dokumentasi", cid)
+    row = _rows(
+        "select role, source, prompt_tokens, completion_tokens from messages where conversation_id = %s order by id desc limit 1",
+        (cid,),
+    )[0]
+    assert row["role"] == "assistant"
+    assert row["source"] == "llm"
+    assert row["prompt_tokens"] == 123
+    assert row["completion_tokens"] == 45
+
+
+def test_retention_cli_runs(monkeypatch, capsys):
+    from app.jobs import retention
+
+    retention.main(90)
+    assert "purged" in capsys.readouterr().out

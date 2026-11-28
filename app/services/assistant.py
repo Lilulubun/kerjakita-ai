@@ -350,12 +350,14 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
     tool_calls = final_attempts = 0
     limit_note = ""
 
+    usage: dict[str, int] = {}
     for _ in range(max_tools + max_final + 2):
         ai.LAST_USAGE = {}
         try:
             out = ai.chat_json(messages, AGENT_SCHEMA) or {}
         except Exception:
-            return _agent_fallback(allowed, subject, catalog, conversation_id)
+            return _agent_fallback(allowed, subject, catalog, conversation_id, usage=usage)
+        usage = dict(getattr(ai, "LAST_USAGE", {}) or {})
 
         tool = out.get("tool") or None
         if tool:
@@ -397,7 +399,7 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
         final_attempts += 1
         clarify = (out.get("clarify") or "").strip()
         if clarify:
-            conversations.append_message(conversation_id, "assistant", {"text": clarify}, source="clarify")
+            conversations.append_message(conversation_id, "assistant", {"text": clarify}, source="clarify", usage=usage)
             return _agent_payload(clarify, [], [], "clarify", catalog, [subject["name"]] if subject else [])
 
         text = (out.get("answer") or "").strip()
@@ -412,6 +414,7 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
                 "assistant",
                 {"text": text, "citations": citations, "suggestions": suggestions},
                 source="llm",
+                usage=usage,
             )
             return _agent_payload(text, citations, suggestions, "llm", catalog, [subject["name"]] if subject else [])
 
@@ -419,7 +422,7 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
             limit_note = "Batas percobaan model tercapai. "
             break
 
-    return _agent_fallback(allowed, subject, catalog, conversation_id, limit_note)
+    return _agent_fallback(allowed, subject, catalog, conversation_id, limit_note, usage)
 
 
 def _agent_fallback(
@@ -428,6 +431,7 @@ def _agent_fallback(
     catalog: dict,
     conversation_id: str,
     prefix: str = "",
+    usage: dict[str, int] | None = None,
 ) -> dict:
     hits = list(allowed.values())
     if subject is not None:
@@ -443,5 +447,6 @@ def _agent_fallback(
         "assistant",
         {"text": text, "citations": out["citations"], "suggestions": out["suggestions"]},
         source="fallback",
+        usage=usage,
     )
     return out
