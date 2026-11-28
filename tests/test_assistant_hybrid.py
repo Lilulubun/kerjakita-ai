@@ -389,3 +389,23 @@ def test_injection_keeps_attribution_and_subset(monkeypatch, injected_evidence):
     for citation in out["citations"]:
         assert CITATION_KEYS <= set(citation)
         assert citation["quote"].strip()
+
+
+def test_assistant_page_renders_attribution_suggestions_and_scope(hr_client):
+    """Ujung ke ujung: template menampilkan sitasi ber-atribusi, blok saran, dan cakupan data."""
+    from conftest import form_post
+
+    response = form_post(hr_client, "/assistant/ask", page="/assistant", data={"question": "seberapa rajin Budi Santoso?"})
+    assert response.status_code == 200
+    html = response.text
+    assert "Saran" in html, "blok saran tidak dirender"
+    assert "Cakupan data" in html, "blok cakupan data tidak dirender"
+    assert "Kualitas kode" in html or "Kolaborasi tim" in html
+
+    response = form_post(
+        hr_client, "/assistant/ask", page="/assistant", data={"question": "bagaimana dokumentasi keputusan Budi Santoso?"}
+    )
+    assert response.status_code == 200
+    html = response.text
+    assert "Budi Santoso" in html
+    assert "Andi Pratama" not in html, "nama orang lain tidak boleh muncul di jawaban bersitasi"
