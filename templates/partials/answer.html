@@ -5,9 +5,35 @@
       <p>{{ answer }}</p>
     {% elif answer.text %}
       <p>{{ answer.text }}</p>
-      {% if answer.quote %}<blockquote class="quote">“{{ answer.quote }}”{% if answer.assessor_role %} — {{ answer.assessor_role }}{% endif %}</blockquote>{% endif %}
       {% if answer.sources %}
-        <ul class="list">{% for s in answer.sources %}<li><blockquote class="quote">{{ s.quote }}</blockquote><p class="muted">{{ s.assessor_role or "" }}</p></li>{% endfor %}</ul>
+        <ul class="list">
+          {% for s in answer.sources %}
+            <li>
+              <blockquote class="quote">{{ s.quote }}</blockquote>
+              <p class="muted">{{ [s.person_name, s.theme_label, s.assessor_role] | select | join(" · ") }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if answer.suggestions %}
+        <h3>Saran</h3>
+        <ul class="list">
+          {% for s in answer.suggestions %}<li>{{ s }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% if answer.context %}
+        <details class="muted">
+          <summary>Cakupan data</summary>
+          {% if answer.context.indicators %}
+            <p>Indikator: {% for i in answer.context.indicators %}{{ i.name }}{% if i.unit %} ({{ i.unit }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+          {% endif %}
+          {% if answer.context.cycles %}
+            <p>Periode: {% for c in answer.context.cycles %}{{ c.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+          {% endif %}
+          {% if answer.context.counts %}
+            <p>{{ answer.context.counts.people }} orang · {{ answer.context.counts.assessments }} penilaian · {{ answer.context.counts.evidence }} bukti</p>
+          {% endif %}
+        </details>
       {% endif %}
       {% if answer.refusal %}<p class="badge warning">{{ answer.refusal }}</p>{% endif %}
     {% else %}

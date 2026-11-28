@@ -133,3 +133,8 @@ code { display: block; max-height: 6rem; overflow: auto; }
   .stat { font-size: 1.4rem; }
 }
 
+
+.answer details { margin-top: 0.75rem; }
+.answer summary { cursor: pointer; }
+.answer .quote { overflow-wrap: anywhere; }
+.answer h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
