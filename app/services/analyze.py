@@ -4,7 +4,7 @@ import json
 from collections import Counter
 
 from .. import ai, config
-from ..db import execute, query
+from ..db import connect, query
 
 SCHEMA = {"type": "object", "properties": {"themes": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "kind": {"type": "string"}, "summary": {"type": "string"}}, "required": ["label", "kind", "summary"], "additionalProperties": False}}}, "required": ["themes"], "additionalProperties": False}
 
@@ -37,34 +37,48 @@ def analyze(cycle_label: str | None = None) -> dict:
     themes = None
     if config.OPENAI_API_KEY():
         try:
-            data = ai.chat_json([{"role": "system", "content": "Ringkaskan feedback 360 menjadi max 3 tema singkat Bahasa Indonesia."}, {"role": "user", "content": json.dumps([{"role": r["assessor_role"], "text": r["feedback_text"]} for r in rows if r.get("feedback_text")], ensure_ascii=False)}], SCHEMA)
+            data = ai.chat_json(
+                [
+                    {"role": "system", "content": "Ringkaskan feedback 360 menjadi max 3 tema singkat Bahasa Indonesia."},
+                    {"role": "user", "content": json.dumps([{"role": r["assessor_role"], "text": r["feedback_text"]} for r in rows if r.get("feedback_text")], ensure_ascii=False)},
+                ],
+                SCHEMA,
+            )
             themes = data["themes"]
         except Exception:
             themes = None
+    source = "ai" if themes is not None else "fallback"
     if themes is None:
         themes = _fallback(rows)
-    # Idempoten untuk jalur AI juga: tema hasil analisis tidak punya bukti dan
-    # tidak dipakai keputusan, jadi ganti bersih tiap run (label AI bebas berubah).
-    execute(
-        """delete from alerts a using themes t
-           where a.theme_id = t.id and t.first_cycle_id = %s
-             and not exists (select 1 from evidence e where e.theme_id = t.id)""",
-        (cycle["id"],),
-    )
-    execute(
-        """delete from themes t where t.first_cycle_id = %s
-             and not exists (select 1 from evidence e where e.theme_id = t.id)
-             and not exists (select 1 from decisions d where d.theme_id = t.id)""",
-        (cycle["id"],),
-    )
-    for t in themes:
-        execute("insert into themes (label, kind, summary, first_cycle_id) values (%s,%s,%s,%s) on conflict (label, first_cycle_id) do update set summary=excluded.summary", (t["label"], t["kind"] if t["kind"] in ("strength", "risk", "pattern") else "pattern", t["summary"], cycle["id"]))
-        th = query("select id from themes where label=%s and first_cycle_id=%s", (t["label"], cycle["id"]))[0]
-        execute(
-            "insert into alerts (theme_id, cycle_id, kind, severity, action) select %s,%s,'new','medium',%s where not exists (select 1 from alerts where theme_id=%s and cycle_id=%s and kind='new')",
-            (th["id"], cycle["id"], t["summary"], th["id"], cycle["id"]),
+    # Satu transaksi: tema analysis tanpa bukti/keputusan diganti bersih tiap run,
+    # tema manual (source='manual') tidak pernah disentuh.
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """delete from alerts a using themes t
+               where a.theme_id = t.id and t.first_cycle_id = %s and t.source = 'analysis'
+                 and not exists (select 1 from evidence e where e.theme_id = t.id)
+                 and not exists (select 1 from decisions d where d.theme_id = t.id)""",
+            (cycle["id"],),
         )
-    return {"cycle": label, "themes": themes, "source": "ai" if themes and config.OPENAI_API_KEY() else "fallback"}
+        cur.execute(
+            """delete from themes t where t.first_cycle_id = %s and t.source = 'analysis'
+                 and not exists (select 1 from evidence e where e.theme_id = t.id)
+                 and not exists (select 1 from decisions d where d.theme_id = t.id)""",
+            (cycle["id"],),
+        )
+        for t in themes:
+            cur.execute(
+                "insert into themes (label, kind, summary, first_cycle_id, source) values (%s,%s,%s,%s,'analysis') on conflict (label, first_cycle_id) do update set summary=excluded.summary",
+                (t["label"], t["kind"] if t["kind"] in ("strength", "risk", "pattern") else "pattern", t["summary"], cycle["id"]),
+            )
+            cur.execute("select id from themes where label=%s and first_cycle_id=%s", (t["label"], cycle["id"]))
+            theme_id = cur.fetchone()["id"]
+            cur.execute(
+                "insert into alerts (theme_id, cycle_id, kind, severity, action) select %s,%s,'new','medium',%s where not exists (select 1 from alerts where theme_id=%s and cycle_id=%s and kind='new')",
+                (theme_id, cycle["id"], t["summary"], theme_id, cycle["id"]),
+            )
+        conn.commit()
+    return {"cycle": label, "themes": themes, "source": source}
 
 
 if __name__ == "__main__":

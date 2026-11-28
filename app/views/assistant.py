@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from .. import csrf
 from ..templating import templates
 from .auth import hr_required
 
@@ -15,9 +16,10 @@ def index(request: Request):
 
 
 @router.post("/assistant/ask", response_class=HTMLResponse)
-def ask(request: Request, question: str = Form(...)):
+def ask(request: Request, question: str = Form(...), csrf_token: str = Form("")):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
+    csrf.check(request, csrf_token)
     from ..services.assistant import answer
 
     result = answer(question)

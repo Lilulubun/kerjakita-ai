@@ -8,7 +8,8 @@ def env(name: str, default: str | None = None) -> str:
     return value
 
 
-DATABASE_URL = lambda: env("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
+def DATABASE_URL() -> str:
+    return env("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
 
 
 def _session_secret() -> str:
@@ -24,8 +25,23 @@ def _session_secret() -> str:
 
 
 SESSION_SECRET = _session_secret
-HR_EMAIL = lambda: env("HR_EMAIL", "hr@kerjakita.local")
-HR_PASSWORD = lambda: env("HR_PASSWORD", "kerjakita-demo")
-OPENAI_BASE_URL = lambda: env("OPENAI_BASE_URL", "https://router.bubunnn.studio/v1")
-OPENAI_API_KEY = lambda: env("OPENAI_API_KEY", "")
-AI_MODEL = lambda: env("AI_MODEL", "push")
+
+
+def HR_EMAIL() -> str:
+    return env("HR_EMAIL", "hr@kerjakita.local")
+
+
+def HR_PASSWORD() -> str:
+    return env("HR_PASSWORD", "kerjakita-demo")
+
+
+def OPENAI_BASE_URL() -> str:
+    return env("OPENAI_BASE_URL", "https://router.bubunnn.studio/v1")
+
+
+def OPENAI_API_KEY() -> str:
+    return env("OPENAI_API_KEY", "")
+
+
+def AI_MODEL() -> str:
+    return env("AI_MODEL", "push")

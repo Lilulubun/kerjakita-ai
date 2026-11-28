@@ -6,8 +6,8 @@ import io
 import openpyxl
 import pytest
 
-from app.services import imports as imp
 from app.db import one, query
+from app.services import imports as imp
 
 
 def _rows_count(table: str) -> int:

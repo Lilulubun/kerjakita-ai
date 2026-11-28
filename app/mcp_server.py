@@ -1,7 +1,6 @@
 """MCP surface for customer agents: 13 tools, Bearer token (hashed), scopes, rate limit."""
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import secrets
 import time
@@ -23,7 +22,12 @@ RATE_LIMIT = 60  # calls per minute per token
 BATCH_LIMIT = 500
 
 _current = ContextVar("mcp_token", default=None)
+ALERT_STATUSES = ("open", "ack", "dismissed")
 _hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _err(code: str, **extra: Any) -> dict[str, Any]:
+    return {"error": code, **extra}
 
 
 def _hash(token: str) -> str:
@@ -128,9 +132,9 @@ def bars_resource(role_id: str) -> str:
     try:
         role_id_int = int(role_id)
     except (TypeError, ValueError):
-        return json.dumps({"error": "invalid_role_id"}, ensure_ascii=False)
+        return json.dumps(_err("invalid_role_id"), ensure_ascii=False)
     row = one("select name, bars from roles where id=%s", (role_id_int,))
-    return json.dumps(row or {"error": "role not found"}, ensure_ascii=False, default=str)
+    return json.dumps(row or _err("role_not_found"), ensure_ascii=False, default=str)
 
 
 @server.tool()
@@ -165,7 +169,7 @@ def get_person(person_id: int) -> dict:
     _need("read")
     person = one("select p.id, p.name, r.name as role_name from people p join roles r on r.id=p.role_id where p.id=%s", (person_id,))
     if not person:
-        return {"error": "not_found"}
+        return _err("not_found")
     return {
         "person": person,
         "indicators": query("select id, name, target, unit, direction from indicators where role_id=(select role_id from people where id=%s)", (person_id,)),
@@ -205,9 +209,11 @@ def list_themes() -> list[dict]:
 
 
 @server.tool()
-def list_alerts(status: str = "open") -> list[dict]:
+def list_alerts(status: str = "open"):
     """Alert digest: tema baru/lonjakan."""
     _need("read")
+    if status not in ALERT_STATUSES:
+        return _err("invalid_status", allowed=list(ALERT_STATUSES))
     return query(
         """select a.id, a.kind, a.severity, a.action, a.status, t.label as theme, c.label as cycle
            from alerts a join themes t on t.id=a.theme_id join cycles c on c.id=a.cycle_id
@@ -240,8 +246,17 @@ def get_progress(person_id: int) -> dict:
         (person_id,),
     )
     if not plans:
-        return {"person_id": person_id, "plans": [], "note": "tidak ada rencana"}
-    return {"person_id": person_id, "plans": plans}
+        return {"person_id": person_id, "plans": [], "summary": {"total": 0, "on_track": 0, "behind": 0}, "note": "tidak ada rencana"}
+    behind = 0
+    for plan in plans:
+        prev, now = plan.get("value_prev"), plan.get("value_now")
+        plan["gap"] = round(float(now) - float(prev), 2) if prev is not None and now is not None else None
+        if plan["gap"] is not None and plan["gap"] < 0:
+            behind += 1
+        elif plan.get("status") == "behind":
+            behind += 1
+    total = len(plans)
+    return {"person_id": person_id, "plans": plans, "summary": {"total": total, "on_track": total - behind, "behind": behind}}
 
 
 @server.tool()
@@ -250,13 +265,13 @@ def submit_360_results(payload: dict) -> dict:
     _need("ingest")
     rows = payload.get("rows") or []
     if len(rows) > BATCH_LIMIT:
-        return {"error": "batch_too_large", "limit": BATCH_LIMIT}
+        return _err("batch_too_large", limit=BATCH_LIMIT)
     for i, row in enumerate(rows):
         if not row.get("nama") or not row.get("periode") or not row.get("peran_penilai") or not row.get("ratings"):
-            return {"error": "invalid_row", "index": i, "required": ["nama", "periode", "peran_penilai", "ratings"]}
+            return _err("invalid_row", index=i, required=["nama", "periode", "peran_penilai", "ratings"])
     key = payload.get("idempotency_key")
     if not key:
-        return {"error": "idempotency_key_required"}
+        return _err("idempotency_key_required")
     existing = one("select id from imports where mapping->>'idempotency_key'=%s", (key,))
     if existing:
         return {"import_id": existing["id"], "status": "staging", "idempotent": True}
@@ -275,13 +290,13 @@ def submit_evidence(payload: dict) -> dict:
     _need("ingest")
     items = payload.get("items") or []
     if len(items) > BATCH_LIMIT:
-        return {"error": "batch_too_large", "limit": BATCH_LIMIT}
+        return _err("batch_too_large", limit=BATCH_LIMIT)
     for i, item in enumerate(items):
         if not item.get("quote") or not (item.get("person_id") or item.get("theme_id")):
-            return {"error": "invalid_item", "index": i, "required": ["quote", "person_id|theme_id"]}
+            return _err("invalid_item", index=i, required=["quote", "person_id|theme_id"])
     key = payload.get("idempotency_key")
     if not key:
-        return {"error": "idempotency_key_required"}
+        return _err("idempotency_key_required")
     existing = one("select id from imports where mapping->>'idempotency_key'=%s", (key,))
     if existing:
         return {"import_id": existing["id"], "status": "staging", "idempotent": True}
@@ -300,7 +315,7 @@ def propose_decision(payload: dict) -> dict:
     _need("propose")
     key = payload.get("idempotency_key")
     if not key:
-        return {"error": "idempotency_key_required"}
+        return _err("idempotency_key_required")
     existing = one(
         "select import_id from import_rows where payload->>'idempotency_key'=%s limit 1",
         (key,),

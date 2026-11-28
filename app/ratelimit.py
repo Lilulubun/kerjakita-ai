@@ -36,6 +36,10 @@ def fail(key: str) -> None:
     _failures[key] = (count + 1, started)
 
 
-def reset(key: str) -> None:
-    _failures.pop(key, None)
+def reset(key: str | None = None) -> None:
+    """Reset one key, or every key when called without arguments."""
+    if key is None:
+        _failures.clear()
+    else:
+        _failures.pop(key, None)
 

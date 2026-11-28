@@ -9,7 +9,6 @@ from __future__ import annotations
 import io
 
 import pytest
-
 from conftest import csrf_token, db_one, form_post
 
 

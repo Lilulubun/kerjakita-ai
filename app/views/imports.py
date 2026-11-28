@@ -1,6 +1,7 @@
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from .. import csrf
 from ..services import repository
 from ..templating import templates
 from .auth import hr_required
@@ -16,9 +17,10 @@ def index(request: Request):
 
 
 @router.post("/imports")
-async def upload(request: Request, file: UploadFile = File(...)):
+async def upload(request: Request, file: UploadFile = File(...), csrf_token: str = Form("")):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
+    csrf.check(request, csrf_token)
     from ..services.imports import stage_upload
 
     try:
@@ -44,9 +46,10 @@ def detail(request: Request, import_id: int):
 
 
 @router.post("/imports/{import_id}/approve")
-def approve(request: Request, import_id: int):
+def approve(request: Request, import_id: int, csrf_token: str = Form("")):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
+    csrf.check(request, csrf_token)
     from ..services.imports import review
 
     try:
@@ -59,9 +62,10 @@ def approve(request: Request, import_id: int):
 
 
 @router.post("/imports/{import_id}/reject")
-def reject(request: Request, import_id: int):
+def reject(request: Request, import_id: int, csrf_token: str = Form("")):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
+    csrf.check(request, csrf_token)
     from ..services.imports import review
 
     try:

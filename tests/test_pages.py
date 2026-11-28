@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from conftest import form_post
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,9 +106,9 @@ def test_upload_valid_xlsx_goes_to_staging(hr_client, ids):
 
 def test_approve_import_with_unknown_person_returns_400(hr_client):
     """Baris staging dengan nama tak dikenal tidak boleh jadi 500 saat approve."""
-    from app.db import one
     from psycopg.types.json import Jsonb
-    from app.db import execute_returning
+
+    from app.db import execute_returning, one
 
     head = execute_returning(
         "insert into imports (filename, status, row_count) values ('qa-unknown.xlsx','staging',1) returning id"

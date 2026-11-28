@@ -1,8 +1,7 @@
 """Idempotent seed data for KerjaKitaAI: 3 roles x 4 people, 2 cycles, 6 themes."""
 from __future__ import annotations
 
-import os
-
+import psycopg
 from psycopg.types.json import Jsonb
 
 from ..db import connect

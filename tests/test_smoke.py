@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from conftest import HR_EMAIL, HR_PASSWORD, MAIN_ROUTES, form_post
 
 

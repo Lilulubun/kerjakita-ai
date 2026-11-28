@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 
 import pytest
-
 from conftest import PROTECTED_ROUTES, db_one, form_post
 
 

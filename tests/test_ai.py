@@ -1,12 +1,11 @@
 import asyncio
 import os
-import sys
 
 os.environ.setdefault("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
 
+from app.mcp_server import issue_token, revoke_token, server
 from app.services.analyze import _fallback, analyze
 from app.services.assistant import answer
-from app.mcp_server import issue_token, revoke_token, server
 
 
 def test_fallback_deterministic():

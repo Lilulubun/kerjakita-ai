@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 import io
-import json
-import os
 
 import openpyxl
+import psycopg
 from psycopg.types.json import Jsonb
 
 from ..db import connect
