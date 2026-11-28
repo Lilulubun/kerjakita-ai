@@ -202,3 +202,37 @@ def search(term: str) -> dict[str, list[dict[str, Any]]]:
         ),
         "themes": query("select id, label from themes where label ilike %s order by label limit 10", (like,)),
     }
+
+
+def catalog() -> dict[str, Any]:
+    """Indikator, periode, dan jumlah baris nyata untuk katalog prompt asisten."""
+    indicators = query("select id, name, unit from indicators order by id")
+    cycles = query("select id, label from cycles order by id")
+    counts = {
+        "people": one("select count(*) as n from people")["n"],
+        "assessments": one("select count(*) as n from assessments")["n"],
+        "evidence": one("select count(*) as n from evidence")["n"],
+        "themes": one("select count(*) as n from themes")["n"],
+        "plans": one("select count(*) as n from plans")["n"],
+    }
+    return {"indicators": indicators, "cycles": cycles, "counts": counts}
+
+
+def person_evidence(person_id: int, tokens: list[str]) -> list[dict[str, Any]]:
+    """Bukti milik satu orang saja; bila token kosong, kembalikan semua bukti orang itu."""
+    clauses, params = ["e.person_id = %s"], [person_id]
+    if tokens:
+        clauses.append("(" + " or ".join(["e.quote ilike %s"] * len(tokens)) + ")")
+        params.extend(f"%{t}%" for t in tokens)
+    where = " and ".join(clauses)
+    return query(
+        f"""
+        select e.id, e.quote, e.assessor_role, p.name as person_name, t.label as theme_label
+        from evidence e
+        left join people p on p.id = e.person_id
+        left join themes t on t.id = e.theme_id
+        where {where}
+        order by e.id desc limit 20
+        """,
+        tuple(params),
+    )
