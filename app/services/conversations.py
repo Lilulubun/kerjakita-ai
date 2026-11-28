@@ -1,6 +1,7 @@
 """Penyimpanan percakapan asisten (H3-1, H3-7)."""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from psycopg.types.json import Jsonb
@@ -36,7 +37,7 @@ def append_message(
         (
             conversation_id,
             role,
-            Jsonb(content),
+            Jsonb(content, dumps=lambda obj: json.dumps(obj, default=str)),
             source,
             usage.get("prompt_tokens"),
             usage.get("completion_tokens"),

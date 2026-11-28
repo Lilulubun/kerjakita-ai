@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from .. import ai, config
 from ..assistant_policy import build_prompt
@@ -362,6 +363,7 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
             if tool_calls > max_tools:
                 limit_note = "Batas tool tercapai untuk pertanyaan ini. "
                 break
+            started = time.monotonic()
             if tool in assistant_tools.ALLOWED_TOOLS:
                 result = assistant_tools.run_tool(tool, out.get("arguments") or {})
                 _collect_evidence(allowed, result)
@@ -369,6 +371,19 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
             else:
                 result = {"error": "tool_not_allowed"}
                 ok = False
+            # H3-6 audit: setiap pemanggilan tool (termasuk yang ditolak) tercatat sebagai messages.role='tool'.
+            conversations.append_message(
+                conversation_id,
+                "tool",
+                {
+                    "tool_name": tool,
+                    "tool_args": out.get("arguments") or {},
+                    "ok": ok,
+                    "ms": int((time.monotonic() - started) * 1000),
+                    "result": result,
+                },
+                source="tool",
+            )
             messages.append({"role": "assistant", "content": json.dumps(out, ensure_ascii=False, default=str)})
             messages.append(
                 {

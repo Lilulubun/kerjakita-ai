@@ -202,3 +202,38 @@ def test_retention_purges_only_older_than_90_days():
     conversations.purge_older_than(90)
     assert conversations.get_conversation(old) is None
     assert conversations.get_conversation(fresh) is not None
+
+
+def test_tool_calls_are_audited(monkeypatch):
+    from app.services.assistant import answer
+
+    eid = _evidence_id()
+    cid = _conversation(f"audit-{uuid.uuid4()}@test.local")
+    _script(monkeypatch, [_reply(tool="list_themes"), _reply("Rangkuman.", [eid])])
+    answer("dokumentasi", cid)
+
+    tools = _rows(
+        "select role, source, content from messages where conversation_id = %s and role = 'tool' order by id",
+        (cid,),
+    )
+    assert len(tools) == 1
+    assert tools[0]["source"] == "tool"
+    content = tools[0]["content"]
+    assert content["tool_name"] == "list_themes"
+    assert content["ok"] is True
+    assert isinstance(content["ms"], int)
+    assert content["result"]["note"]
+
+
+def test_rejected_write_tool_is_audited(monkeypatch):
+    from app.services.assistant import answer
+
+    eid = _evidence_id()
+    cid = _conversation(f"reject-{uuid.uuid4()}@test.local")
+    _script(monkeypatch, [_reply(tool="submit_evidence", args={"person_id": 1}), _reply("Tidak menulis.", [eid])])
+    answer("dokumentasi", cid)
+
+    row = _rows("select content from messages where conversation_id = %s and role = 'tool'", (cid,))[0]
+    assert row["content"]["tool_name"] == "submit_evidence"
+    assert row["content"]["ok"] is False
+    assert row["content"]["result"] == {"error": "tool_not_allowed"}
