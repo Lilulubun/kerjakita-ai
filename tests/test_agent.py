@@ -267,3 +267,17 @@ def test_retention_cli_runs(monkeypatch, capsys):
 
     retention.main(90)
     assert "purged" in capsys.readouterr().out
+
+
+def test_template_tool_answer_becomes_final(monkeypatch):
+    from app.services.assistant import answer
+
+    cid = _conversation()
+    seen = _script(monkeypatch, [_reply(tool="person_scores", args={"person": "Budi Santoso"})])
+    out = answer("bagaimana Budi Santoso?", cid)
+    assert out["source"] == "tool"
+    assert out["citations"] == []
+    assert "Penilaian 360 Budi Santoso" in out["answer"]
+    assert len(out["suggestions"]) == 2
+    assert len(seen) == 1, "jawaban template tidak boleh memanggil model lagi"
+    assert out["text"]

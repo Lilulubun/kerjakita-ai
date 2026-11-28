@@ -114,6 +114,8 @@ READ_TOOLS = {
     "list_alerts",
     "list_development_plans",
     "get_progress",
+    "person_scores",
+    "person_plans",
 }
 WRITE_TOOLS = {"submit_evidence", "submit_360_results", "propose_decision", "ask_user"}
 
@@ -265,7 +267,7 @@ def test_cookie_is_bound_to_hr_session(monkeypatch, hr_client):
 def test_registry_has_eight_read_tools_and_no_write_tools():
     _, registry = _tool_registry()
     names = set(registry)
-    assert names == READ_TOOLS, f"registry harus tepat 8 tool baca, dapat {sorted(names)}"
+    assert names == READ_TOOLS, f"registry harus tepat 10 tool baca, dapat {sorted(names)}"
     assert not (names & WRITE_TOOLS), f"tool tulis tidak boleh diekspos: {sorted(names & WRITE_TOOLS)}"
 
 
