@@ -197,7 +197,7 @@ def search(term: str) -> dict[str, list[dict[str, Any]]]:
     return {
         "people": query("select id, name from people where name ilike %s order by name limit 10", (like,)),
         "evidence": query(
-            "select e.id, e.quote, p.name as person_name from evidence e left join people p on p.id = e.person_id where e.quote ilike %s order by e.id desc limit 10",
+            "select e.id, e.quote, e.assessor_role, p.name as person_name from evidence e left join people p on p.id = e.person_id where e.quote ilike %s order by e.id desc limit 10",
             (like,),
         ),
         "themes": query("select id, label from themes where label ilike %s order by label limit 10", (like,)),
