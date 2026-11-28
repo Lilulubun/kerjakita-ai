@@ -98,11 +98,11 @@ def _text(args: dict[str, Any], key: str) -> str:
 def _person(args: dict[str, Any]) -> dict[str, Any] | None:
     """Resolusi orang dari person_id atau nama (cocok persis, lalu unik sebagian)."""
     people = repository.people_options()
-    if "person_id" in args:
-        pid = int(args["person_id"])
+    if "person_id" in args or "id" in args:
+        pid = int(args.get("person_id", args.get("id")))
         return next((p for p in people if p["id"] == pid), None)
-    if "person" in args:
-        name = str(args["person"]).strip().lower()
+    if "person" in args or "nama" in args:
+        name = str(args.get("person") or args.get("nama") or "").strip().lower()
         exact = [p for p in people if p["name"].lower() == name]
         partial = [p for p in people if name and name in p["name"].lower()]
         if len(exact) == 1:
@@ -198,7 +198,14 @@ def run_tool(name: str, args: dict[str, Any] | None) -> dict[str, Any]:
     if result is None or result == [] or result == {}:
         return {"result": [], "note": "tidak ada data"}
     if isinstance(result, dict) and result.get("template"):
-        return {"result": result, "note": "template siap-render"}
+        return {
+            "answer": result.get("answer", ""),
+            "citations": result.get("citations") or [],
+            "suggestions": result.get("suggestions") or [],
+            "template": True,
+            "result": result,
+            "note": "template siap-render",
+        }
     count = len(result) if isinstance(result, (list, dict)) else 1
     return {"result": result, "note": f"{count} baris"}
 
