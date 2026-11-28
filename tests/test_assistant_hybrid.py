@@ -69,12 +69,17 @@ def test_list_all_employees_deterministic_without_llm(monkeypatch):
 
 
 def test_count_employees_deterministic_without_llm(monkeypatch):
+    """F2 (final): intent hitung hanya menyebut jumlah, tanpa daftar nama."""
     calls = _no_llm(monkeypatch)
     total = db_one("select count(*) as n from people")["n"]
 
     out = _answer("berapa karyawan")
     assert calls == [], "intent hitung tidak boleh memanggil LLM"
-    assert str(total) in out["answer"], out["answer"][:200]
+    answer = out["answer"].strip()
+    assert answer.lower() == f"ada {total} karyawan.", f"jawaban hitung harus 'Ada {total} karyawan.', dapat: {answer[:200]}"
+    leaked = [name for name in _names() if name in answer]
+    assert leaked == [], f"intent hitung tidak boleh membocorkan nama: {leaked}"
+    assert out["citations"] == []
 
 
 # ------------------------------------------------- 2. jalur LLM bersitasi
@@ -144,6 +149,19 @@ def test_llm_exception_falls_back_to_keywords(monkeypatch):
     assert out["citations"], "exception model harus fallback ke jawaban kata kunci"
     assert all(c["quote"] for c in out["citations"])
     assert "router mati" not in json.dumps(out, default=str)
+
+
+def test_name_only_match_has_no_dangling_empty_hits(monkeypatch):
+    """F3 (final): hanya nama yang cocok -> kalimat 'Menemukan 0 bukti' tidak boleh muncul."""
+    calls = _no_llm(monkeypatch)
+
+    out = _answer("bagaimana kabar Lukman Hakim?")
+    answer = out["answer"].strip()
+    assert calls == [], "tanpa bukti tidak perlu memanggil LLM"
+    assert out["citations"] == [], "tidak ada bukti, jadi tidak ada sitasi"
+    assert "0 bukti" not in answer.lower(), f"kalimat menggantung '0 bukti' masih ada: {answer[:200]}"
+    assert not answer.endswith(":"), f"jawaban berakhir dengan titik dua menggantung: {answer[-60:]!r}"
+    assert "Lukman Hakim" in answer, answer[:200]
 
 
 # ------------------------------------------------- 4. kualitas sitasi
