@@ -15,7 +15,7 @@ Selesai dan merge ke main (CI hijau):
 | H2-7 lint | Selesai | ruff check . bersih, CI langkah Lint |
 | H2-8 tes + review | Selesai | 80 tes hijau, smoke 10/10 |
 
-Verifikasi akhir: pytest -q 80 passed, ruff check . bersih, scripts/smoke.sh 10/10, CI GitHub Actions hijau.
+Verifikasi akhir: pytest -q 80 passed, ruff check . bersih, scripts/smoke.sh 10/10, CI GitHub Actions hijau. Temuan major QA (M10 arah indikator) diperbaiki di a2b7787.
 
 Basis: `bcfdac5`. Semua item berasal dari backlog QA (`docs/QA-REPORT.md` §5) plus residu R1.
 

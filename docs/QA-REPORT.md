@@ -147,7 +147,7 @@ Definition of done terpenuhi: `pytest -q` 80 hijau, `ruff check .` bersih, `smok
 
 ### Major
 
-**M10. `get_progress` salah menghitung `behind` untuk indikator `direction='down'`** — `app/mcp_server.py:253-256`
+**M10 (DIPERBAIKI di a2b7787). `get_progress` salah menghitung `behind` untuk indikator arah turun** — dulu `app/mcp_server.py:253-256`
 `gap` dihitung `value_now - value_prev` lalu `behind += 1` bila `gap < 0`, tanpa melihat `indicators.direction`.
 Bukti nyata di data seed: orang 6, rencana "Percepat onboarding dari 14 menjadi 10 hari" (indikator `Waktu proses`,
 `direction='down'`, prev 14 → now 10). Turun 4 hari = kemajuan, tapi output:
@@ -183,6 +183,6 @@ Catatan: cabang `elif plan.get("status") == "behind"` (`mcp_server.py:256-257`) 
 
 ## 12. Sisa pekerjaan Horizon 2
 
-1. **M10** (Major) diperbaiki di Horizon 3 atau hotfix; satu-satunya temuan yang mengubah angka yang dibaca pimpinan.
-2. Minor m14–m22 masuk backlog; prioritas: m16 (throttle di belakang proxy), m19 (tema lama), m15 (UX 403).
+1. ~~M10~~ sudah diperbaiki di `a2b7787`: `behind` mengikuti `indicators.direction`, dan tiap plan punya `on_track`. Bukti: orang 6 gap -4 (arah down) kini on_track, summary behind 0.
+2. Minor m14–m22 masuk backlog; m16 (X-Forwarded-For) dan m17 (Retry-After) ikut diperbaiki di `a2b7787`; sisa: m15 (UX 403 HTML), m18 (ruff di image), m19 (tema analysis lama), m20 sudah ikut diperbaiki, m21, m22.
 3. Verifikasi 320px di browser sungguhan dan `docker build`/`compose up` di mesin ber-docker masih terbuka dari Horizon 1.
