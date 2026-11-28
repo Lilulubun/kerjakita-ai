@@ -192,6 +192,8 @@ Kontrak tiap tool: selalu mengembalikan `dict`/list JSON-able, maksimum ~20 bari
 
 ## Tiket Horizon 3 (pecahan, bukan implementasi)
 
+DAG, pemilik, dan kriteria selesai: [HORIZON-3.md](HORIZON-3.md).
+
 | Tiket | Isi | Selesai bila |
 | --- | --- | --- |
 | H3-1 | Migrasi `003_conversations.sql`: tabel `conversations` + `messages` + index `(conversation_id, created_at)` | migrate jalan, tes insert/baca pesan lulus |
@@ -199,9 +201,9 @@ Kontrak tiap tool: selalu mengembalikan `dict`/list JSON-able, maksimum ~20 bari
 | H3-3 | Loop tool calling di `assistant.answer(question, history)` dengan batas 5 tool call / 3 request | tes mock: 0, 1, dan 5 iterasi; lewat batas menghasilkan jawaban bertanda |
 | H3-4 | `/assistant/ask` menerima `conversation_id`, menyimpan transkrip, render riwayat + tombol follow-up | tes htmx: dua turn berbeda memakai conversation yang sama |
 | H3-5 | Klarifikasi: tool `ask_user` atau output `clarify` yang merender pertanyaan lanjutan | tes: pertanyaan ambigu menghasilkan klarifikasi, bukan tebakan |
-| H3-6 | HITL: tool tulis butuh approval eksplisit sebelum eksekusi | tes: tanpa approval tidak ada baris staging baru |
-| H3-7 | Penanda sumber jawaban (F5) + audit biaya per turn | kolom `source` terisi dan tampil di UI; total token per turn tercatat |
-| H3-8 | Perbaikan retrieval per token (F4) dan pemeriksaan isi jawaban (F1) bila data privat mulai masuk prompt | query tunggal per turn; tes injeksi |
+| H3-6 | Penjaga read-only: allowlist tool + audit tiap pemanggilan (HITL ditunda, tool tulis tidak diekspos) | panggilan tool tulis ditolak dan tidak menulis baris |
+| H3-7 | Penanda sumber (F5), audit biaya per turn, job retensi 90 hari | `source` terisi, token tercatat, transkrip 91 hari terhapus |
+| H3-8 | Gate QA: tes anti-bocor, sitasi subset, injeksi, plafon harian, plus perbaikan retrieval (F4) | seluruh tes baru hijau, tanpa 500 saat batas kena |
 
 ## Sumber
 
