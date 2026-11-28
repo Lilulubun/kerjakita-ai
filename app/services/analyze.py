@@ -68,7 +68,7 @@ def analyze(cycle_label: str | None = None) -> dict:
         )
         for t in themes:
             cur.execute(
-                "insert into themes (label, kind, summary, first_cycle_id, source) values (%s,%s,%s,%s,'analysis') on conflict (label, first_cycle_id) do update set summary=excluded.summary",
+                "insert into themes (label, kind, summary, first_cycle_id, source) values (%s,%s,%s,%s,'analysis') on conflict (label, first_cycle_id) do update set summary=excluded.summary where themes.source = 'analysis'",
                 (t["label"], t["kind"] if t["kind"] in ("strength", "risk", "pattern") else "pattern", t["summary"], cycle["id"]),
             )
             cur.execute("select id from themes where label=%s and first_cycle_id=%s", (t["label"], cycle["id"]))

@@ -240,7 +240,7 @@ def get_progress(person_id: int) -> dict:
     """Progres pengembangan satu orang: item rencana, nilai kini vs lalu, status gap."""
     _need("read")
     plans = query(
-        """select p.id, p.item, p.status, p.value_prev, p.value_now, p.due_on, i.name as indicator_name, i.unit
+        """select p.id, p.item, p.status, p.value_prev, p.value_now, p.due_on, i.name as indicator_name, i.unit, i.direction
            from plans p left join indicators i on i.id=p.indicator_id
            where p.person_id=%s order by p.due_on nulls last""",
         (person_id,),
@@ -251,10 +251,12 @@ def get_progress(person_id: int) -> dict:
     for plan in plans:
         prev, now = plan.get("value_prev"), plan.get("value_now")
         plan["gap"] = round(float(now) - float(prev), 2) if prev is not None and now is not None else None
-        if plan["gap"] is not None and plan["gap"] < 0:
-            behind += 1
-        elif plan.get("status") == "behind":
-            behind += 1
+        if plan["gap"] is not None:
+            # 'down' berarti makin kecil makin baik (mis. waktu proses).
+            worse = plan["gap"] > 0 if plan.get("direction") == "down" else plan["gap"] < 0
+            plan["on_track"] = not worse
+            if worse:
+                behind += 1
     total = len(plans)
     return {"person_id": person_id, "plans": plans, "summary": {"total": total, "on_track": total - behind, "behind": behind}}
 

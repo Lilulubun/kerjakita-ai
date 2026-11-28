@@ -23,11 +23,14 @@ def login_form(request: Request):
 @router.post("/login")
 def login(request: Request, email: str = Form(...), password: str = Form(...), csrf_token: str = Form("")):
     csrf.check(request, csrf_token)
-    key = request.client.host if request.client else ""
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    key = forwarded or (request.client.host if request.client else "")
     try:
         throttle_check(key)
     except RuntimeError as exc:
-        return templates.TemplateResponse(request, "login.html", {"error": str(exc)}, status_code=429)
+        return templates.TemplateResponse(
+            request, "login.html", {"error": str(exc)}, status_code=429, headers={"Retry-After": "60"}
+        )
     if email == os.environ.get("HR_EMAIL", "hr@kerjakita.local") and password == os.environ.get("HR_PASSWORD", "kerjakita-demo"):
         throttle_reset(key)
         request.session["hr"] = email
