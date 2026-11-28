@@ -153,11 +153,18 @@ Tidak ada langkah deploy baru. Ringkasan:
   AGENT_DAILY_TURNS=60             # plafon pertanyaan user per email per hari (UTC)
   ```
 
-- **Retensi 90 hari**: jalankan CLI harian di host (cron), bukan di dalam container loop:
+- **Retensi 90 hari**: job harian via systemd (bukan di dalam container loop). Unit contoh ada di
+  `deploy/kerjakita-retention.service` + `.timer` (asumsi repo di `/srv/kerjakita`, venv `.venv`,
+  env dibaca dari `/srv/kerjakita/.env`; sesuaikan path bila beda):
 
-  ```cron
-  0 3 * * * cd /srv/kerjakita && docker compose run --rm app python -m app.jobs.retention
+  ```bash
+  sudo cp deploy/kerjakita-retention.{service,timer} /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now kerjakita-retention.timer
+  systemctl list-timers kerjakita-retention.timer   # cek jadwal berikutnya
+  journalctl -u kerjakita-retention.service         # log hasil purge
   ```
 
   CLI menghapus percakapan `created_at` lebih lama dari 90 hari; pesan ikut terhapus (`on delete cascade`).
+  Uji manual tanpa jadwal: `make retention` (di host, sama seperti `make migrate`).
 - **Tanpa dependency baru.** Tool agent hanya baca; tidak ada tool tulis yang terekspos.
