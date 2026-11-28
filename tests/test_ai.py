@@ -144,3 +144,24 @@ def test_subject_retrieval_excludes_other_people(monkeypatch):
     assert out["citations"], out
     assert all(c["person_name"] == "Budi Santoso" for c in out["citations"])
     assert len(out["citations"]) == 1, "id bukti orang lain harus dibuang"
+
+
+def test_strength_question_answers_from_ratings(monkeypatch):
+    from app.services import assistant, conversations, repository
+
+    def boom(*args, **kwargs):
+        raise AssertionError('LLM tidak boleh dipanggil untuk pertanyaan rating')
+
+    monkeypatch.setattr(assistant.ai, 'chat_json', boom)
+    budi = [p for p in repository.people_options() if p['name'] == 'Budi Santoso'][0]
+    rows = sorted(repository.progress(budi['id'])['averages'], key=lambda r: float(r['avg_rating']), reverse=True)
+    out = answer('Budi bagus di aspek apa?')
+    assert rows[0]['indicator'] in out['text']
+    assert f"{rows[0]['avg_rating']}/5" in out['text']
+    assert out['citations'] == []
+
+    conversation_id = conversations.create_conversation('hr@kerjakita.local')
+    turn = answer('Budi bagus di aspek apa?', conversation_id=conversation_id)
+    assert turn['source'] == 'fallback' and rows[0]['indicator'] in turn['text']
+    roles = [m['role'] for m in conversations.list_messages(conversation_id)]
+    assert roles == ['user', 'assistant']

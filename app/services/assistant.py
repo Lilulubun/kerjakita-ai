@@ -13,6 +13,7 @@ STOP = set("bagaimana yang dan di ke dari untuk dengan adalah apa apakah siapa k
 PEOPLE = {"karyawan", "orang", "pegawai", "staf", "people", "employee", "employees", "tim"}
 LIST = {"daftar", "list", "semua", "seluruh"}
 COUNT = {"berapa", "jumlah", "banyak"}
+STRENGTH = {"bagus", "baik", "kuat", "kelebihan", "unggul", "terbaik", "paling", "aspek", "dimensi", "lemah", "kelemahan", "skor", "rating", "nilai", "performa", "kompetensi"}
 
 SCHEMA = {
     "type": "object",
@@ -65,6 +66,32 @@ def _people_answer(intent: str) -> dict:
     else:
         text = f"Daftar karyawan ({len(names)}): " + ", ".join(names)
     return {"answer": text, "text": text, "citations": [], "sources": [], "suggestions": [], "context": None, "people": names}
+
+
+def _asks_strength(question: str) -> bool:
+    return bool(set(re.findall(r"\w+", question.lower())) & STRENGTH)
+
+
+def _strength_answer(subject: dict, catalog: dict) -> dict:
+    """Pertanyaan evaluatif dijawab dari rata-rata penilaian 360, bukan kata kunci bukti."""
+    data = repository.progress(subject["id"]) or {"averages": []}
+    rows = sorted(data["averages"], key=lambda r: float(r["avg_rating"]), reverse=True)
+    if not rows:
+        return _scope_answer(subject, catalog)
+    lines = [f"Penilaian 360 {subject['name']} (rata-rata semua peran):"]
+    lines += [f"- {r['indicator']}: {r['avg_rating']}/5 ({r['ratings']} penilaian)" for r in rows]
+    best, worst = rows[0], rows[-1]
+    lines.append(f"Tertinggi: {best['indicator']} ({best['avg_rating']}/5). Terendah: {worst['indicator']} ({worst['avg_rating']}/5).")
+    text = "\n".join(lines)
+    suggestions = [
+        f"Bukti apa yang mendukung {best['indicator']} {subject['name']}?",
+        f"Bukti apa yang mendukung {worst['indicator']} {subject['name']}?",
+    ]
+    return {
+        "answer": text, "text": text, "citations": [], "sources": [],
+        "suggestions": suggestions, "context": _context(catalog),
+        "people": [subject["name"]],
+    }
 
 
 def _context(catalog: dict) -> dict:
@@ -228,6 +255,8 @@ def _answer_once(question: str) -> dict:
         return _people_answer(intent)
     subject = _subject(question)
     catalog = repository.catalog()
+    if subject is not None and _asks_strength(question):
+        return _strength_answer(subject, catalog)
     if subject is not None:
         # Nama subjek sendiri bukan dimensi: jangan dipakai sebagai kata kunci bukti.
         name_words = {w.lower() for w in re.findall(r"\w+", subject["name"])}
@@ -335,6 +364,17 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
 
     subject = _subject(question)
     catalog = repository.catalog()
+    if subject is not None and _asks_strength(question):
+        conversations.append_message(conversation_id, "user", {"text": question})
+        out = _strength_answer(subject, catalog)
+        conversations.append_message(
+            conversation_id,
+            "assistant",
+            {"text": out["text"], "citations": [], "suggestions": out["suggestions"]},
+            source="fallback",
+        )
+        out["source"] = "fallback"
+        return out
     if subject is not None:
         name_words = {w.lower() for w in re.findall(r"\w+", subject["name"])}
         hits = repository.person_evidence(subject["id"], [t for t in _tokens(question) if t not in name_words])
