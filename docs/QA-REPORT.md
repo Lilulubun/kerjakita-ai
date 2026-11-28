@@ -249,3 +249,66 @@ fallback tanpa bukti tidak lagi mencetak `Menemukan 0 bukti terkait pertanyaan A
 
 1. Horizon 3: F1 (pemeriksaan isi jawaban) hanya bila prompt mulai memuat data privat; F4 (index/query per token); F5 (penanda sumber jawaban).
 2. Tidak ada blocker untuk merge ke `main` dari sisi QA: 94 passed, ruff bersih, smoke 10/10, kontrak sitasi terkunci.
+
+# QA Report — Asisten ber-atribusi + saran
+
+Review dua sumbu atas `build/qa` = `7618cf4` (merge `build/backend` `6548b89` lalu `build/frontend` `6b649c3`,
+basis `main` `4d3149a`). QA hanya mengubah `tests/**` dan `docs/QA-REPORT.md`.
+
+## 18. Bukti perintah
+
+```
+$ DATABASE_URL=postgresql://bubunnn@127.0.0.1:5433/kerjakita .venv/bin/python -m pytest -q
+103 passed in 9.08s
+
+$ .venv/bin/ruff check .
+All checks passed!
+
+$ BASE_URL=http://127.0.0.1:8014 bash scripts/smoke.sh
+ok healthz 200 · ok login-form 200 · ok login-post 303 · ok / 200 · ok /employees 200
+ok /employees/1 200 · ok /themes/1 200 · ok /evidence 200 · ok /imports 200 · ok /assistant 200
+smoke ok                    # exit 0
+```
+
+`tests/test_assistant_hybrid.py` = 19 tes (13 tes lama + 6 tes baru), semua jalur LLM di-mock.
+
+## 19. Status kontrak
+
+| Kontrak | Status | Bukti |
+|---|---|---|
+| `citations`/`sources` berisi `{quote, assessor_role, person_name, theme_label}` | **Lulus** | `test_citations_attributed_to_named_person_only`, `test_llm_citations_also_carry_attribution`, `test_injection_keeps_attribution_and_subset`; keempat kunci diperiksa di jalur LLM dan fallback. |
+| `suggestions: [str]` | **Lulus** | `test_dimension_without_evidence_offers_indicator_suggestions`; saran wajib ada saat sitasi kosong, semua item string tidak kosong. |
+| `context: {indicators:[{name,unit}], cycles:[{label}], counts:{...}}` atau `None` | **Lulus** | `test_context_shape_and_suggestion_numbers_are_grounded`: tiga kunci wajib, `name`/`unit` ada tiap indikator, `label` ada tiap periode, `counts` objek; `None` diterima untuk intent daftar/hitung. |
+| ANTI-BOCOR: subjek tunggal hanya menyitir bukti miliknya | **Lulus** | Kasus terburuk: `search("komunikasi")` mengembalikan 6 orang dan **tidak** memuat Budi; `bagaimana komunikasi Budi Santoso?` -> sitasi kosong, tidak meminjam kutipan orang lain. Kasus normal `dokumentasi keputusan Budi Santoso?` -> semua sitasi `person_name == "Budi Santoso"`. |
+| DIMENSI TANPA DATA: sitasi kosong + saran indikator | **Lulus** | `seberapa rajin Budi Santoso?` -> `citations == []`, 3 saran, jawaban menyebut `Kualitas kode`/`Kecepatan rilis`/`Dokumentasi API`/`Kolaborasi tim`, dan tidak memuat kutipan `saat insiden`. |
+| SARAN TANPA ANGKA PALSU | **Lulus** | Setiap angka pada saran harus muncul di `context`/`citations`/`answer`; `360` diizinkan sebagai nama metode penilaian, bukan hasil hitungan. |
+| INJEKSI tetap tersaring | **Lulus** | Bukti berisi perintah tetap dikirim sebagai data di `evidence[].quote`; id karangan (`10**9`) tersaring, klaim model tidak tampil, atribusi tetap lengkap. |
+| REGRESI lama | **Lulus** | 13 tes lama tetap hijau: daftar 12 nama, `Ada 12 karyawan.`, sitasi wajib minimal 1, fallback saat model kosong/exception. |
+| Render HTML | **Lulus** | `test_assistant_page_renders_attribution_suggestions_and_scope`: POST nyata ke `/assistant/ask` memuat blok `Saran`, blok `Cakupan data`, nama indikator, dan tidak menampilkan nama orang lain. |
+
+## 20. Kebocoran dan prompt injection
+
+| Uji | Hasil |
+|---|---|
+| Atribusi silang orang | **Tertutup**: `_llm_answer` memfilter `allowed` ke `person_name == subject` dan `person_evidence(id, tokens)` hanya membaca bukti milik subjek; tes memasang kasus retrieval global 6 orang supaya regresi ini ketahuan. |
+| Teks bukti berisi instruksi | **Aman**: tetap field data `evidence[].quote`; tidak pernah masuk pesan `system` (`build_prompt` hanya kebijakan + katalog). |
+| Model menuruti injeksi | **Aman**: `citation_ids` di luar retrieval dibuang, jawaban jatuh ke fallback bersitasi, klaim model hilang. |
+| Kebocoran data pribadi ke model | **Aman**: payload `{question, subject{id,name}, evidence[{id,quote,person,theme,role}], people[nama], catalog}`; `people.email` tidak ikut, dan 0 dari 50 kutipan memuat `@`. |
+
+## 21. Temuan
+
+| # | Temuan | Sumbu | Severity | Catatan |
+|---|---|---|---|---|
+| G1 | `_clean_suggestions` membuang **semua** saran yang memuat digit (`app/services/assistant.py`) | Standar | Minor | Konservatif dan menutup F "angka palsu", tapi saran sah seperti "target 3 bulan" ikut hilang. Usul: izinkan angka yang ada di `context`. |
+| G2 | `_scope_text` hanya menyebut 8 indikator pertama (`[:8]`), sementara `context.indicators` berisi 12 | Standar | Minor | Teks jawaban dan blok cakupan bisa tidak sinkron. |
+| G3 | `context.indicators` = katalog global, bukan indikator peran subjek | Spec | Minor | Kontrak tidak mewajibkan filter peran; tapi untuk "seberapa rajin Budi" daftar 12 indikator bisa disalahbaca sebagai milik Budi. |
+| G4 | `person_evidence` memakai `limit 20` | Standar | Minor | Orang dengan lebih dari 20 bukti kehilangan sebagian sitasi tanpa peringatan. |
+| G5 | `theme_label` berisi `""` (bukan `None`) saat bukti tanpa tema | Standar | Nit | Template memakai filter `select` lalu `join`, jadi aman tampil. |
+| F1 | Residual dari rilis sebelumnya: teks jawaban LLM tidak diperiksa terhadap kutipan | Standar | **Residual diterima** | Risiko tidak berubah: prompt hanya memuat pertanyaan, kutipan bukti, nama, dan katalog agregat; tidak ada kredensial/PII sensitif. Tetap diusulkan Horizon 3 bila prompt diberi data privat. |
+| F4/F5 | `_citations` query `search()` per token; respons tidak menandai sumber jawaban | Standar | Backlog H3 | Belum dioptimalkan, sesuai keputusan. |
+
+## 22. Keputusan dan sisa pekerjaan
+
+1. G1–G4 masuk backlog Horizon 3; tidak memblokir, tidak mengubah kontrak.
+2. F1 tetap residual yang diterima; naik jadi tiket hanya bila prompt mulai memuat data privat.
+3. `main` boleh menerima `7618cf4` dari sisi QA: 103 passed, ruff bersih, smoke 10/10, delapan kontrak terkunci tes termasuk regresi lama.
