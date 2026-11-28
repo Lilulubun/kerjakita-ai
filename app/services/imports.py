@@ -129,8 +129,14 @@ def review(import_id: int, approve: bool, reviewer: str = "hr") -> str:
             )
             if feedback:
                 cur.execute(
-                    "insert into evidence (person_id, cycle_id, quote, source, assessor_role) values (%s, %s, %s, 'import', %s)",
-                    (person_id, cycle_id, feedback, assessor),
+                    """
+                    insert into evidence (person_id, cycle_id, quote, source, assessor_role)
+                    select %s, %s, %s, 'import', %s
+                    where not exists (
+                        select 1 from evidence where person_id = %s and cycle_id = %s and quote = %s
+                    )
+                    """,
+                    (person_id, cycle_id, feedback, assessor, person_id, cycle_id, feedback),
                 )
         cur.execute("update import_rows set status = 'accepted' where import_id = %s", (import_id,))
         cur.execute("update imports set status = 'approved', reviewed_at = now() where id = %s", (import_id,))
