@@ -1,0 +1,15 @@
+[Unit]
+Description=KerjaKitaAI retention: hapus percakapan lebih tua dari 90 hari
+Documentation=file:///srv/kerjakita/docs/DEPLOY.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=kerjakita
+Group=kerjakita
+WorkingDirectory=/srv/kerjakita
+EnvironmentFile=/srv/kerjakita/.env
+ExecStart=/srv/kerjakita/.venv/bin/python -m app.jobs.retention
+Nice=10
+TimeoutStartSec=300
