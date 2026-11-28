@@ -38,7 +38,7 @@ CYCLES = [
 PEOPLE = [
     "Andi Pratama", "Budi Santoso", "Citra Lestari", "Dewi Anggraini",
     "Eka Putra", "Fajar Nugroho", "Gita Maharani", "Hadi Prasetyo",
-    "Irwan Setiawan", "Joko Widodo", "Kiki Amelia", "Lukman Hakim",
+    "Irwan Setiawan", "Joko Pramono", "Kiki Amelia", "Lukman Hakim",
 ]
 PER_ROLE = 4
 ASSESSOR_ROLES = ("self", "peer", "manager", "report")
@@ -169,7 +169,7 @@ def seed() -> None:
                 for assessor in ASSESSOR_ROLES:
                     feedback = FEEDBACK[assessor][(index + cycle_index) % len(FEEDBACK[assessor])]
                     ratings = {
-                        indicator: min(5, 3 + ((index + cycle_index + offset) % 3))
+                        indicator: 1 + (index + cycle_index + offset) % 5
                         for offset, indicator in enumerate(indicators)
                     }
                     cur.execute(
