@@ -1,5 +1,22 @@
 # Horizon 2 — hardening pasca-demo
 
+## Status
+
+Selesai dan merge ke main (CI hijau):
+
+| Tiket | Status | Bukti |
+|---|---|---|
+| H2-1 dedupe evidence | Selesai | tests/test_horizon2.py::test_approve_after_reject_keeps_single_evidence |
+| H2-2 analyze atomik + source | Selesai | migrasi 002_themes_source.sql, tes tema manual bertahan |
+| H2-3 MCP status + gap | Selesai | list_alerts('ngawur') -> invalid_status, get_progress punya gap + summary |
+| H2-4 CSRF semua POST | Selesai | POST tanpa token 403, form memuat csrf_token, /mcp tidak terpengaruh |
+| H2-5 login throttle | Selesai | 5 gagal -> 429, reset saat sukses, env LOGIN_THROTTLE_MAX |
+| H2-6 seed netral 1-5 | Selesai | 12 orang fiktif, rating 1-5 |
+| H2-7 lint | Selesai | ruff check . bersih, CI langkah Lint |
+| H2-8 tes + review | Selesai | 80 tes hijau, smoke 10/10 |
+
+Verifikasi akhir: pytest -q 80 passed, ruff check . bersih, scripts/smoke.sh 10/10, CI GitHub Actions hijau.
+
 Basis: `bcfdac5`. Semua item berasal dari backlog QA (`docs/QA-REPORT.md` §5) plus residu R1.
 
 ## H2-1 Evidence tidak boleh ganda saat approve-setelah-reject (Backend)
