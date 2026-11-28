@@ -20,7 +20,10 @@
     <a href="/assistant">Asisten</a>
     <a href="/imports">Impor</a>
   </nav>
-  <form method="post" action="/logout"><button class="btn ghost" type="submit">Keluar</button></form>
+  <form method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <button class="btn ghost" type="submit">Keluar</button>
+  </form>
 </header>
 <main class="page">
 {% block content %}{% endblock %}

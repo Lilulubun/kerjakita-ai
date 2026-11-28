@@ -5,6 +5,7 @@
 <p class="muted">Tanya data karyawan, tema, atau bukti. Jawaban selalu disertai kutipan dari graph.</p>
 <section class="card">
   <form hx-post="/assistant/ask" hx-target="#answer" hx-swap="innerHTML" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
     <label>Pertanyaan <textarea name="question" rows="2" required placeholder="Contoh: bagaimana perkembangan dokumentasi Budi?">{{ question }}</textarea></label>
     <button class="btn primary" type="submit">Tanya</button>
   </form>

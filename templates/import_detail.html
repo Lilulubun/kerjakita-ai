@@ -7,8 +7,14 @@
 <span class="muted">{{ import.row_count }} baris · diunggah {{ import.uploaded_by }} · {{ import.created_at }}</span></p>
 {% if import.status == 'staging' %}
 <div class="row">
-  <form method="post" action="/imports/{{ import.id }}/approve"><button class="btn primary" type="submit">Setujui</button></form>
-  <form method="post" action="/imports/{{ import.id }}/reject"><button class="btn danger" type="submit">Tolak</button></form>
+  <form method="post" action="/imports/{{ import.id }}/approve">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <button class="btn primary" type="submit">Setujui</button>
+  </form>
+  <form method="post" action="/imports/{{ import.id }}/reject">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <button class="btn danger" type="submit">Tolak</button>
+  </form>
 </div>
 {% endif %}
 <section class="card">
