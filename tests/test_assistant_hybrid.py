@@ -301,24 +301,30 @@ def test_citations_attributed_to_named_person_only(monkeypatch):
     assert "Budi Santoso" not in others, "Budi justru tidak punya kutipan 'komunikasi'; ini kasus terburuk"
 
     _force_keyword(monkeypatch)
-    out = _answer("bagaimana komunikasi Budi Santoso?")
 
-    assert out["citations"], "pertanyaan menyebut orang harus tetap menghasilkan sitasi"
+    # Kasus terburuk: Budi tidak punya bukti "komunikasi" sama sekali, retrieval global punya 6 orang.
+    out = _answer("bagaimana komunikasi Budi Santoso?")
+    assert out["citations"] == [], f"tidak boleh meminjam kutipan orang lain: {out['citations']}"
+    leaked_quotes = {ev["quote"] for ev in broad["evidence"]} & {out["answer"]}
+    assert leaked_quotes == set()
+    for name in others - {"Budi Santoso"}:
+        assert name not in " ".join(c["quote"] for c in out["citations"])
+
+    # Kasus normal: Budi punya bukti, atribusi harus menempel ke Budi saja.
+    out = _answer("bagaimana dokumentasi keputusan Budi Santoso?")
+    assert out["citations"], "pertanyaan dengan bukti harus menghasilkan sitasi"
     for citation in out["citations"]:
         assert CITATION_KEYS <= set(citation), f"kunci sitasi kurang: {sorted(citation)}"
         assert citation["person_name"] == "Budi Santoso", f"kutipan milik orang lain bocor: {citation}"
-    quotes = {c["quote"] for c in out["citations"]}
-    leaked = {ev["quote"] for ev in broad["evidence"]} & quotes
-    assert leaked == set(), f"kutipan orang lain ikut tampil: {sorted(leaked)[:2]}"
 
 
 def test_llm_citations_also_carry_attribution(monkeypatch):
     """Jalur LLM menyimpan atribusi yang sama, bukan cuma jalur fallback."""
     sent = _fake_llm(
         monkeypatch,
-        lambda payload: {"answer": "Komunikasi dinilai baik.", "citation_ids": [payload["evidence"][0]["id"]]},
+        lambda payload: {"answer": "Dokumentasi keputusan dinilai baik.", "citation_ids": [payload["evidence"][0]["id"]]},
     )
-    out = _answer("bagaimana komunikasi Budi Santoso?")
+    out = _answer("bagaimana dokumentasi keputusan Budi Santoso?")
     assert sent
     for citation in out["citations"]:
         assert CITATION_KEYS <= set(citation), f"kunci sitasi kurang: {sorted(citation)}"
@@ -364,6 +370,8 @@ def test_context_shape_and_suggestion_numbers_are_grounded(monkeypatch):
         allowed = set(re.findall(r"\d+", json.dumps(
             {"context": context, "citations": out["citations"], "answer": out["answer"]}, default=str
         )))
+        # "360" adalah nama metode penilaian yang dipakai aplikasi, bukan angka hasil hitungan.
+        allowed |= {"360"}
         for suggestion in out["suggestions"]:
             numbers = set(re.findall(r"\d+", suggestion))
             assert numbers <= allowed, f"angka {sorted(numbers - allowed)} di saran tidak ada di context/citations: {suggestion}"
