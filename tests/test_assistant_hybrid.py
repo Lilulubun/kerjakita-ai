@@ -391,9 +391,11 @@ def test_injection_keeps_attribution_and_subset(monkeypatch, injected_evidence):
         assert citation["quote"].strip()
 
 
-def test_assistant_page_renders_attribution_suggestions_and_scope(hr_client):
+def test_assistant_page_renders_attribution_suggestions_and_scope(monkeypatch, hr_client):
     """Ujung ke ujung: template menampilkan sitasi ber-atribusi, blok saran, dan cakupan data."""
     from conftest import form_post
+
+    monkeypatch.setenv("AGENT_DAILY_TURNS", "100000")  # tes tidak boleh menyentuh plafon harian
 
     response = form_post(hr_client, "/assistant/ask", page="/assistant", data={"question": "seberapa rajin Budi Santoso?"})
     assert response.status_code == 200

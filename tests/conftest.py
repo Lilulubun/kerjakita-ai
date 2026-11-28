@@ -76,6 +76,22 @@ def db_one(sql: str, params: tuple = ()):
     return one(sql, params)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _cleanup_conversations():
+    """Tes menulis percakapan asisten nyata; hapus lagi supaya DB dev dan plafon harian tetap bersih."""
+    try:
+        from app.db import execute, query
+
+        before = {str(row["id"]) for row in query("select id from conversations", ())}
+    except Exception:
+        yield
+        return
+    yield
+    after = [row["id"] for row in query("select id from conversations", ()) if str(row["id"]) not in before]
+    if after:
+        execute("delete from conversations where id = any(%s)", (after,))
+
+
 @pytest.fixture(scope="session")
 def seeded():
     """Jalankan seed K2 sekali. Skip bila tiket K2 belum merge."""

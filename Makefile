@@ -1,4 +1,4 @@
-.PHONY: dev migrate seed analyze check clean db-local smoke
+.PHONY: dev migrate seed analyze retention check clean db-local smoke
 
 dev:
 	uvicorn app.main:app --reload --port 8000
@@ -11,6 +11,10 @@ seed:
 
 analyze:
 	python -m app.services.analyze
+
+# Hapus percakapan lebih tua dari 90 hari (default modul). Argumen bebas: make retention ARGS=30
+retention:
+	python -m app.jobs.retention $(ARGS)
 
 check:
 	python -m pytest -q

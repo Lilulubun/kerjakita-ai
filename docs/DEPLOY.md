@@ -138,3 +138,33 @@ Tidak ada langkah deploy baru. Ringkasan:
   terhitung per worker uvicorn (deploy ini 1 worker: aman). Reset saat container restart.
 - **Compose (`docker-compose.yml`) dan `Dockerfile`**: tidak berubah; env wajib sama seperti §3.
 - CI sekarang menjalankan `ruff check .` sebelum tes, jadi lint bersih ikut jadi syarat deploy.
+
+## 10. Catatan Horizon 3 (percakapan + agent tool)
+
+- **Migrasi `003_conversations.sql`**: jalan otomatis lewat `python -m migrations.migrate`
+  (`docker compose run --rm app python -m migrations.migrate`). Tabel `conversations` + `messages`.
+- **Cookie `kk_conversation`**: nilai `conversation_id.HMAC-SHA256` memakai `SESSION_SECRET`.
+  Rotasi `SESSION_SECRET` otomatis membatalkan cookie lama (percakapan baru), tanpa error.
+- **Env baru** (opsional, default aman):
+
+  ```bash
+  AGENT_MAX_TOOL_CALLS_PER_TURN=5   # maksimum panggilan tool baca per pertanyaan
+  AGENT_MAX_REQUESTS_PER_TURN=3    # maksimum balasan model tanpa tool yang tidak bisa dipakai
+  AGENT_DAILY_TURNS=60             # plafon pertanyaan user per email per hari (UTC)
+  ```
+
+- **Retensi 90 hari**: job harian via systemd (bukan di dalam container loop). Unit contoh ada di
+  `deploy/kerjakita-retention.service` + `.timer` (asumsi repo di `/srv/kerjakita`, venv `.venv`,
+  env dibaca dari `/srv/kerjakita/.env`; sesuaikan path bila beda):
+
+  ```bash
+  sudo cp deploy/kerjakita-retention.{service,timer} /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now kerjakita-retention.timer
+  systemctl list-timers kerjakita-retention.timer   # cek jadwal berikutnya
+  journalctl -u kerjakita-retention.service         # log hasil purge
+  ```
+
+  CLI menghapus percakapan `created_at` lebih lama dari 90 hari; pesan ikut terhapus (`on delete cascade`).
+  Uji manual tanpa jadwal: `make retention` (di host, sama seperti `make migrate`).
+- **Tanpa dependency baru.** Tool agent hanya baca; tidak ada tool tulis yang terekspos.

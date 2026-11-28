@@ -197,7 +197,7 @@ def search(term: str) -> dict[str, list[dict[str, Any]]]:
     return {
         "people": query("select id, name from people where name ilike %s order by name limit 10", (like,)),
         "evidence": query(
-            "select e.id, e.quote, e.assessor_role, p.name as person_name from evidence e left join people p on p.id = e.person_id where e.quote ilike %s order by e.id desc limit 10",
+            "select e.id, e.quote, e.assessor_role, p.name as person_name, t.label as theme_label from evidence e left join people p on p.id = e.person_id left join themes t on t.id = e.theme_id where e.quote ilike %s order by e.id desc limit 10",
             (like,),
         ),
         "themes": query("select id, label from themes where label ilike %s order by label limit 10", (like,)),
@@ -236,3 +236,80 @@ def person_evidence(person_id: int, tokens: list[str]) -> list[dict[str, Any]]:
         """,
         tuple(params),
     )
+
+
+def evidence_by_id(evidence_id: int) -> dict[str, Any] | None:
+    return one(
+        """
+        select e.id, e.person_id, e.cycle_id, e.quote, e.source, e.assessor_role,
+               p.name as person_name, t.label as theme_label, c.label as cycle_label
+        from evidence e
+        left join people p on p.id = e.person_id
+        left join themes t on t.id = e.theme_id
+        left join cycles c on c.id = e.cycle_id
+        where e.id = %s
+        """,
+        (evidence_id,),
+    )
+
+
+def themes() -> list[dict[str, Any]]:
+    return query(
+        """
+        select t.id, t.label, t.kind, t.summary, t.confidence, count(te.evidence_id) as evidence_count
+        from themes t
+        left join theme_evidence te on te.theme_id = t.id
+        group by t.id
+        order by evidence_count desc, t.label
+        """
+    )
+
+
+def alerts() -> list[dict[str, Any]]:
+    return query(
+        """
+        select a.id, a.kind, a.severity, a.action, a.status, t.label as theme_label, c.label as cycle_label
+        from alerts a
+        join themes t on t.id = a.theme_id
+        join cycles c on c.id = a.cycle_id
+        where a.status = 'open'
+        order by case a.severity when 'high' then 0 when 'medium' then 1 else 2 end, a.created_at desc
+        """
+    )
+
+
+def plans(person_id: int | None = None) -> list[dict[str, Any]]:
+    where, params = ("where p.person_id = %s", (person_id,)) if person_id is not None else ("", ())
+    return query(
+        f"""
+        select p.id, p.person_id, pe.name as person_name, p.item, i.name as indicator_name,
+               p.status, p.value_prev, p.value_now, p.due_on, c.label as cycle_label
+        from plans p
+        join people pe on pe.id = p.person_id
+        join cycles c on c.id = p.cycle_id
+        left join indicators i on i.id = p.indicator_id
+        {where}
+        order by p.due_on nulls last, p.id
+        """,
+        params,
+    )
+
+
+def progress(person_id: int) -> dict[str, Any] | None:
+    person = one(
+        "select p.id, p.name, r.name as role_name from people p join roles r on r.id = p.role_id where p.id = %s",
+        (person_id,),
+    )
+    if person is None:
+        return None
+    averages = query(
+        """
+        select v.key as indicator, round(avg(v.value::numeric), 2) as avg_rating, count(*) as ratings
+        from assessments a, jsonb_each_text(a.ratings) as v(key, value)
+        where a.person_id = %s
+        group by v.key
+        order by v.key
+        """,
+        (person_id,),
+    )
+    return {"person": person, "averages": averages, "plans": plans(person_id)}

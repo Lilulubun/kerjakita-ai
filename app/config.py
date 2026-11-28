@@ -45,3 +45,15 @@ def OPENAI_API_KEY() -> str:
 
 def AI_MODEL() -> str:
     return env("AI_MODEL", "push")
+
+
+def AGENT_MAX_TOOL_CALLS_PER_TURN() -> int:
+    return int(env("AGENT_MAX_TOOL_CALLS_PER_TURN", "5"))
+
+
+def AGENT_MAX_REQUESTS_PER_TURN() -> int:
+    return int(env("AGENT_MAX_REQUESTS_PER_TURN", "3"))
+
+
+def AGENT_DAILY_TURNS() -> int:
+    return int(env("AGENT_DAILY_TURNS", "60"))
