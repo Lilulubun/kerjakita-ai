@@ -411,3 +411,27 @@ $ BASE_URL=http://127.0.0.1:8019 bash scripts/smoke.sh
 - Sisa terbuka: m23 (riwayat `/assistant` tidak dirender) dan m24 (badge `source`) menunggu Frontend H3-4; m25/m26/m27/m30 masuk backlog.
 
 Catatan lingkungan: DB dev dipakai bersama tim. Selama gelombang ini sempat ada 57 percakapan / 246 pesan sisa dari suite tes yang berjalan paralel di mesin yang sama, dan 15 turn `hr@kerjakita.local` hari ini. Baris itu dibersihkan lagi, dan fixture pembersihan sesi di `tests/conftest.py` + `tests/test_horizon3.py` membuat suite QA sendiri tidak meninggalkan transkrip.
+
+## 29. Gate tiket template-LLM (tes ditulis lebih dulu)
+
+Basis: `origin/main` `3df64b9` (Horizon 3 sudah di main). Branch `build/h3-qa` di-reset ke basis itu; tes H3 dan UI ikut dari main.
+
+Kontrak yang dikunci di `tests/test_template_llm.py` (7 tes):
+
+| Kontrak | Tes |
+|---|---|
+| Tool baca `person_scores` dan `person_plans` ada, terima argumen `id` atau `nama`, hasil punya `answer` tidak kosong, `citations == []`, `suggestions` list, `template is True`, plus `result` dan `note` | `test_template_tool_returns_ready_answer_and_graph_result` (parametris 2 tool) |
+| Loop menerima jawaban template sebagai final `source='tool'`, `citations == []`, tersimpan sebagai pesan assistant, dan model tidak dipanggil lagi (panggilan kedua melempar error) | `test_person_scores_through_loop_is_final_without_second_model_call` (angka dicocokkan dengan `repository.progress`), `test_person_plans_through_loop_shows_real_plan` |
+| Teks model tanpa `citation_ids` tetap ditolak, bukan `source='llm'` | `test_text_answer_without_citations_is_not_accepted_as_llm` |
+| Regresi: registry tanpa tool tulis, sitasi tetap subset | `test_registry_still_has_no_write_tools`, `test_template_answer_keeps_citation_subset_rule` |
+
+Status sekarang: 3 tes regresi lulus nyata; 4 tes yang menunggu tool template `skip` dengan alasan eksplisit (`menunggu tiket template-LLM: tool ['person_scores', 'person_plans'] belum ada di registry`), bukan `xfail`.
+
+```
+$ .venv/bin/python -m pytest -q
+151 passed, 4 skipped in 23.58s
+$ .venv/bin/ruff check .
+All checks passed!
+```
+
+Langkah berikutnya: begitu `build/h3-backend` memuat tiket template-LLM, merge ke `build/h3-qa`, jalankan ulang sampai 7 tes nyata hijau, lalu jalankan smoke dan perbarui bagian ini.
