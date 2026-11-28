@@ -12,6 +12,8 @@ EXPECTED = {
     "list_alerts",
     "list_development_plans",
     "get_progress",
+    "person_scores",
+    "person_plans",
 }
 
 
@@ -20,6 +22,7 @@ def test_registry_is_exactly_eight_read_tools():
 
     assert set(assistant_tools.ALLOWED_TOOLS) == EXPECTED
     assert set(assistant_tools.TOOL_SPECS) == EXPECTED
+    assert len(EXPECTED) == 10
     assert not {"submit_evidence", "propose_decision"} & set(assistant_tools.ALLOWED_TOOLS)
 
 
@@ -38,12 +41,20 @@ def test_every_tool_returns_uniform_shape(seeded):
         "list_alerts": {},
         "list_development_plans": {},
         "get_progress": {"person_id": person_id},
+        "person_scores": {"person": "Budi Santoso"},
+        "person_plans": {"person": "Budi Santoso"},
     }
     for name, args in calls.items():
         out = assistant_tools.run_tool(name, args)
         assert set(out) == {"result", "note"}, name
         assert out["result"] != [], f"{name} harus punya data seed"
         assert isinstance(out["note"], str) and out["note"]
+    for name in ("person_scores", "person_plans"):
+        out = assistant_tools.run_tool(name, {"person": "Budi Santoso"})
+        assert out["result"]["template"] is True
+        assert out["result"]["citations"] == []
+        assert len(out["result"]["suggestions"]) == 2
+        assert out["result"]["answer"].strip()
 
 
 def test_missing_data_and_unknown_tool_are_empty_not_errors():

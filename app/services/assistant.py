@@ -14,6 +14,7 @@ PEOPLE = {"karyawan", "orang", "pegawai", "staf", "people", "employee", "employe
 LIST = {"daftar", "list", "semua", "seluruh"}
 COUNT = {"berapa", "jumlah", "banyak"}
 STRENGTH = {"bagus", "baik", "kuat", "kelebihan", "unggul", "terbaik", "paling", "aspek", "dimensi", "lemah", "kelemahan", "skor", "rating", "nilai", "performa", "kompetensi"}
+PLANS = {"rencana", "plan", "planning", "pengembangan", "development", "target", "gap"}
 
 SCHEMA = {
     "type": "object",
@@ -87,6 +88,22 @@ def _strength_answer(subject: dict, catalog: dict) -> dict:
         f"Bukti apa yang mendukung {best['indicator']} {subject['name']}?",
         f"Bukti apa yang mendukung {worst['indicator']} {subject['name']}?",
     ]
+    return {
+        "answer": text, "text": text, "citations": [], "sources": [],
+        "suggestions": suggestions, "context": _context(catalog),
+        "people": [subject["name"]],
+    }
+
+
+def _asks_plans(question: str) -> bool:
+    return bool(set(re.findall(r"\w+", question.lower())) & PLANS)
+
+
+def _plans_answer(subject: dict, catalog: dict) -> dict:
+    """Pertanyaan rencana dijawab dari template kode (repository.plans), bukan 'tidak ada data'."""
+    result = assistant_tools.run_tool("person_plans", {"person_id": subject["id"]})["result"]
+    text = (result.get("answer") or "").strip() or f"Belum ada rencana pengembangan untuk {subject['name']}."
+    suggestions = list(result.get("suggestions") or [])
     return {
         "answer": text, "text": text, "citations": [], "sources": [],
         "suggestions": suggestions, "context": _context(catalog),
@@ -257,6 +274,8 @@ def _answer_once(question: str) -> dict:
     catalog = repository.catalog()
     if subject is not None and _asks_strength(question):
         return _strength_answer(subject, catalog)
+    if subject is not None and _asks_plans(question):
+        return _plans_answer(subject, catalog)
     if subject is not None:
         # Nama subjek sendiri bukan dimensi: jangan dipakai sebagai kata kunci bukti.
         name_words = {w.lower() for w in re.findall(r"\w+", subject["name"])}
@@ -291,6 +310,8 @@ AGENT_PROTOCOL = """Protokol jawab:
   Satu balasan = satu tool. Setelah hasil tool diberikan lagi, lanjutkan.
 - Tool di luar daftar akan ditolak; jangan meminta tool tulis.
 - Bila cukup bukti, isi "answer" + "citation_ids" (subset id bukti yang diberikan).
+- Tool person_scores/person_plans mengembalikan "answer" siap-render: bila hasil tool punya
+  "answer", itu jawaban final; jangan menambah citation_ids.
 - Bila pertanyaan ambigu, isi "clarify" dengan satu pertanyaan singkat.
 - Jangan mengarang angka atau klaim di luar bukti."""
 
@@ -375,6 +396,17 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
         )
         out["source"] = "fallback"
         return out
+    if subject is not None and _asks_plans(question):
+        conversations.append_message(conversation_id, "user", {"text": question})
+        out = _plans_answer(subject, catalog)
+        conversations.append_message(
+            conversation_id,
+            "assistant",
+            {"text": out["text"], "citations": [], "suggestions": out["suggestions"]},
+            source="fallback",
+        )
+        out["source"] = "fallback"
+        return out
     if subject is not None:
         name_words = {w.lower() for w in re.findall(r"\w+", subject["name"])}
         hits = repository.person_evidence(subject["id"], [t for t in _tokens(question) if t not in name_words])
@@ -426,6 +458,18 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
                 },
                 source="tool",
             )
+            template = result.get("result") if ok and isinstance(result, dict) else None
+            if isinstance(template, dict) and (template.get("answer") or "").strip():
+                text = template["answer"].strip()
+                suggestions = list(template.get("suggestions") or [])[:2]
+                conversations.append_message(
+                    conversation_id,
+                    "assistant",
+                    {"text": text, "citations": [], "suggestions": suggestions},
+                    source="tool",
+                    usage=usage,
+                )
+                return _agent_payload(text, [], suggestions, "tool", catalog, [subject["name"]] if subject else [])
             messages.append({"role": "assistant", "content": json.dumps(out, ensure_ascii=False, default=str)})
             messages.append(
                 {
