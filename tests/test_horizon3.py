@@ -217,14 +217,10 @@ def test_valid_cookie_continues_same_conversation(hr_client):
     assert after == before, f"cookie valid malah membuat percakapan baru: {before} -> {after}"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="M25 terbuka: cookie percakapan ditandatangani tapi tidak terikat sesi HR (menunggu Backend)",
-)
 def test_cookie_is_bound_to_hr_session(monkeypatch, hr_client):
-    """H3-1: cookie percakapan harus terikat sesi HR, bukan hanya bertanda tangan.
+    """H3-1: cookie percakapan terikat sesi HR (M25 ditutup).
 
-    Cookie sah milik HR lain tidak boleh membuka transkrip itu.
+    Cookie sah milik HR lain membuat percakapan baru; transkrip lama tidak terbuka.
     """
     _require_conversation_schema()
     monkeypatch.setenv("HR_EMAIL", "hr-lain@kerjakita.local")
@@ -254,6 +250,15 @@ def test_cookie_is_bound_to_hr_session(monkeypatch, hr_client):
         "cookie percakapan milik HR lain diterima apa adanya; transkrip ikut terbuka lintas identitas"
     )
     assert response.status_code == 200
+
+    conversations = _conversation_module()
+    own = conversations.get_conversation(transferred)
+    assert own is not None, "percakapan baru tidak tersimpan"
+    assert own["user_email"] == "hr-lain@kerjakita.local", (
+        f"plafon dihitung dari email yang salah: {own['user_email']}"
+    )
+    stolen_rows = _rows("select count(*) as n from messages where conversation_id = %s", (stolen.rpartition(".")[0],))
+    assert stolen_rows[0]["n"] >= 1, "transkrip lama tidak boleh dihapus, hanya tidak dibuka"
 
 
 # ---------------------------------------------------------------- H3-2 registry

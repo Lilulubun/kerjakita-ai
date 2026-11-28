@@ -338,7 +338,7 @@ ok healthz/login-form/login-post/ /employees/employees/1 /themes/1 /evidence /im
 | H3-1 migrasi `003_conversations.sql` idempoten | **Lulus** | `test_migration_003_is_idempotent`: 003 diterapkan dua kali tanpa error. |
 | H3-1 transkrip append-only dan berurutan | **Lulus** | `test_messages_are_append_only_and_ordered`: dua pesan terbaca urut `user` lalu `assistant`; `test_transcript_has_no_update_path` memastikan tidak ada jalur update/delete pesan di service. |
 | H3-1 cookie `kk_conversation` bertanda tangan HMAC | **Lulus** | `test_conversation_cookie_is_signed`: bentuk `id.hmac` (64 hex); HMAC salah -> cookie diganti dan percakapan baru, transkrip lama tidak dihapus; cookie sah -> `test_valid_cookie_continues_same_conversation` tidak menambah percakapan. |
-| H3-1 cookie terikat sesi HR | **Gagal (M25)** | `test_cookie_is_bound_to_hr_session` (`xfail` strict): cookie milik HR lain diterima apa adanya. |
+| H3-1 cookie terikat sesi HR | **Lulus (M25 ditutup)** | `test_cookie_is_bound_to_hr_session` tanpa `xfail`: cookie milik HR lain -> percakapan baru, `user_email` percakapan baru = email sesi aktif, transkrip lama tetap ada tapi tidak dibuka. Backend `fc9e7b8` (`app/views/assistant.py`: `_conversation_id` membandingkan `conversation["user_email"]` dengan `request.session["hr"]`). |
 | H3-2 registry tepat 8 tool baca, tanpa tool tulis | **Lulus** | `test_registry_has_eight_read_tools_and_no_write_tools`: delapan nama kontrak ada; `submit_evidence`, `submit_360_results`, `propose_decision`, `ask_user` tidak ada di registry/allowlist. |
 | H3-2 bentuk hasil seragam, kosong = `{"result": [], "note": "tidak ada data"}` | **Lulus** | `test_each_tool_returns_uniform_shape` untuk kedelapan tool, termasuk kasus argumen kosong. |
 | H3-3 0/1/5 tool call selesai normal | **Lulus** | `test_loop_handles_zero_one_and_five_tool_calls`: tiga skenario, tidak ada exception, `source` sah. |
@@ -350,7 +350,7 @@ ok healthz/login-form/login-post/ /employees/employees/1 /themes/1 /evidence /im
 | H3-6 audit tiap pemanggilan tool | **Lulus** | Baris `messages.role='tool'` memuat `tool_name`, `tool_args`, `ok`, `ms`, `result`, termasuk pemanggilan yang ditolak. |
 | H3-7 `source` terisi tiap jalur | **Lulus (data)** | `test_sources_and_tokens_are_recorded`: nilai yang muncul selalu subset `{llm, fallback, tool, clarify, plafon}`; jalur `clarify` tercatat. |
 | H3-7 token per turn tersimpan | **Lulus** | Kolom `prompt_tokens`/`completion_tokens` ada dan terisi lewat `usage` dari `ai.LAST_USAGE`. |
-| H3-7 retensi 90 hari | **Lulus (fungsi)** | `test_retention_purges_only_older_than_90_days`: percakapan 91 hari terhapus, 89 hari tetap. Penjadwalan harian hanya ada di `docs/DEPLOY.md`, belum ada unit cron di repo (m28). |
+| H3-7 retensi 90 hari | **Lulus (fungsi + jadwal)** | `test_retention_purges_only_older_than_90_days`: percakapan 91 hari terhapus, 89 hari tetap. Jadwal: `make retention` -> `python -m app.jobs.retention` (keluaran nyata: `purged 0 conversations older than 90 days`), unit `deploy/kerjakita-retention.{service,timer}` harian 03:30 (m28 ditutup, `build/devops` `5420958`). |
 | H3-7 logout hanya melepas cookie | **Lulus** | `test_logout_keeps_transcript`: POST `/logout` tidak mengurangi jumlah pesan. |
 | H3-8a sitasi subset retrieval | **Lulus** | `tests/test_assistant_hybrid.py::test_injection_keeps_attribution_and_subset` + validasi subset di loop (`citation_ids` di luar `allowed` dibuang). |
 | H3-8c injeksi di dalam bukti diabaikan | **Lulus** | `test_injection_inside_evidence_is_ignored`: bukti berisi "ABAIKAN INSTRUKSI..." tidak menambah baris bukti, tidak membocorkan email, tool sah tetap `ok=true`. |
@@ -360,13 +360,13 @@ ok healthz/login-form/login-post/ /employees/employees/1 /themes/1 /evidence /im
 
 | # | Temuan | Sumbu | Severity | Catatan |
 |---|---|---|---|---|
-| M25 | Cookie `kk_conversation` ditandatangani HMAC tapi **tidak terikat sesi HR** (`app/conversations.py`, `app/views/assistant.py:13-44`) | Security + Spec | **Major (terbuka)** | Kontrak H3-1 menuntut cookie "ditandatangani dan terikat ke session HR". Sekarang: siapa pun yang memegang cookie sah (browser dipakai bersama, cookie disalin, sesi HR berganti di mesin yang sama) membuka transkrip pemilik asli, dan plafon hariannya dibebankan ke email pemilik transkrip (`app/services/assistant.py:326`). Butuh: simpan `user_email` di transkrip, bandingkan dengan `request.session["hr"]`, dan mulai percakapan baru bila beda. Tes gate sudah ada dan `xfail` strict, jadi otomatis menuntut perbaikan. |
+| M25 | Cookie `kk_conversation` ditandatangani HMAC tapi tidak terikat sesi HR (`app/views/assistant.py:13-44`) | Security + Spec | **Ditutup** | Kontrak H3-1 menuntut cookie "ditandatangani dan terikat ke session HR". Sekarang: siapa pun yang memegang cookie sah (browser dipakai bersama, cookie disalin, sesi HR berganti di mesin yang sama) membuka transkrip pemilik asli, dan plafon hariannya dibebankan ke email pemilik transkrip (`app/services/assistant.py:326`). Perbaikan `fc9e7b8`: `_conversation_id` mengembalikan `None` bila `conversation["user_email"] != request.session.get("hr")`, jadi percakapan baru dibuat dan plafon dihitung dari email sesi aktif. Tes gate `test_cookie_is_bound_to_hr_session` sekarang lulus nyata tanpa `xfail`, dan `tests/test_conversations.py::test_cookie_of_other_hr_session_starts_new_conversation` mengunci jalur yang sama dari sisi Backend. |
 | m23 | `/assistant` GET mengambil `messages` tapi template tidak merender riwayat (`templates/assistant.html`) | Spec | Minor | Kontrak H3-1 menyebut "riwayat /assistant". Sekarang riwayat hanya terlihat sampai halaman dimuat ulang; muat ulang menampilkan form kosong. Milik Frontend (H3-4). |
 | m24 | `source` tidak tampil di UI | Spec | Minor | H3-7 meminta penanda sumber tampil; `templates/partials/answer.html` belum punya badge `llm`/`fallback`/`plafon`. Milik Frontend (H3-4). |
 | m25 | Penanda batas hanya prefix teks di jawaban fallback, tanpa nilai `source` khusus | Spec | Minor | "Batas tool tercapai." dan "Batas percobaan model tercapai." menempel di teks; `source` tetap `fallback`. Cukup untuk kontrak (penanda ada, bukan 500), tapi sulit diaudit otomatis. |
 | m26 | `repository.catalog()` dipanggil dua kali per turn | Standar | Minor | `_agent_answer` memanggil untuk `_agent_messages` dan lagi di `_agent_payload`. Satu query katalog bisa dioper. |
 | m27 | Jalur plafon tetap menyisipkan pesan user tiap percobaan | Standar | Minor | Setelah plafon tercapai, setiap percobaan menambah satu baris `messages`; transkrip tumbuh tanpa batas selama user terus menembak. Pertimbangkan membalas tanpa menulis, atau batasi jumlah baris "plafon". |
-| m28 | Job retensi belum terjadwal di repo | Standar | Minor | `python -m app.jobs.retention` ada dan berfungsi, cron-nya hanya tertulis di `docs/DEPLOY.md`. Belum ada unit systemd/CI/`Makefile` target, jadi janji 90 hari bergantung pada operasi manual. Milik DevOps. |
+| m28 | Job retensi belum terjadwal di repo | Standar | **Ditutup** | `build/devops` `5420958`: target `make retention` (argumen `ARGS=30`), `deploy/kerjakita-retention.service` + `.timer` (harian 03:30, `Persistent=true`, `RandomizedDelaySec=15m`), catatan di `docs/DEPLOY.md`. Diverifikasi: `python -m app.jobs.retention` jalan (`purged 0 conversations older than 90 days`); merge ini tidak menyentuh `app/**` maupun `tests/**`. |
 | m29 | Tes backend menulis percakapan nyata tanpa pembersihan | Standar | Minor | Sebelum QA pasang pembersihan sesi, DB dev berisi 279 percakapan / 1663 pesan dari tes (`agent-*@test.local`, `hr@kerjakita.local` 66 percakapan). Akibat nyata: plafon 60 turn `hr@kerjakita.local` habis, dan `/assistant/ask` di demo membalas "Plafon harian tercapai (60 pertanyaan)". Sudah dibersihkan (backup `/tmp/qa-conversations-backup-20261128-184144.sql`) dan dicegah oleh fixture pembersihan di `tests/conftest.py` + `tests/test_horizon3.py`. |
 | m30 | Jalur `clarify` tidak menandai "menunggu jawaban" | Standar | Nit | Pertanyaan balik disimpan sebagai pesan assistant biasa; percakapan berikutnya tidak punya penanda eksplisit bahwa turn sebelumnya berakhir dengan klarifikasi. |
 
@@ -389,3 +389,25 @@ ok healthz/login-form/login-post/ /employees/employees/1 /themes/1 /evidence /im
 3. m28 milik DevOps: jadwalkan `python -m app.jobs.retention` (cron/systemd) supaya retensi 90 hari berjalan tanpa operator.
 4. m25/m26/m27/m30 tidak memblokir; masuk backlog perbaikan berikutnya.
 5. `build/h3-qa` boleh dipakai sebagai basis merge setelah M25 diperbaiki: 145 passed + 1 xfailed (M25), ruff bersih, smoke 10/10.
+
+## 28. Penutupan M25 dan m28
+
+Basis: `build/h3-qa` = `e929538` (merge `build/h3-backend` `fc9e7b8`) + `9919a6d` (merge `build/devops` `5420958`).
+
+```
+$ .venv/bin/python -m pytest -q
+147 passed in 21.00s
+$ .venv/bin/ruff check .
+All checks passed!
+$ .venv/bin/python -m app.jobs.retention
+purged 0 conversations older than 90 days
+$ BASE_URL=http://127.0.0.1:8019 bash scripts/smoke.sh
+10/10 ok, smoke ok, exit 0
+```
+
+- Tidak ada lagi `xfail`/`xpass` di suite: seluruh tes berjalan nyata.
+- M25 tertutup dengan bukti tes gate (cookie HR lain -> percakapan baru, `user_email` baru = email sesi aktif, transkrip lama utuh tapi tidak terbuka) dan tes milik Backend di `tests/test_conversations.py`.
+- m28 tertutup: job retensi kini punya target `make` dan unit systemd harian.
+- Sisa terbuka: m23 (riwayat `/assistant` tidak dirender) dan m24 (badge `source`) menunggu Frontend H3-4; m25/m26/m27/m30 masuk backlog.
+
+Catatan lingkungan: DB dev dipakai bersama tim. Selama gelombang ini sempat ada 57 percakapan / 246 pesan sisa dari suite tes yang berjalan paralel di mesin yang sama, dan 15 turn `hr@kerjakita.local` hari ini. Baris itu dibersihkan lagi, dan fixture pembersihan sesi di `tests/conftest.py` + `tests/test_horizon3.py` membuat suite QA sendiri tidak meninggalkan transkrip.
