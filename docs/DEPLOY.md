@@ -167,6 +167,10 @@ Tidak ada langkah deploy baru. Ringkasan:
 
   CLI menghapus percakapan `created_at` lebih lama dari 90 hari; pesan ikut terhapus (`on delete cascade`).
   Uji manual tanpa jadwal: `make retention` (di host, sama seperti `make migrate`).
+- **Analisis tema harian**: `deploy/kerjakita-analyze.service` + `.timer` (02:30) menjalankan `python -m app.services.analyze`
+  (periode terbaru yang punya bukti). Analisis juga jalan otomatis setelah HR menyetujui impor. Tanpa `OPENAI_API_KEY`
+  analisis tidak membuat tema (hanya klasifikasi sentimen aturan). Aktifkan seperti retensi:
+  `sudo cp deploy/kerjakita-analyze.{service,timer} /etc/systemd/system/ && sudo systemctl enable --now kerjakita-analyze.timer`.
 - **Tanpa dependency baru.** Tool agent hanya baca; tidak ada tool tulis yang terekspos.
 
 ## 10. Auto-deploy VPS
