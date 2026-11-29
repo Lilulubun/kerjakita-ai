@@ -192,13 +192,28 @@ def people_options() -> list[dict[str, Any]]:
     return query("select id, name from people order by name")
 
 
+def _search_terms(term: str) -> list[str]:
+    """Kata kunci pencarian: kata >= 3 huruf, kata panjang dipotong 6 huruf supaya 'dokumentasi' menemukan 'dokumen'."""
+    import re
+
+    words = [w.lower() for w in re.findall(r"\w+", term) if len(w) >= 3] or [term.strip().lower()]
+    return list(dict.fromkeys(w[:6] if len(w) >= 7 else w for w in words if w))[:6]
+
+
 def search(term: str) -> dict[str, list[dict[str, Any]]]:
     like = f"%{term}%"
+    stems = [f"%{t}%" for t in _search_terms(term)]
+    clause = " or ".join(["(e.quote ilike %s or t.label ilike %s)"] * len(stems))
+    params: list[Any] = []
+    for stem in stems:
+        params.extend([stem, stem])
     return {
         "people": query("select id, name from people where name ilike %s order by name limit 10", (like,)),
         "evidence": query(
-            "select e.id, e.quote, e.assessor_role, p.name as person_name, t.label as theme_label from evidence e left join people p on p.id = e.person_id left join themes t on t.id = e.theme_id where e.quote ilike %s order by e.id desc limit 10",
-            (like,),
+            "select e.id, e.quote, e.assessor_role, p.name as person_name, t.label as theme_label from evidence e left join people p on p.id = e.person_id left join themes t on t.id = e.theme_id where "
+            + clause
+            + " order by e.id desc limit 10",
+            tuple(params),
         ),
         "themes": query("select id, label from themes where label ilike %s order by label limit 10", (like,)),
     }

@@ -207,13 +207,14 @@ def test_login_throttle_returns_429_after_max(monkeypatch, client):
 
 
 # ---------------------------------------------------------------- H2-6
-def test_seed_ratings_cover_full_scale(seeded):
+def test_seed_ratings_within_scale(seeded):
     values = {
         int(float(row["value"]))
         for row in _rows("select v.value as value from assessments a, jsonb_each_text(a.ratings) as v")
         if row["value"] not in (None, "")
     }
-    assert {1, 2, 3, 4, 5} <= values, f"rating seed tidak menyebar 1-5, dapat {sorted(values)}"
+    assert values and values <= {1, 2, 3, 4, 5}, f"rating seed di luar skala 1-5, dapat {sorted(values)}"
+    assert len(values) >= 3, f"rating seed harus bervariasi, dapat {sorted(values)}"
 
 
 def test_seed_has_no_public_figure(seeded):

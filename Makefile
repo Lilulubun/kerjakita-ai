@@ -1,4 +1,4 @@
-.PHONY: dev migrate seed analyze retention check clean db-local smoke
+.PHONY: dev migrate seed analyze retention check clean db-local smoke reset-demo
 
 dev:
 	uvicorn app.main:app --reload --port 8000
@@ -29,3 +29,9 @@ db-local:
 
 smoke:
 	BASE_URL=$${BASE_URL:-http://127.0.0.1:8000} ./scripts/smoke.sh
+
+# Reset DB demo ke keadaan bersih (jalankan sebelum presentasi). Menghapus SEMUA data di DATABASE_URL.
+reset-demo:
+	python -c "import os,psycopg; c=psycopg.connect(os.environ['DATABASE_URL'],autocommit=True); c.execute('drop schema public cascade'); c.execute('create schema public')"
+	python -m migrations.migrate
+	python -m app.services.seed

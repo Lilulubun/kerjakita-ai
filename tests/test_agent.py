@@ -44,7 +44,7 @@ def _script(monkeypatch, replies: list[dict]) -> list[list[dict]]:
     return seen
 
 
-def _evidence_id(term: str = "dokumentasi") -> int:
+def _evidence_id(term: str = "dokumen") -> int:
     from app.services import repository
 
     return repository.search(term)["evidence"][0]["id"]
@@ -179,10 +179,10 @@ def test_multi_turn_history_reaches_prompt(monkeypatch):
     from app.services.assistant import answer
 
     budi = next(p for p in repository.people_options() if p["name"] == "Budi Santoso")
-    eid = repository.person_evidence(budi["id"], ["dokumentasi"])[0]["id"]
+    eid = repository.person_evidence(budi["id"], ["komunikasi", "klien"])[0]["id"]
     cid = _conversation(f"multi-{uuid.uuid4()}@test.local")
     _script(monkeypatch, [_reply("Budi punya 5 bukti.", [eid])])
-    answer("bagaimana dokumentasi Budi Santoso?", cid)
+    answer("bagaimana komunikasi klien Budi Santoso?", cid)
 
     seen = _script(monkeypatch, [_reply("Tema itu Dokumentasi menumpuk.", [eid])])
     answer("yang tadi itu tema apa?", cid)

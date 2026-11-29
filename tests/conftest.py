@@ -16,8 +16,41 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-os.environ.setdefault("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
 os.environ.setdefault("SESSION_SECRET", "qa-test-secret")
+
+
+def _use_test_database() -> None:
+    """Tes tidak boleh menyentuh DB demo: pakai DB terpisah berakhiran _test, dibuat + dimigrasi otomatis."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    import psycopg
+
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        base = os.environ.get("DATABASE_URL", "postgresql://bubunnn@127.0.0.1:5433/kerjakita")
+        parts = urlsplit(base)
+        name = parts.path.lstrip("/") or "kerjakita"
+        if not name.endswith("_test"):
+            name += "_test"
+        url = urlunsplit(parts._replace(path="/" + name))
+    name = urlsplit(url).path.lstrip("/")
+    if not name.endswith("_test"):
+        raise RuntimeError(f"Tes menolak berjalan di database {name!r}: nama harus berakhiran _test")
+    admin = urlsplit(url)._replace(path="/postgres")
+    with psycopg.connect(urlunsplit(admin), autocommit=True) as conn:
+        exists = conn.execute("select 1 from pg_database where datname = %s", (name,)).fetchone()
+        if not exists:
+            conn.execute(f'create database "{name}"')
+    os.environ["DATABASE_URL"] = url
+    from migrations import migrate
+
+    migrate.main()
+    from app.services import seed
+
+    seed.seed()
+
+
+_use_test_database()
 
 HR_EMAIL = os.environ.get("HR_EMAIL", "hr@kerjakita.local")
 HR_PASSWORD = os.environ.get("HR_PASSWORD", "kerjakita-demo")

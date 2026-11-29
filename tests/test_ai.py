@@ -130,7 +130,7 @@ def test_subject_retrieval_excludes_other_people(monkeypatch):
     foreign = query(
         "select e.id from evidence e where e.person_id <> (select id from people where name = 'Budi Santoso') "
         "and e.quote ilike %s order by e.id limit 1",
-        ("%dokumentasi%",),
+        ("%dokumen%",),
     )[0]["id"]
 
     def fake(messages, schema):
@@ -140,7 +140,7 @@ def test_subject_retrieval_excludes_other_people(monkeypatch):
         return {"answer": "Dokumentasi Budi perlu dirapikan.", "citation_ids": [payload["evidence"][0]["id"], foreign]}
 
     monkeypatch.setattr(ai_module, "chat_json", fake)
-    out = answer("bagaimana dokumentasi Budi Santoso?")
+    out = answer("bagaimana komunikasi klien Budi Santoso?")
     assert out["citations"], out
     assert all(c["person_name"] == "Budi Santoso" for c in out["citations"])
     assert len(out["citations"]) == 1, "id bukti orang lain harus dibuang"

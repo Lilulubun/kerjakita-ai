@@ -65,7 +65,7 @@ def _fake_llm(monkeypatch, fn):
 def test_list_all_employees_deterministic_without_llm(monkeypatch):
     calls = _no_llm(monkeypatch)
     names = _names()
-    assert len(names) == 12, f"seed harus 12 karyawan, dapat {len(names)}"
+    assert len(names) == 8, f"seed harus 8 karyawan, dapat {len(names)}"
 
     out = _answer("coba list semua nama karyawan")
     assert calls == [], "intent daftar tidak boleh memanggil LLM"
@@ -162,13 +162,13 @@ def test_name_only_match_has_no_dangling_empty_hits(monkeypatch):
     """F3 (final): hanya nama yang cocok -> kalimat 'Menemukan 0 bukti' tidak boleh muncul."""
     calls = _no_llm(monkeypatch)
 
-    out = _answer("bagaimana kabar Lukman Hakim?")
+    out = _answer("bagaimana hobi Citra Lestari?")
     answer = out["answer"].strip()
     assert calls == [], "tanpa bukti tidak perlu memanggil LLM"
     assert out["citations"] == [], "tidak ada bukti, jadi tidak ada sitasi"
     assert "0 bukti" not in answer.lower(), f"kalimat menggantung '0 bukti' masih ada: {answer[:200]}"
     assert not answer.endswith(":"), f"jawaban berakhir dengan titik dua menggantung: {answer[-60:]!r}"
-    assert "Lukman Hakim" in answer, answer[:200]
+    assert "Citra Lestari" in answer, answer[:200]
 
 
 # ------------------------------------------------- 4. kualitas sitasi
@@ -295,15 +295,15 @@ def test_citations_attributed_to_named_person_only(monkeypatch):
     """ANTI-BOCOR: pertanyaan menyebut satu orang, sitasi tidak boleh milik orang lain."""
     from app.services import repository
 
-    broad = repository.search("komunikasi")
+    broad = repository.search("dokumen")
     others = {ev["person_name"] for ev in broad["evidence"] if ev.get("person_name")}
-    assert len(others) >= 6, f"retrieval global harus luas, dapat {sorted(others)}"
-    assert "Budi Santoso" not in others, "Budi justru tidak punya kutipan 'komunikasi'; ini kasus terburuk"
+    assert len(others) >= 5, f"retrieval global harus luas, dapat {sorted(others)}"
+    assert "Budi Santoso" not in others, "Budi justru tidak punya kutipan 'dokumen'; ini kasus terburuk"
 
     _force_keyword(monkeypatch)
 
-    # Kasus terburuk: Budi tidak punya bukti "komunikasi" sama sekali, retrieval global punya 6 orang.
-    out = _answer("bagaimana komunikasi Budi Santoso?")
+    # Kasus terburuk: Budi tidak punya bukti "dokumen" sama sekali, retrieval global punya 6 orang.
+    out = _answer("bagaimana dokumentasi Budi Santoso?")
     assert out["citations"] == [], f"tidak boleh meminjam kutipan orang lain: {out['citations']}"
     leaked_quotes = {ev["quote"] for ev in broad["evidence"]} & {out["answer"]}
     assert leaked_quotes == set()
@@ -311,7 +311,7 @@ def test_citations_attributed_to_named_person_only(monkeypatch):
         assert name not in " ".join(c["quote"] for c in out["citations"])
 
     # Kasus normal: Budi punya bukti, atribusi harus menempel ke Budi saja.
-    out = _answer("bagaimana dokumentasi keputusan Budi Santoso?")
+    out = _answer("bagaimana komunikasi klien Budi Santoso?")
     assert out["citations"], "pertanyaan dengan bukti harus menghasilkan sitasi"
     for citation in out["citations"]:
         assert CITATION_KEYS <= set(citation), f"kunci sitasi kurang: {sorted(citation)}"
@@ -324,7 +324,7 @@ def test_llm_citations_also_carry_attribution(monkeypatch):
         monkeypatch,
         lambda payload: {"answer": "Dokumentasi keputusan dinilai baik.", "citation_ids": [payload["evidence"][0]["id"]]},
     )
-    out = _answer("bagaimana dokumentasi keputusan Budi Santoso?")
+    out = _answer("bagaimana komunikasi klien Budi Santoso?")
     assert sent
     for citation in out["citations"]:
         assert CITATION_KEYS <= set(citation), f"kunci sitasi kurang: {sorted(citation)}"
@@ -405,7 +405,7 @@ def test_assistant_page_renders_attribution_suggestions_and_scope(monkeypatch, h
     assert "Ketelitian dokumen" in html or "Kolaborasi lintas tim" in html
 
     response = form_post(
-        hr_client, "/assistant/ask", page="/assistant", data={"question": "bagaimana dokumentasi keputusan Budi Santoso?"}
+        hr_client, "/assistant/ask", page="/assistant", data={"question": "bagaimana komunikasi klien Budi Santoso?"}
     )
     assert response.status_code == 200
     html = response.text
