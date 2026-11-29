@@ -160,3 +160,18 @@ def test_mcp_evidence_and_decision_imports_apply_on_approval():
     assert imp.review(dec["id"], approve=True, reviewer="hr") == "approved"
     assert one("select count(*) as n from evidence where quote = 'Kutipan MCP uji.'")["n"] == 1
     assert one("select decided_by from decisions where title = 'Keputusan usulan MCP uji'")["decided_by"] == "hr"
+
+
+def test_setup_page_edit_and_validation(hr_client):
+    assert "Jabatan, standar, dan skala" in hr_client.get("/setup").text
+    ind = one("select id from indicators order by id limit 1")["id"]
+    ok = form_post(hr_client, "/setup/indicators", page="/setup",
+                   data={"indicator_id": str(ind), "target": "4", "scale_min": "1", "scale_max": "5", "direction": "up"})
+    assert ok.status_code == 303
+    bad = form_post(hr_client, "/setup/indicators", page="/setup",
+                    data={"indicator_id": str(ind), "target": "9", "scale_min": "1", "scale_max": "5", "direction": "up"})
+    assert bad.status_code == 400
+    new_role = form_post(hr_client, "/setup/roles", page="/setup", data={"name": "Jabatan Setup Uji"})
+    assert new_role.status_code == 303
+    dup = form_post(hr_client, "/setup/roles", page="/setup", data={"name": "jabatan setup uji"})
+    assert dup.status_code == 400

@@ -6,7 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .config import SESSION_SECRET
 from .mcp_server import mcp_app
-from .views import assistant, auth, dashboard, evidence, imports, mockup, people, themes
+from .views import assistant, auth, dashboard, evidence, imports, mockup, people, setup, themes
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,7 +17,7 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
     app.mount("/mcp/v1", mcp_app(), name="mcp")
 
-    for module in (auth, dashboard, people, themes, evidence, imports, assistant, mockup):
+    for module in (auth, dashboard, people, themes, evidence, imports, assistant, mockup, setup):
         app.include_router(module.router)
 
     @app.get("/healthz")
