@@ -5,10 +5,10 @@ import io
 
 import openpyxl
 import pytest
+from conftest import form_post
 
 from app.db import one, query
 from app.services import imports as imp
-from conftest import form_post
 
 
 def _xlsx(rows: list[list], extra_sheet: tuple[str, list[list]] | None = None) -> bytes:
