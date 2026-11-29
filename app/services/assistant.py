@@ -164,9 +164,7 @@ def _keyword_answer(hits: list[dict], people: list[str]) -> dict:
     if people:
         lines.append("Orang yang cocok: " + ", ".join(people))
     if citations:
-        lines.append(f"Menemukan {len(citations)} bukti terkait pertanyaan Anda:")
-        lines.append("")
-        lines.extend(f'- "{c["quote"]}" ({c["assessor_role"]})' for c in citations)
+        lines.append(f"Menemukan {len(citations)} kutipan yang terkait dengan pertanyaan Anda. Kutipannya ada di bawah, lengkap dengan peran penilainya.")
     elif not people:
         lines.append("Tidak ada bukti terkait pertanyaan ini.")
     text = "\n".join(lines)

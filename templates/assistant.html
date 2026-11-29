@@ -8,7 +8,7 @@
   {% for m in messages if m.role in ("user", "assistant") %}
     {% if m.role == "user" %}<div class="bubble user">{{ m.content.text }}</div>
     {% else %}<div class="bubble bot answer"><p class="answer-text">{{ m.content.text }}</p>
-      {% if m.content.citations %}<ul class="list">{% for s in m.content.citations %}<li><blockquote class="quote">{{ s.quote }}</blockquote><span class="chips">{% for part in [s.person_name, s.theme_label, s.assessor_role] if part %}<span class="cite">{{ part }}</span>{% endfor %}</span></li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+      {% if m.content.citations %}<ul class="list">{% for s in m.content.citations %}<li><blockquote class="quote">{{ s.quote }}</blockquote><span class="chips">{% for part in [s.person_name, s.theme_label, (s.assessor_role|label("rater")) if s.assessor_role else ""] if part %}<span class="cite">{{ part }}</span>{% endfor %}</span></li>{% endfor %}</ul>{% endif %}</div>{% endif %}
   {% endfor %}
   {% if not messages %}
   <div class="card" id="mulai">
