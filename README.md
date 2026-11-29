@@ -10,8 +10,17 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 
 - **Stack:** monolit Python 3.12 + FastAPI + Postgres 16; frontend Jinja2 + HTMX + Tailwind (server-rendered, tanpa build step); server MCP via FastMCP di `/mcp/v1/`; model `push` lewat router Bubunnn (SDK `openai`, OpenAI-compatible). Detail dan alasan: `docs/riset-tech-stack-kerjakitaai.md`.
 - **Deploy:** satu aplikasi Dokploy Compose (2 service: `app` + `db`) di VPS Tencent. Neo4j TIDAK dipakai — graph dimodelkan sebagai tabel di Postgres (adjacency list + JSONB + CTE rekursif).
-- **Horizon 1 (1 Desember):** kerangka hidup read-only — repo + deploy live, tabel graph + data contoh (3 jabatan, 12 orang, 2 periode), upload Excel manual + staging + persetujuan HR, dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. Urutan prioritas lengkap: `wayfinder/ship-priority.md`.
+- **Horizon 1 (1 Desember):** kerangka hidup read-only — repo + deploy live, tabel graph + data contoh demo (1 jabatan Business Development, 8 orang, 2 periode + 1 periode kosong untuk impor), upload Excel manual + staging + persetujuan HR, dashboard varian B + daftar karyawan + tampilan per orang + jejak bukti. Urutan prioritas lengkap: `wayfinder/ship-priority.md`.
 - **Horizon 2 (Demo Day):** asisten percakapan, server MCP, alert digest penuh, decision log, resep agent, setup jabatan & target, detail tema.
+
+## Status build (29 Nov 2026)
+
+- Impor Excel fleksibel: kolom, standar (target), dan skala dibaca dari file HR sendiri; pratinjau "akan dibuat" + koreksi pemetaan sebelum persetujuan (`docs/adr/0005-smart-import-scale.md`).
+- Tampilan per orang: profil per indikator (sumber + rumus), langkah yang diusulkan (klarifikasi dulu; tanpa rekomendasi promosi/pelatihan otomatis, sesuai PRD V4).
+- Catatan keputusan (`/decisions`), resep agen (dashboard), pengaturan jabatan/standar/skala (`/setup`).
+- Analisis tema otomatis setelah impor disetujui + timer harian; tiap tema wajib berbukti dan ber-confidence; tanpa API key tidak ada tema palsu.
+- Tes memakai database terpisah `*_test` (otomatis); `make reset-demo` mengembalikan DB demo ke seed bersih.
+- Catatan: PRD V4 dan spesifikasi layar mockup belum ada di repo; bagian PRD v2 di bawah (3 jabatan, 12 orang, output 3 promosi) sudah digantikan V4.
 
 ## Dokumen
 
