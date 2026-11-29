@@ -58,6 +58,56 @@ def employees() -> list[dict[str, Any]]:
     )
 
 
+def person_profile(person_id: int) -> dict[str, Any] | None:
+    """Output 1: profil per indikator (angka dihitung deterministik; tiap angka membawa sumber + rumus)."""
+    from .flags import agreed_average
+
+    person = one("select id, role_id from people where id = %s", (person_id,))
+    if person is None:
+        return None
+    cycles = [c for c in _cycles() if any(a["cycle_id"] == c["id"] for a in _assessments(person_id))]
+    if not cycles:
+        return {"cycle": None, "rows": [], "strengths": [], "gaps": [], "no_standard": []}
+    latest = cycles[-1]
+    previous = cycles[-2] if len(cycles) > 1 else None
+    assessments = _assessments(person_id)
+
+    def values_for(cycle, name):
+        out = {}
+        for a in assessments:
+            if a["cycle_id"] == cycle["id"] and (a.get("ratings") or {}).get(name) is not None:
+                out[a["assessor_role"]] = float(a["ratings"][name])
+        return out
+
+    rows = []
+    for ind in _indicators(person["role_id"]):
+        vals = values_for(latest, ind["name"])
+        if not vals:
+            continue
+        lo, hi = float(ind["scale_min"]), float(ind["scale_max"])
+        agreed = agreed_average(vals, hi - lo)
+        mean = sum(vals.values()) / len(vals)
+        target = float(ind["target"]) if ind["target"] is not None else None
+        prev_vals = values_for(previous, ind["name"]) if previous else {}
+        prev = agreed_average(prev_vals, hi - lo) if prev_vals else None
+        gap = (agreed - target) if (agreed is not None and target is not None) else None
+        rows.append({
+            "indicator": ind["name"], "value": agreed, "mean": mean, "split": agreed is None,
+            "by_role": vals, "target": target, "gap": gap, "previous": prev, "scale": (lo, hi),
+            "change": (agreed - prev) if (agreed is not None and prev is not None) else None,
+            "source": f"Rata-rata penilaian {', '.join(sorted(vals))} pada {latest['label']} ({len(vals)} penilai)",
+            "formula": "jumlah nilai ÷ jumlah penilai" if agreed is not None else "peran penilai berselisih; tidak dirata-rata",
+        })
+    scored = [r for r in rows if r["value"] is not None]
+    gaps = sorted([r for r in scored if r["gap"] is not None and r["gap"] < 0], key=lambda r: r["gap"])
+    meets = sorted([r for r in scored if r["gap"] is not None and r["gap"] >= 0], key=lambda r: -r["gap"])
+    return {
+        "cycle": latest["label"], "previous_cycle": previous["label"] if previous else None, "rows": rows,
+        "strengths": meets, "gaps": gaps, "no_standard": [r for r in rows if r["target"] is None],
+        "split": [r for r in rows if r["split"]],
+    }
+
+
 def person_detail(person_id: int) -> dict[str, Any] | None:
     person = one(
         """
@@ -103,7 +153,20 @@ def person_detail(person_id: int) -> dict[str, Any] | None:
         (person_id,),
     )
     evidence = evidence_list(person_id=person_id)
-    return {"person": person, "assessments": assessments, "plans": plans, "themes": themes, "evidence": evidence}
+    from .flags import KIND_LABEL, NEXT_STEP
+
+    flags = [f for f in all_review_flags() if f["person_id"] == person_id]
+    steps, seen = [], set()
+    for f in sorted(flags, key=lambda f: {"high": 0, "medium": 1, "low": 2}[f["severity"]]):
+        key = (f["kind"], f["indicator"])
+        if key not in seen:
+            seen.add(key)
+            steps.append({**f, "step": NEXT_STEP[f["kind"]]})
+    return {
+        "next_steps": steps,
+        "person": person, "assessments": assessments, "plans": plans, "themes": themes, "evidence": evidence,
+        "profile": person_profile(person_id), "flags": flags, "flag_labels": KIND_LABEL,
+    }
 
 
 def theme_detail(theme_id: int) -> dict[str, Any] | None:
@@ -451,7 +514,7 @@ def org_averages() -> dict[str, Any]:
                         ratings = a.get("ratings") or {}
                         if ind["name"] in ratings and ratings[ind["name"]] is not None:
                             values[a["assessor_role"]] = float(ratings[ind["name"]])
-                avg = agreed_average(values)
+                avg = agreed_average(values, float(ind["scale_max"]) - float(ind["scale_min"]))
                 if values and avg is None:
                     excluded += 1
                 elif avg is not None:
@@ -511,12 +574,14 @@ def all_review_flags() -> list[dict[str, Any]]:
     assessments = _assessments()
     out: list[dict[str, Any]] = []
     for p in people:
-        indicators = {i["name"]: (float(i["target"]) if i["target"] is not None else None) for i in _indicators(p["role_id"])}
+        role_inds = _indicators(p["role_id"])
+        indicators = {i["name"]: (float(i["target"]) if i["target"] is not None else None) for i in role_inds}
+        spans = {i["name"]: float(i["scale_max"]) - float(i["scale_min"]) for i in role_inds}
         scale_changes = set()
         for c in cycles:
             for name in _scale_change_indicators(p["id"], c["id"]):
                 scale_changes.add((p["id"], name, c["label"]))
-        out.extend(review_flags(p["id"], labels, assessments, indicators, scale_changes))
+        out.extend(review_flags(p["id"], labels, assessments, indicators, scale_changes, spans))
     return out
 
 
@@ -720,7 +785,7 @@ def report_overview() -> dict[str, Any]:
                         ratings = a.get("ratings") or {}
                         if ind["name"] in ratings and ratings[ind["name"]] is not None:
                             role_values[a["assessor_role"]] = float(ratings[ind["name"]])
-                avg = agreed_average(role_values)
+                avg = agreed_average(role_values, float(ind["scale_max"]) - float(ind["scale_min"]))
                 if avg is not None:
                     vals[ind["name"]] = avg / float(ind["scale_max"]) * 5  # setara skala 1-5 untuk pita
             if vals:

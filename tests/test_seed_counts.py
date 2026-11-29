@@ -10,6 +10,14 @@ import pytest
 EXPECTED = {"roles": 1, "people": 8, "cycles": 3, "assessments": 48}
 
 
+@pytest.fixture(autouse=True)
+def _clean_db():
+    """Tes lain (impor, profil) menambah orang/penilaian; hitung seed pada DB tes yang bersih."""
+    from tests.conftest import reset_test_database
+
+    reset_test_database()
+
+
 def _counts() -> dict[str, int]:
     from app.db import one
 

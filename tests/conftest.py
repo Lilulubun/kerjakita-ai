@@ -42,7 +42,18 @@ def _use_test_database() -> None:
         if not exists:
             conn.execute(f'create database "{name}"')
     os.environ["DATABASE_URL"] = url
-    # DB tes selalu mulai bersih supaya tes deterministik (aman: nama sudah dipastikan *_test).
+    reset_test_database()
+
+
+def reset_test_database() -> None:
+    """Kosongkan DB tes lalu migrasi + seed ulang. Aman: nama database dipastikan *_test."""
+    from urllib.parse import urlsplit
+
+    import psycopg
+
+    url = os.environ["DATABASE_URL"]
+    if not urlsplit(url).path.lstrip("/").endswith("_test"):
+        raise RuntimeError("reset_test_database menolak database non-_test")
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute("drop schema public cascade")
         conn.execute("create schema public")

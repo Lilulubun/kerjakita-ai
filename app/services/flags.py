@@ -18,8 +18,12 @@ Aturan yang dipakai (tercatat supaya bisa diubah tanpa migrasi):
 """
 from __future__ import annotations
 
-PERSPECTIVE_SPLIT = 2.0
-DROP_THRESHOLD = 1.0
+# Ambang dinyatakan sebagai pecahan rentang skala (skala 1-5 punya rentang 4: 0,5 x 4 = 2 poin; 0,25 x 4 = 1 poin).
+PERSPECTIVE_SPLIT_FRACTION = 0.5
+DROP_FRACTION = 0.25
+DEFAULT_SPAN = 4.0
+PERSPECTIVE_SPLIT = DEFAULT_SPAN * PERSPECTIVE_SPLIT_FRACTION
+DROP_THRESHOLD = DEFAULT_SPAN * DROP_FRACTION
 
 SEVERITY = {
     "gap_persisten": "high",
@@ -42,6 +46,18 @@ KIND_LABEL = {
 }
 
 
+# Langkah yang diusulkan per jenis flag (V4: klarifikasi dulu, bukan pelatihan otomatis; bukan keputusan promosi/sanksi).
+NEXT_STEP = {
+    "gap_persisten": "Klarifikasi penyebab bersama atasan dan karyawan (standar jelas? format baku? waktu dan beban cukup?) sebelum memilih tindakan. Jangan langsung menyimpulkan perlu pelatihan.",
+    "gap": "Bahas hasil ini dengan atasan dan pantau pada periode berikutnya; belum cukup untuk menyimpulkan pola.",
+    "penurunan": "Tanyakan konteks perubahan pada peran penilai yang menilainya turun; kumpulkan contoh konkret.",
+    "perbedaan_perspektif": "Minta contoh perilaku dari tiap peran penilai; jangan dirata-rata otomatis, bedanya sendiri adalah informasi.",
+    "informasi_terbatas": "Lengkapi standar atau umpan balik tertulis dahulu; kesimpulan ditahan sampai ada dasarnya.",
+    "perkembangan_positif": "Catat dan pertahankan; pertimbangkan membagikan praktik baiknya ke tim.",
+    "tren_dinonaktifkan": "Samakan skala/standar antarperiode sebelum membandingkan.",
+}
+
+
 def _role_values(assessments: list[dict], person_id: int, cycle: str, indicator: str) -> dict[str, float]:
     """Nilai per peran penilai untuk satu orang, satu periode, satu indikator."""
     values: dict[str, float] = {}
@@ -54,11 +70,11 @@ def _role_values(assessments: list[dict], person_id: int, cycle: str, indicator:
     return values
 
 
-def agreed_average(values: dict[str, float]) -> float | None:
-    """Rata-rata bila peran sepakat (selisih max-min < 2); None bila berselisih."""
+def agreed_average(values: dict[str, float], span: float = DEFAULT_SPAN) -> float | None:
+    """Rata-rata bila peran sepakat (selisih max-min < separuh rentang skala); None bila berselisih."""
     if not values:
         return None
-    if max(values.values()) - min(values.values()) >= PERSPECTIVE_SPLIT:
+    if max(values.values()) - min(values.values()) >= span * PERSPECTIVE_SPLIT_FRACTION:
         return None
     return sum(values.values()) / len(values)
 
@@ -69,6 +85,7 @@ def review_flags(
     assessments: list[dict],
     indicators: dict[str, float | None],
     scale_changes: set[tuple[int, str, str]] | None = None,
+    spans: dict[str, float] | None = None,
 ) -> list[dict]:
     """Hitung flag review untuk satu orang.
 
@@ -76,6 +93,7 @@ def review_flags(
     assessments: {person_id, cycle, assessor_role, ratings: {indikator: nilai}, feedback_text}.
     indicators: {nama_indikator: standar (target) atau None bila standar tidak ada}.
     scale_changes: {(person_id, indikator, cycle)} tempat skala berubah.
+    spans: {indikator: rentang skala (maks - min)}; bawaan 4 (skala 1-5).
     """
     scale_changes = scale_changes or set()
     flags: list[dict] = []
@@ -94,6 +112,8 @@ def review_flags(
         )
 
     for indicator, target in indicators.items():
+        span = (spans or {}).get(indicator, DEFAULT_SPAN)
+        split, drop = span * PERSPECTIVE_SPLIT_FRACTION, span * DROP_FRACTION
         # Perubahan skala: tren untuk indikator ini diblokir dari periode itu.
         changed_cycles = {c for (p, i, c) in scale_changes if p == person_id and i == indicator}
         if changed_cycles:
@@ -134,13 +154,13 @@ def review_flags(
             values = _role_values(assessments, person_id, cycle, indicator)
             if not values:
                 continue
-            if max(values.values()) - min(values.values()) >= PERSPECTIVE_SPLIT:
+            if max(values.values()) - min(values.values()) >= split:
                 parts = ", ".join(f"{role} {v:g}" for role, v in sorted(values.items()))
                 flag(
                     indicator,
                     "perbedaan_perspektif",
                     f"Penilaian {indicator} pada {cycle} berselisih: {parts} "
-                    "(selisih >= 2 poin); tidak dirata-rata.",
+                    f"(selisih >= {split:g} poin); tidak dirata-rata.",
                     "V4 §7: perbedaan perspektif, jangan dirata-rata otomatis.",
                 )
                 continue
@@ -169,7 +189,7 @@ def review_flags(
                 if role in values:
                     series.append((cycle, values[role]))
             for (c0, v0), (c1, v1) in zip(series, series[1:]):
-                if v0 - v1 >= DROP_THRESHOLD:
+                if v0 - v1 >= drop:
                     flag(
                         indicator,
                         "penurunan",
@@ -180,12 +200,12 @@ def review_flags(
         # Perkembangan positif: rata-rata sepakat terbaru mencapai standar.
         if comparable:
             values = _role_values(assessments, person_id, comparable[-1], indicator)
-            avg = agreed_average(values)
+            avg = agreed_average(values, span)
             if avg is not None and avg >= target:
                 prev = None
                 for cycle in reversed(comparable[:-1]):
                     prev_values = _role_values(assessments, person_id, cycle, indicator)
-                    prev = agreed_average(prev_values)
+                    prev = agreed_average(prev_values, span)
                     if prev is not None:
                         break
                 if prev is None or prev < target:

@@ -4,14 +4,47 @@
 <h1>{{ person.name }}</h1>
 <p class="muted">{{ person.role_name }}{% if person.manager_name %} · Atasan: {{ person.manager_name }}{% endif %}</p>
 <nav class="tabs" aria-label="Bagian halaman karyawan">
-  <a href="#output">Output 1-4</a>
-  <a href="#progres">Progres 7</a>
+  <a href="#output">Profil</a>
+  <a href="#langkah">Langkah</a>
+  <a href="#progres">Progres</a>
   <a href="#bukti">Jejak bukti</a>
   <a href="/employees/{{ person.id }}/plan">Rencana pengembangan</a>
   <a href="/employees/{{ person.id }}/history">Riwayat penilaian</a>
 </nav>
 <section class="card" id="output">
-  <h2>Output 1-4</h2>
+  <h2>Profil kekuatan dan area pengembangan</h2>
+  {% if profile and profile.rows %}
+  <p class="muted">Periode {{ profile.cycle }}{% if profile.previous_cycle %} dibanding {{ profile.previous_cycle }}{% endif %}. Angka dihitung dari penilaian 360 yang masuk; tiap angka menyebut sumber dan rumusnya.</p>
+  <table><thead><tr><th>Indikator</th><th>Nilai</th><th>Standar</th><th>Selisih</th><th>Perubahan</th></tr></thead>
+  <tbody>{% for r in profile.rows %}<tr>
+    <td>{{ r.indicator }}<br><span class="muted">skala {{ '%g' % r.scale[0] }}–{{ '%g' % r.scale[1] }}</span></td>
+    <td>{% if r.split %}<span class="badge">Penilai berselisih</span><br><span class="muted">{% for role, v in r.by_role.items() %}{{ role|label("rater") }} {{ '%g' % v }}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% else %}<strong>{{ r.value|rating }}</strong>{% endif %}
+      <details><summary class="muted">Sumber dan rumus</summary><span class="muted">{{ r.source }}. Rumus: {{ r.formula }}.</span></details></td>
+    <td>{% if r.target is none %}<span class="muted">standar belum tersedia</span>{% else %}{{ r.target|rating }}{% endif %}</td>
+    <td>{% if r.gap is none %}-{% else %}<span class="badge {{ 'success' if r.gap >= 0 else 'danger' }}">{{ '%+.1f' % r.gap }}</span>{% endif %}</td>
+    <td>{% if r.change is none %}-{% else %}{{ '%+.1f' % r.change }}{% endif %}</td>
+  </tr>{% endfor %}</tbody></table>
+  <div class="grid cols-3">
+    <div><h3>Kekuatan</h3>{% if profile.strengths %}<ul class="list">{% for r in profile.strengths %}<li>{{ r.indicator }} <span class="muted">({{ r.value|rating }} ≥ standar {{ r.target|rating }})</span></li>{% endfor %}</ul>{% else %}<p class="empty">Belum ada indikator yang mencapai standar.</p>{% endif %}</div>
+    <div><h3>Area pengembangan</h3>{% if profile.gaps %}<ul class="list">{% for r in profile.gaps %}<li>{{ r.indicator }} <span class="muted">({{ r.value|rating }} &lt; standar {{ r.target|rating }})</span></li>{% endfor %}</ul>{% else %}<p class="empty">Tidak ada gap terhadap standar.</p>{% endif %}</div>
+    <div><h3>Perlu diklarifikasi</h3><ul class="list">{% for r in profile.split %}<li>{{ r.indicator }} <span class="muted">(penilai berselisih)</span></li>{% endfor %}{% for r in profile.no_standard %}<li>{{ r.indicator }} <span class="muted">(standar belum tersedia)</span></li>{% endfor %}{% if not profile.split and not profile.no_standard %}<li class="muted">Tidak ada.</li>{% endif %}</ul></div>
+  </div>
+  {% else %}<p class="empty">Belum ada penilaian untuk dibuat profil.</p>{% endif %}
+</section>
+<section class="card" id="langkah">
+  <h2>Langkah yang diusulkan</h2>
+  <p class="muted">Usulan untuk HR dan atasan, bukan keputusan. Sistem tidak merekomendasikan pelatihan, promosi, reward, atau sanksi secara otomatis.</p>
+  {% if next_steps %}
+  <ul class="list">{% for f in next_steps %}
+    <li><span class="badge {{ f.severity }}">{{ f.label }}</span> <strong>{{ f.indicator }}</strong>
+      <p class="muted">{{ f.reason }}</p>
+      <p>{{ f.step }}</p></li>
+  {% endfor %}</ul>
+  <a class="btn" href="/employees/{{ person.id }}/plan">Buka rencana pengembangan</a>
+  {% else %}<p class="empty">Tidak ada temuan yang perlu ditindaklanjuti.</p>{% endif %}
+</section>
+<details class="card" id="data-mentah">
+  <summary><strong>Data penilaian mentah</strong></summary>
   {% if assessments %}
   <table><thead><tr><th>Siklus</th><th>Peran penilai</th><th>Rating</th><th>Umpan balik</th></tr></thead>
   <tbody>{% for a in assessments %}<tr>
@@ -21,7 +54,7 @@
     <td>{{ a.feedback_text or "-" }}</td>
   </tr>{% endfor %}</tbody></table>
   {% else %}<p class="empty">Belum ada assessment.</p>{% endif %}
-</section>
+</details>
 <section class="card" id="progres">
   <h2>Progres pengembangan</h2>
   {% if plans %}
