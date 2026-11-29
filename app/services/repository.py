@@ -927,11 +927,11 @@ def report_outputs() -> dict[str, Any]:
         "monitoring": mon,
         "programs": programs_list(),
         "report_types": [
-            {"key": "individual", "title": "Individual Performance Report", "desc": "Profil kinerja terintegrasi satu orang (output 1)."},
-            {"key": "priority", "title": "Development Priority Report", "desc": "Daftar prioritas review dengan alasan (output 2)."},
-            {"key": "idp", "title": "Individual Development Plan (IDP)", "desc": "Draf tindakan pengembangan untuk persetujuan manusia (output 4)."},
-            {"key": "progress", "title": "Development Progress Report", "desc": "Riwayat tindakan dan evaluasi (output 5). Nama ini diusulkan diganti 'Laporan Evaluasi Pengembangan' — belum diputuskan."},
-            {"key": "org", "title": "Organizational Development Report", "desc": "Agregat organisasi. Diusulkan opsional untuk MVP — belum diputuskan."},
+            {"key": "individual", "title": "Laporan profil karyawan", "desc": "Nilai, standar, kekuatan, dan area pengembangan satu karyawan, untuk bahan diskusi dengan atasan."},
+            {"key": "priority", "title": "Laporan prioritas pengembangan", "desc": "Siapa yang perlu ditinjau lebih dulu, lengkap dengan alasannya."},
+            {"key": "idp", "title": "Rencana pengembangan karyawan", "desc": "Draf aktivitas pengembangan satu karyawan untuk disetujui bersama atasan."},
+            {"key": "progress", "title": "Laporan perkembangan", "desc": "Kemajuan aktivitas dan perubahan nilai dari periode ke periode."},
+            {"key": "org", "title": "Laporan gambaran tim", "desc": "Ringkasan seluruh tim: pola, tema, dan sebaran nilai, tanpa membuka identitas penilai."},
         ],
     }
 

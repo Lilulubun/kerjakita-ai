@@ -1,67 +1,46 @@
 {% extends "base.html" %}
-{% block title %}Dasar hasil analisis · KerjaKitaAI{% endblock %}
+{% from "partials/ui.html" import icon, page_header, stepper with context %}
+{% block title %}Cara sistem menghitung · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Dasar Hasil Analisis</h1>
-<p class="muted">Bagaimana analisis bekerja — supaya HR bisa menjawab "dari mana kesimpulan ini?"</p>
-<nav class="tabs" aria-label="Tab laporan">
-  <a href="/reports">Gambaran Organisasi</a>
-  <a href="/reports/outputs">Pilihan Output</a>
-  <a href="/reports/basis">Dasar Hasil Analisis</a>
-</nav>
-<section class="card">
-  <h2>Alur analisis (V4 §6)</h2>
-  <ol>
-    <li><strong>Impor</strong> — data penilaian masuk lewat file Excel/CSV atau konektor, masuk staging dulu.</li>
-    <li><strong>Validasi</strong> — format, kelengkapan penilai, skala, dan indikator diperiksa; baris bermasalah ditolak dengan alasan.</li>
-    <li><strong>Profil</strong> — skor dan umpan balik dirangkai per orang (output 1).</li>
-    <li><strong>Prioritas review</strong> — flag V4 §7 menentukan apa yang perlu ditinjau dan kenapa (output 2).</li>
-    <li><strong>Ringkasan bukti + pertanyaan klarifikasi</strong> — klaim ditautkan ke kutipan dan sumbernya (output 3).</li>
-    <li><strong>Diskusi manusia</strong> — manajer dan karyawan mengonfirmasi/mengoreksi; sistem tidak memutuskan sendiri.</li>
-    <li><strong>Rencana pengembangan</strong> — tindakan disepakati dengan PIC, dukungan, dan indikator keberhasilan (output 4).</li>
-    <li><strong>Monitoring</strong> — rencana dipantau; periode berikutnya diimpor dan dibandingkan (output 5).</li>
-  </ol>
-  <p class="muted">Alur ini memuat klarifikasi dan diskusi manusia yang tidak ada di alur 5 langkah mockup.</p>
-</section>
-<section class="card">
-  <h2>Sumber Data</h2>
-  <ul>
-    <li>Penilaian 360° (atasan, sejawat, diri sendiri, bawahan — bila perusahaan memakainya)</li>
-    <li>Indikator Perilaku BARS</li>
-    <li>Riwayat Kinerja</li>
-    <li>Data Pengembangan (rencana, aktivitas, evaluasi)</li>
-  </ul>
-</section>
-<section class="card">
-  <h2>Metode dan Acuan</h2>
-  <ul>
-    <li><strong>BARS</strong> — skala perilaku berjangkar, bukan kesan umum.</li>
-    <li><strong>Performance Appraisal (Armstrong)</strong> — pengelolaan kinerja berkelanjutan; analisis dan rating; perencanaan pengembangan pribadi.</li>
-    <li><strong>Analisis Kesenjangan</strong> — aktual vs standar; gap bukan diagnosis kebutuhan pelatihan.</li>
-  </ul>
-  <p class="muted">STAR dan CIT tidak dipakai sebagai metode sistem (diputuskan 29 Nov 2026).</p>
-</section>
-<section class="card">
-  <h2>Bagaimana AI Bekerja?</h2>
-  <ol>
-    <li><strong>Aturan deterministik dulu</strong> — validasi, perhitungan, dan flag mengikuti aturan tertulis.</li>
-    <li><strong>AI memproses teks</strong> — meringkas umpan balik menjadi tema dan menyusun draf pertanyaan klarifikasi.</li>
-    <li><strong>Memori/graph menautkan sumber</strong> — setiap klaim tertaut ke kutipan, peran penilai, dan periode.</li>
-    <li><strong>Manusia memutuskan</strong> — persetujuan, koreksi, dan tindak lanjut selalu lewat HR/manajer.</li>
+{% call page_header("Laporan", "Dari mana kesimpulan di aplikasi ini berasal. Gunakan halaman ini bila atasan atau karyawan bertanya “kok bisa begini?”.") %}{% endcall %}
+{% set active = "basis" %}{% include "partials/report_tabs.html" %}
+
+<section class="card" aria-labelledby="h-alur">
+  <h2 id="h-alur">Alur dari file Excel sampai rencana</h2>
+  <ol class="reason-list">
+    <li><strong>Unggah.</strong> File hasil 360 dibaca dan menunggu persetujuan Anda. Tidak ada yang masuk sebelum itu.</li>
+    <li><strong>Pemeriksaan.</strong> Format, peran penilai, skala, dan periode diperiksa. Baris bermasalah dilewati dengan alasan yang jelas.</li>
+    <li><strong>Profil.</strong> Nilai dan umpan balik dirangkum per karyawan, lengkap dengan sumber dan caranya.</li>
+    <li><strong>Perlu ditinjau.</strong> Aturan tertulis menandai nilai di bawah standar, penurunan, atau penilai yang berbeda pendapat.</li>
+    <li><strong>Bukti.</strong> Setiap temuan tertaut ke kutipan, peran penilai, dan periodenya.</li>
+    <li><strong>Diskusi manusia.</strong> Atasan dan karyawan mengonfirmasi atau mengoreksi. Sistem tidak memutuskan sendiri.</li>
+    <li><strong>Rencana pengembangan.</strong> Aktivitas disepakati dengan penanggung jawab dan tanda berhasil.</li>
+    <li><strong>Pemantauan.</strong> Periode berikutnya diunggah dan dibandingkan, bila skalanya sama.</li>
   </ol>
 </section>
-<section class="card">
-  <h2>Contoh Logika Rekomendasi</h2>
-  <p><strong>Kasus Ana:</strong> ketelitian dokumen di bawah standar 2 periode (gap persisten), penyebab belum diketahui. Sistem <em>tidak</em> langsung merekomendasikan pelatihan — ia mengusulkan klarifikasi dulu (apakah format dokumentasi sudah baku? apakah waktu pemeriksaan cukup?). Setelah manajer dan Ana mengonfirmasi waktu pemeriksaan kurang, sistem mengusulkan peninjauan alokasi waktu + checklist — bukan pelatihan otomatis.</p>
+
+<div class="grid">
+  <section class="card"><h2>Data yang dipakai</h2>
+    <ul class="reason-list"><li>Penilaian 360 (atasan, rekan, bawahan, diri sendiri, bila dipakai perusahaan Anda)</li><li>Umpan balik tertulis</li><li>Standar dan skala dari file Anda</li><li>Rencana, aktivitas, dan evaluasi pengembangan</li></ul></section>
+  <section class="card"><h2>Peran AI</h2>
+    <ol class="reason-list"><li><strong>Aturan tertulis dulu</strong> untuk semua angka dan penandaan.</li><li><strong>AI membaca teks</strong> untuk meringkas tema dan menjawab pertanyaan.</li><li><strong>Setiap klaim bersumber</strong> pada kutipan nyata. Tanpa kutipan, tidak ada klaim.</li><li><strong>Manusia memutuskan.</strong> Persetujuan dan tindak lanjut selalu lewat HR dan atasan.</li></ol></section>
+</div>
+
+<section class="card" aria-labelledby="h-contoh">
+  <h2 id="h-contoh">Contoh: ketelitian dokumen Ana</h2>
+  <p>Ketelitian dokumen Ana di bawah standar dua semester berturut-turut, dan penyebabnya belum diketahui. Sistem <strong>tidak</strong> langsung menyarankan pelatihan. Ia menyarankan klarifikasi dulu: apakah format dokumentasi sudah baku, dan apakah waktu pemeriksaan cukup? Bila atasan dan Ana sepakat waktunya kurang, usulannya meninjau alokasi waktu dan menambah daftar periksa, bukan pelatihan otomatis.</p>
 </section>
-<section class="card">
-  <h2>Batasan Analisis</h2>
-  <ul>
-    <li>AI tidak memberi rating baru dan tidak menyimpulkan penyebab dari skor saja.</li>
-    <li>Tidak ada inferensi kepribadian atau psikologis dari komentar.</li>
-    <li>Kekuatan juga target pengembangan — bukan hanya kelemahan.</li>
-    <li>Perbedaan antar penilai dipertahankan sebagai konteks, bukan langsung disebut bias.</li>
-    <li>Kolom kosong bukan bukti; riwayat hanya dibandingkan bila indikator, skala, standar, dan konteksnya sebanding.</li>
-    <li>Kualitas analisis tergantung kualitas dan kejujuran data.</li>
+
+<section class="card" aria-labelledby="h-batas">
+  <h2 id="h-batas">Yang tidak dilakukan sistem</h2>
+  <ul class="reason-list">
+    <li>Tidak memberi nilai baru dan tidak menyimpulkan penyebab dari angka saja.</li>
+    <li>Tidak menebak kepribadian atau kondisi psikologis dari komentar.</li>
+    <li>Tidak merekomendasikan promosi, hadiah, atau sanksi.</li>
+    <li>Kekuatan juga dianggap bahan pengembangan, bukan hanya kelemahan.</li>
+    <li>Perbedaan antarpenilai dipertahankan sebagai informasi, bukan langsung dianggap bias.</li>
+    <li>Kolom kosong bukan bukti. Periode hanya dibandingkan bila indikator, skala, dan standarnya sama.</li>
+    <li>Kualitas hasil bergantung pada kualitas dan kejujuran data yang diunggah.</li>
   </ul>
 </section>
 {% endblock %}

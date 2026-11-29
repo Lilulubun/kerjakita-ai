@@ -1,0 +1,2 @@
+{% from "partials/ui.html" import tabs with context %}
+{{ tabs([("Gambaran tim", "/reports", active == "org"), ("Pola penilaian", "/reports/patterns", active == "patterns"), ("Unduh laporan", "/reports/outputs", active == "outputs"), ("Cara sistem menghitung", "/reports/basis", active == "basis")]) }}

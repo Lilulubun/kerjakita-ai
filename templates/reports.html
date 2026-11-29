@@ -1,46 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Pusat laporan · KerjaKitaAI{% endblock %}
+{% from "partials/ui.html" import icon, page_header, status_badge, empty, infotip with context %}
+{% block title %}Laporan · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Pusat Laporan — Gambaran Organisasi</h1>
-<p class="muted">Gambaran organisasi, bukan keputusan. Data demo: {{ people_count }} karyawan Business Development, 2 periode sebanding.</p>
-<nav class="tabs" aria-label="Tab laporan">
-  <a href="/reports">Gambaran Organisasi</a>
-  <a href="/reports/outputs">Pilihan Output</a>
-  <a href="/reports/basis">Dasar Hasil Analisis</a>
-</nav>
+{% call page_header("Laporan", "Gambaran seluruh tim. Ini bahan diskusi, bukan keputusan.") %}
+  <a class="btn primary" href="/reports/print?kind=org">{{ icon('print', 18) }}Cetak gambaran tim</a>
+{% endcall %}
+{% set active = "org" %}{% include "partials/report_tabs.html" %}
 <div class="grid cols-3">
-  <div class="card stat-card"><span class="stat-label">Karyawan</span><span class="stat">{{ people_count }}</span><span class="muted">dalam cakupan</span></div>
-  <div class="card stat-card"><span class="stat-label">Perlu ditinjau</span><span class="stat">{{ needs_review }}</span><span class="muted">karyawan unik dengan flag terbuka</span></div>
-  <div class="card stat-card"><span class="stat-label">Periode</span><span class="stat">{{ cycles|length }}</span><span class="muted">{{ cycles|join(", ") }}</span></div>
+  <div class="card stat-card"><span class="stat-label">Karyawan</span><span class="stat">{{ people_count }}</span><span class="muted small">dalam cakupan</span></div>
+  <a class="card card-link stat-card" href="/review"><span class="stat-label">Perlu ditinjau</span><span class="stat">{{ needs_review }}</span><span class="muted small">karyawan, lihat alasannya</span></a>
+  <div class="card stat-card"><span class="stat-label">Periode dinilai</span><span class="stat">{{ cycles|length }}</span><span class="muted small">{% for c in cycles %}{{ c|period }}{% if not loop.last %}, {% endif %}{% endfor %}</span></div>
 </div>
-<section class="card">
-  <h2>Radar organisasi</h2>
-  {% include "partials/radar.svg.html" %}
+{% if cycles %}
+<section class="section" aria-labelledby="h-radar">
+  <div class="section-head"><h2 id="h-radar">Nilai rata-rata tiap kompetensi</h2><p>Satu bentuk untuk tiap periode. Makin jauh dari tengah, makin tinggi.</p></div>
+  <div class="card">{% include "partials/radar.svg.html" %}</div>
 </section>
-<section class="card">
-  <h2>Distribusi Kinerja (5 pita)</h2>
-  <div class="row">
-  {% include "partials/donut.svg.html" %}
-  </div>
-  <p class="muted">Pita dihitung dari rata-rata sepakat terakhir per orang. Tanpa standar, tidak ada klaim gap.</p>
+<section class="section" aria-labelledby="h-pita">
+  <div class="section-head"><h2 id="h-pita">Sebaran nilai karyawan {{ infotip("Dihitung dari rata-rata terbaru tiap orang, disetarakan ke skala 1–5. Orang yang penilainya berbeda pendapat dikeluarkan dari rata-rata indikator itu.", "Cara menghitung sebaran") }}</h2></div>
+  <div class="card"><div class="row">{% include "partials/donut.svg.html" %}</div></div>
 </section>
-<section class="card">
-  <h2>Tren organisasi</h2>
-  {% set chart = trend_chart %}
-  {% include "partials/line_chart.svg.html" %}
+<section class="section" aria-labelledby="h-tren">
+  <div class="section-head"><h2 id="h-tren">Perkembangan nilai</h2></div>
+  <div class="card">{% set chart = trend_chart %}{% include "partials/line_chart.svg.html" %}</div>
 </section>
-<section class="card">
-  <h2>Insight AI &amp; Rekomendasi Strategis</h2>
-  <p>{{ needs_review }} dari {{ people_count }} karyawan punya flag review terbuka. Lihat <a href="/findings">Temuan Prioritas</a> untuk daftar beserta alasannya.</p>
-  <p class="muted">Agregat organisasi tunduk pada batas akses dan batas kelompok kecil: agregat yang membuka identitas seseorang tidak ditampilkan.</p>
-</section>
-<section class="card">
-  <h2>Unduh Laporan</h2>
-  <p class="muted">Export PDF native belum tersedia (butuh dependensi baru — keputusan tertunda). Sementara: buka pratinjau laporan lalu cetak / simpan sebagai PDF dari browser.</p>
-  <div class="row">
-    <a class="btn" href="/reports/print?kind=org">Cetak gambaran organisasi</a>
-    <a class="btn" href="/reports/print?kind=priority">Cetak laporan prioritas</a>
-    <a class="btn" href="/reports/outputs">Semua jenis laporan</a>
-  </div>
-</section>
+{% else %}
+<section class="section">{{ empty("Belum ada data penilaian", "Gambaran tim muncul setelah hasil 360 diunggah dan disetujui.", "/imports", "Unggah hasil 360", "upload") }}</section>
+{% endif %}
+<p class="guard section">Agregat tidak menampilkan kelompok yang kecil sampai identitas seseorang bisa ditebak.</p>
 {% endblock %}

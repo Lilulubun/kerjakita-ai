@@ -1,49 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Pola hasil penilaian · KerjaKitaAI{% endblock %}
+{% from "partials/ui.html" import icon, page_header, badge, empty with context %}
+{% block title %}Pola penilaian · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Pola Hasil Penilaian</h1>
-<p class="muted">Pola level organisasi per kompetensi ({{ total_feedback }} feedback relevan). Jangan samakan jumlah komentar dengan jumlah orang atau kejadian.</p>
-<section class="card">
-  <h2>Radar per kompetensi</h2>
-  {% include "partials/radar.svg.html" %}
-  <p class="muted">Nilai = rata-rata per indikator per periode. Orang yang peran penilainya berselisih ≥ 2 poin dikeluarkan dari rata-rata indikator itu.</p>
-</section>
-<section class="card">
-  <h2>Distribusi Feedback per peran penilai</h2>
-  {% if sentiment %}
-  <table><thead><tr><th>Peran penilai</th><th>Positif</th><th>Netral</th><th>Perlu perhatian</th><th>Total</th></tr></thead>
-  <tbody>{% for role, d in sentiment.items() %}<tr>
-    <td>{{ role }}</td>
-    {% set total = d["positif"] + d["netral"] + d["perlu perhatian"] %}
-    <td>{{ d["positif"] }} ({{ "%.0f"|format(d["positif"] / total * 100) if total else 0 }}%)</td>
-    <td>{{ d["netral"] }} ({{ "%.0f"|format(d["netral"] / total * 100) if total else 0 }}%)</td>
-    <td>{{ d["perlu perhatian"] }} ({{ "%.0f"|format(d["perlu perhatian"] / total * 100) if total else 0 }}%)</td>
-    <td>{{ total }}</td>
-  </tr>{% endfor %}</tbody></table>
-  <p class="muted">Sentimen diklasifikasi aturan deterministik (kata kunci Bahasa Indonesia). Distribusi ini agregat organisasi — kelompok kecil tidak dibuka identitasnya.</p>
-  {% else %}<p class="empty">Belum ada sentimen terklasifikasi. Jalankan analisis (<code>make analyze</code>) untuk mengisi sentimen dari feedback.</p>{% endif %}
-</section>
-<section class="card">
-  <h2>Tren Skor Tim</h2>
-  {% set chart = trend_chart %}
-  {% include "partials/line_chart.svg.html" %}
-</section>
-<section class="card">
-  <h2>Tema Temuan Utama</h2>
+{% call page_header("Laporan", "Pola di seluruh tim dari " ~ total_feedback ~ " umpan balik tertulis. Jumlah komentar tidak sama dengan jumlah orang atau kejadian.") %}{% endcall %}
+{% set active = "patterns" %}{% include "partials/report_tabs.html" %}
+
+<section aria-labelledby="h-tema">
+  <div class="section-head"><h2 id="h-tema">Tema yang paling sering muncul</h2><p>Satu umpan balik bisa masuk lebih dari satu tema.</p></div>
   {% if themes %}
-  <table><thead><tr><th>Tema</th><th>Jenis</th><th>Bukti</th><th>Frekuensi</th></tr></thead>
-  <tbody>{% for t in themes %}<tr>
-    <td><a href="/themes/{{ t.id }}">{{ t.label }}</a></td>
-    <td><span class="badge {{ 'success' if t.kind == 'strength' else ('danger' if t.kind == 'risk' else '') }}">{{ t.kind|label("theme_kind") }}</span></td>
-    <td>{{ t.evidence_count }}</td>
-    <td>{% if total_feedback %}{{ "%.0f"|format(t.evidence_count / total_feedback * 100) }}%{% else %}—{% endif %}</td>
-  </tr>{% endfor %}</tbody></table>
-  <p class="muted">Frekuensi tema = feedback unik terkait tema / total feedback relevan. Multi-label bisa membuat total lintas tema &gt; 100%.</p>
-  {% else %}<p class="empty">Belum ada tema.</p>{% endif %}
+  <div class="card flush table-wrap"><table class="table-cards">
+    <thead><tr><th>Tema</th><th>Jenis</th><th class="num">Kutipan</th><th class="num">Porsi umpan balik</th></tr></thead>
+    <tbody>{% for t in themes %}<tr>
+      <td data-label="Tema"><a href="/themes/{{ t.id }}">{{ t.label }}</a></td>
+      <td data-label="Jenis">{{ badge(t.kind|label("theme_kind"), 'success' if t.kind == 'strength' else ('warning' if t.kind == 'risk' else 'neutral')) }}</td>
+      <td class="num" data-label="Kutipan">{{ t.evidence_count }}</td>
+      <td class="num" data-label="Porsi">{% if total_feedback %}{{ "%.0f"|format(t.evidence_count / total_feedback * 100) }}%{% else %}-{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Belum ada tema", "Tema muncul setelah analisis membaca umpan balik tertulis.", None, None, "info") }}{% endif %}
 </section>
-<section class="card">
-  <h2>Rangkuman AI &amp; Rekomendasi Tindak Lanjut</h2>
-  <p>Tema paling sering muncul: {% if themes %}<strong>{{ themes[0].label }}</strong> ({{ themes[0].evidence_count }} bukti).{% else %}belum ada tema.{% endif %}</p>
-  <p class="muted">Ringkasan ini memakai tema dan bukti yang sudah ada; tanpa komentar, tidak ada narasi. Tindak lanjut diputuskan manusia — sistem tidak memberi rekomendasi otomatis tanpa penyebab yang memadai.</p>
+
+<section class="section" aria-labelledby="h-nada">
+  <div class="section-head"><h2 id="h-nada">Nada umpan balik menurut peran penilai</h2><p>Dikelompokkan otomatis dari kata-kata yang dipakai. Hanya gambaran kasar.</p></div>
+  {% if sentiment %}
+  <div class="card flush table-wrap"><table class="table-cards">
+    <thead><tr><th>Peran penilai</th><th class="num">Positif</th><th class="num">Netral</th><th class="num">Perlu perhatian</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for role, d in sentiment.items() %}{% set total = d["positif"] + d["netral"] + d["perlu perhatian"] %}<tr>
+      <td data-label="Peran">{{ role|label("rater") }}</td>
+      <td class="num" data-label="Positif">{{ d["positif"] }} <span class="muted small">({{ "%.0f"|format(d["positif"] / total * 100) if total else 0 }}%)</span></td>
+      <td class="num" data-label="Netral">{{ d["netral"] }} <span class="muted small">({{ "%.0f"|format(d["netral"] / total * 100) if total else 0 }}%)</span></td>
+      <td class="num" data-label="Perlu perhatian">{{ d["perlu perhatian"] }} <span class="muted small">({{ "%.0f"|format(d["perlu perhatian"] / total * 100) if total else 0 }}%)</span></td>
+      <td class="num" data-label="Total">{{ total }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Nada umpan balik belum dikelompokkan", "Akan terisi otomatis setelah ada umpan balik tertulis yang dianalisis.", None, None, "info") }}{% endif %}
+</section>
+
+<section class="section" aria-labelledby="h-radar">
+  <div class="section-head"><h2 id="h-radar">Nilai tiap kompetensi</h2></div>
+  <div class="card">{% include "partials/radar.svg.html" %}</div>
+</section>
+<section class="section" aria-labelledby="h-tren">
+  <div class="section-head"><h2 id="h-tren">Perkembangan nilai tim</h2></div>
+  <div class="card">{% set chart = trend_chart %}{% include "partials/line_chart.svg.html" %}</div>
 </section>
 {% endblock %}
