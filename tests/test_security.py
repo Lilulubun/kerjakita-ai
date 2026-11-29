@@ -107,3 +107,16 @@ def _rows(sql: str, params: tuple = ()) -> list[dict]:
     from app.db import query
 
     return query(sql, params)
+
+
+@pytest.mark.parametrize("target", ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"])
+def test_redirect_next_is_internal_only(hr_client, target):
+    from conftest import form_post
+
+    plan = db_one("select id from plans order by id limit 1")["id"]
+    response = form_post(
+        hr_client, f"/plans/{plan}/activity", page="/monitoring",
+        data={"activity_status": "berjalan", "next": target},
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/monitoring", f"redirect terbuka ke {response.headers['location']!r}"

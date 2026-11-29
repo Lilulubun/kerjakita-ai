@@ -30,6 +30,14 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
+def _safe_next(value: str | None, default: str = "/monitoring") -> str:
+    """Tujuan redirect hanya path internal ('/x'), bukan URL lain ('//evil', 'http://...', '/\\evil')."""
+    value = (value or "").strip()
+    if value.startswith("/") and not value.startswith(("//", "/\\")) and "\n" not in value and "\r" not in value:
+        return value
+    return default
+
+
 def _int_or_none(value: str | None) -> int | None:
     try:
         return int(value) if value else None
@@ -103,7 +111,7 @@ def program_create(
         return templates.TemplateResponse(
             request, "monitoring.html", {**repository.monitoring(), "error": str(exc)}, status_code=400
         )
-    return RedirectResponse(f"/programs/{program_id}" if next == "detail" else next, status_code=303)
+    return RedirectResponse(f"/programs/{program_id}" if next == "detail" else _safe_next(next), status_code=303)
 
 
 @router.post("/plans/{plan_id}/activity")
@@ -126,7 +134,7 @@ def plan_activity(
         return templates.TemplateResponse(
             request, "not_found.html", {"what": f"rencana ({exc})"}, status_code=400
         )
-    return RedirectResponse(next, status_code=303)
+    return RedirectResponse(_safe_next(next), status_code=303)
 
 
 # --- Layar 2: Riwayat Penilaian ----------------------------------------------
