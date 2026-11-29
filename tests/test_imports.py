@@ -17,7 +17,7 @@ def _rows_count(table: str) -> int:
 def _make_xlsx(rows: list[tuple]) -> bytes:
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.append(["nama", "jabatan", "periode", "peran_penilai", "feedback", "rating_Kualitas kode"])
+    ws.append(["nama", "jabatan", "periode", "peran_penilai", "feedback", "rating_Ketelitian dokumen"])
     for row in rows:
         ws.append(row)
     bio = io.BytesIO()
@@ -34,7 +34,7 @@ def test_stage_upload_rejects_missing_core_column():
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.append(["nama", "jabatan", "periode"])
-    ws.append(["Andi Pratama", "Backend Engineer", "2026-H2"])
+    ws.append(["Ana", "Business Development", "2026-H2"])
     bio = io.BytesIO()
     wb.save(bio)
     with pytest.raises(ValueError, match="Kolom inti"):
@@ -44,8 +44,8 @@ def test_stage_upload_rejects_missing_core_column():
 def test_stage_upload_parse_flexible(tmp_path):
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.append(["nama", "jabatan", "periode", "peran_penilai", "feedback", "rating_Kualitas kode", "KPI lain"])
-    ws.append(["Andi Pratama", "Backend Engineer", "2026-H2", "manager", "RFC rutin.", 4, "nilai-kpi"])
+    ws.append(["nama", "jabatan", "periode", "peran_penilai", "feedback", "rating_Ketelitian dokumen", "KPI lain"])
+    ws.append(["Ana", "Business Development", "2026-H2", "manager", "RFC rutin.", 4, "nilai-kpi"])
     bio = io.BytesIO()
     wb.save(bio)
 
@@ -55,14 +55,14 @@ def test_stage_upload_parse_flexible(tmp_path):
     assert head["row_count"] == 1
     assert "KPI lain" in head["mapping"]["extra_columns"]
     rows = query("select payload from import_rows where import_id = %s", (import_id,))
-    assert rows[0]["payload"]["nama"] == "Andi Pratama"
-    assert rows[0]["payload"]["ratings"]["Kualitas kode"] == 4.0
+    assert rows[0]["payload"]["nama"] == "Ana"
+    assert rows[0]["payload"]["ratings"]["Ketelitian dokumen"] == 4.0
     assert rows[0]["payload"]["extras"]["KPI lain"] == "nilai-kpi"
 
 
 def test_review_approve_moves_rows_into_graph(tmp_path):
     data = _make_xlsx([
-        ("Andi Pratama", "Backend Engineer", "2026-H2", "manager", "Review PR jadi cepat.", 4),
+        ("Ana", "Business Development", "2026-H2", "manager", "Review PR jadi cepat.", 4),
     ])
     import_id = imp.stage_upload("upload.xlsx", data, "hr")
     before = _rows_count("assessments")
@@ -78,7 +78,7 @@ def test_review_approve_moves_rows_into_graph(tmp_path):
 
 def test_review_approve_is_idempotent():
     data = _make_xlsx([
-        ("Budi Santoso", "Backend Engineer", "2026-H2", "peer", "Catatan keputusan rapi.", 4),
+        ("Budi Santoso", "Business Development", "2026-H2", "peer", "Catatan keputusan rapi.", 4),
     ])
     import_id = imp.stage_upload("upload.xlsx", data, "hr")
     imp.review(import_id, approve=True, reviewer="hr")
@@ -89,7 +89,7 @@ def test_review_approve_is_idempotent():
 
 def test_review_reject_does_not_touch_graph():
     data = _make_xlsx([
-        ("Andi Pratama", "Backend Engineer", "2026-H2", "self", "Menunda dokumentasi.", 3),
+        ("Ana", "Business Development", "2026-H2", "self", "Menunda dokumentasi.", 3),
     ])
     import_id = imp.stage_upload("upload.xlsx", data, "hr")
     before_a = _rows_count("assessments")

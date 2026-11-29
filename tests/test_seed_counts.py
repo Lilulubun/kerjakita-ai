@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-EXPECTED = {"roles": 3, "people": 12, "cycles": 2, "assessments": 96}
+# Kontrak seed demo BD (PRD V4 §9): 1 jabatan, 8 orang, 3 periode
+# (termasuk 2027-H1 yang kosong untuk impor P3), 48 assessment
+# (8 orang x 2 periode x 3 peran penilai).
+EXPECTED = {"roles": 1, "people": 8, "cycles": 3, "assessments": 48}
 
 
 def _counts() -> dict[str, int]:

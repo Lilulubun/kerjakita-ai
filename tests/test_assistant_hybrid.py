@@ -402,7 +402,7 @@ def test_assistant_page_renders_attribution_suggestions_and_scope(monkeypatch, h
     html = response.text
     assert "Saran" in html, "blok saran tidak dirender"
     assert "Cakupan data" in html, "blok cakupan data tidak dirender"
-    assert "Kualitas kode" in html or "Kolaborasi tim" in html
+    assert "Ketelitian dokumen" in html or "Kolaborasi lintas tim" in html
 
     response = form_post(
         hr_client, "/assistant/ask", page="/assistant", data={"question": "bagaimana dokumentasi keputusan Budi Santoso?"}

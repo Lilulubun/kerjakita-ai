@@ -115,7 +115,7 @@ def test_missing_dimension_is_informative(monkeypatch):
     out = answer("seberapa rajin Budi?")
     assert out["citations"] == []
     assert out["suggestions"]
-    assert "Kualitas kode" in out["answer"]
+    assert "Ketelitian dokumen" in out["answer"]
     assert '"komunikasi' not in out["answer"].lower()
 
 

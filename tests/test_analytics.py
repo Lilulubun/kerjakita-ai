@@ -9,7 +9,7 @@ def test_avg_rating_per_person():
         """
         select round(avg(v.value::numeric), 2) as avg_rating
         from assessments a, jsonb_each_text(a.ratings) as v(key, value)
-        where a.person_id = (select id from people where name = 'Andi Pratama')
+        where a.person_id = (select id from people where name = 'Ana')
         """
     )
     assert row is not None
@@ -20,10 +20,10 @@ def test_avg_rating_per_person():
 def test_plan_status_distribution():
     statuses = {r["status"]: r["n"] for r in query("select status, count(*) as n from plans group by status")}
     assert set(statuses) <= {"closed", "open", "no_evidence"}
-    assert sum(statuses.values()) == 10
-    assert statuses.get("closed", 0) >= 1
-    assert statuses.get("open", 0) >= 1
-    assert statuses.get("no_evidence", 0) >= 1
+    # Seed demo BD: hanya IDP Ana (4 aktivitas, semua 'open' — disepakati,
+    # belum dieksekusi; 2 di antaranya jadi 'closed' lewat impor P3 saat demo).
+    assert sum(statuses.values()) == 4
+    assert statuses.get("open", 0) == 4
 
 
 def test_dashboard_open_actions_exclude_closed_plans():
