@@ -1,39 +1,45 @@
 {% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, badge, empty, banner, csrf with context %}
 {% block title %}Catatan keputusan · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Catatan keputusan</h1>
-<p class="muted">Keputusan HR beserta alasannya, supaya bisa ditelusuri nanti. Agen hanya boleh mengusulkan; keputusan baru berlaku setelah HR menyetujui.</p>
-{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
+{% call page_header("Catatan keputusan", "Simpan keputusan HR beserta alasannya agar bisa dijelaskan nanti. Agen hanya boleh mengusulkan; keputusan baru berlaku setelah Anda menyetujui.") %}
+  <button class="btn primary" type="button" data-open-dialog="#dlg-keputusan">{{ icon('plus', 18) }}Catat keputusan</button>
+{% endcall %}
+{% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
+
 {% if pending %}
-<section class="card">
-  <h2>Usulan dari agen menunggu persetujuan</h2>
-  <ul class="list">{% for p in pending %}
-    <li><strong>{{ p.payload.title or "(tanpa judul)" }}</strong>{% if p.payload.rationale %}<p class="muted">{{ p.payload.rationale }}</p>{% endif %}
-      <a class="btn" href="/imports/{{ p.import_id }}">Tinjau dan setujui</a></li>
-  {% endfor %}</ul>
+<section aria-labelledby="h-usul">
+  <div class="section-head"><h2 id="h-usul">Usulan dari agen menunggu persetujuan</h2></div>
+  {% for p in pending %}
+  <article class="card tone-info review-item">
+    <strong>{{ p.payload.title or "(tanpa judul)" }}</strong>{% if p.payload.rationale %}<p class="muted" style="margin:0">{{ p.payload.rationale }}</p>{% endif %}
+    <div><a class="btn sm" href="/imports/{{ p.import_id }}">Tinjau dan setujui</a></div>
+  </article>{% endfor %}
 </section>
 {% endif %}
-<section class="card">
-  <h2>Catat keputusan baru</h2>
-  <form method="post" action="/decisions" class="stack">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <label>Keputusan <input name="title" required placeholder="Mis. Tinjau alokasi waktu inspeksi dokumen"></label>
-    <label>Alasan <textarea name="rationale" rows="2" placeholder="Dasar keputusan (bukti, diskusi dengan atasan)"></textarea></label>
-    <label>Terkait karyawan <select name="person_id"><option value="">—</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
-    <label>Terkait tema <select name="theme_id"><option value="">—</option>{% for t in themes %}<option value="{{ t.id }}">{{ t.label }}</option>{% endfor %}</select></label>
-    <button class="btn primary" type="submit">Simpan</button>
-  </form>
-</section>
-<section class="card">
-  <h2>Riwayat keputusan</h2>
+
+<section class="{{ 'section' if pending else '' }}" aria-labelledby="h-riwayat">
+  <div class="section-head"><h2 id="h-riwayat">Riwayat keputusan</h2></div>
   {% if decisions %}
-  <table><thead><tr><th>Waktu</th><th>Keputusan</th><th>Terkait</th><th>Oleh</th></tr></thead>
-  <tbody>{% for d in decisions %}<tr>
-    <td>{{ d.decided_at.strftime("%Y-%m-%d") }}</td>
-    <td><strong>{{ d.title }}</strong>{% if d.rationale %}<br><span class="muted">{{ d.rationale }}</span>{% endif %}</td>
-    <td>{% if d.person_id %}<a href="/employees/{{ d.person_id }}">{{ d.person_name }}</a>{% endif %}{% if d.person_id and d.theme_id %} · {% endif %}{% if d.theme_id %}<a href="/themes/{{ d.theme_id }}">{{ d.theme_label }}</a>{% endif %}{% if not d.person_id and not d.theme_id %}-{% endif %}</td>
-    <td>{{ d.decided_by }}</td>
-  </tr>{% endfor %}</tbody></table>
-  {% else %}<p class="empty">Belum ada keputusan tercatat.</p>{% endif %}
+  {% for d in decisions %}
+  <article class="card review-item">
+    <div class="review-head"><strong>{{ d.title }}</strong><span class="muted small">{{ d.decided_at|date }} · {{ d.decided_by }}</span></div>
+    {% if d.rationale %}<p style="margin:0">{{ d.rationale }}</p>{% endif %}
+    {% if d.person_id or d.theme_id %}<p class="small muted" style="margin:0">Terkait: {% if d.person_id %}<a href="/employees/{{ d.person_id }}">{{ d.person_name }}</a>{% endif %}{% if d.person_id and d.theme_id %}, {% endif %}{% if d.theme_id %}<a href="/themes/{{ d.theme_id }}">{{ d.theme_label }}</a>{% endif %}</p>{% endif %}
+  </article>
+  {% endfor %}
+  {% else %}{{ empty("Belum ada keputusan tercatat", "Catat keputusan pertama, misalnya “Tinjau alokasi waktu sebelum memutuskan pelatihan”.", None, None, "book") }}{% endif %}
 </section>
+
+<dialog id="dlg-keputusan" class="dialog" aria-labelledby="t-kep">
+  <form method="post" action="/decisions" class="stack">
+    {{ csrf() }}
+    <div class="section-head"><h2 id="t-kep">Catat keputusan</h2><button class="icon-btn" type="button" data-close-dialog aria-label="Tutup">{{ icon('x', 20) }}</button></div>
+    <label>Keputusan <input name="title" required placeholder="Mis. Tinjau alokasi waktu inspeksi dokumen"></label>
+    <label>Alasan <textarea name="rationale" rows="3" placeholder="Dasar keputusan: bukti, diskusi dengan atasan"></textarea></label>
+    <label>Terkait karyawan <select name="person_id"><option value="">Tidak ada</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+    <label>Terkait tema <select name="theme_id"><option value="">Tidak ada</option>{% for t in themes %}<option value="{{ t.id }}">{{ t.label }}</option>{% endfor %}</select></label>
+    <div class="row"><button class="btn primary" type="submit">Simpan keputusan</button><button class="btn" type="button" data-close-dialog>Batal</button></div>
+  </form>
+</dialog>
 {% endblock %}

@@ -1,46 +1,45 @@
 {% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, badge, empty, banner, infotip, csrf with context %}
 {% block title %}Pengaturan · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Jabatan, standar, dan skala</h1>
-<p class="muted">Standar (target) dan skala tiap indikator. Tanpa target, sistem menulis "standar belum tersedia" dan tidak membuat klaim kesenjangan. Biasanya terisi otomatis dari impor Excel; ubah di sini bila perlu.</p>
-{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
+{% call page_header("Pengaturan", "Atur jabatan, standar (target), dan skala tiap indikator. Biasanya sudah terisi dari file Excel yang Anda unggah; ubah di sini bila perlu.") %}{% endcall %}
+{% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
+{% call banner('info', 'Apa itu standar?') %}Nilai yang dianggap cukup baik untuk sebuah indikator. Tanpa standar, sistem hanya menampilkan nilai dan tidak menyimpulkan di bawah atau di atas standar.{% endcall %}
+
 {% for role in roles %}
-<section class="card">
-  <h2>{{ role.name }} <span class="muted">· {{ role.people }} karyawan</span></h2>
+<section class="section" aria-labelledby="r-{{ role.id }}">
+  <div class="section-head"><h2 id="r-{{ role.id }}">{{ role.name }}</h2><p>{{ role.people }} karyawan</p></div>
+  <div class="card flush table-wrap">
   {% if role.indicators %}
-  <table><thead><tr><th>Indikator</th><th>Target</th><th>Skala min</th><th>Skala maks</th><th>Arah</th><th></th></tr></thead>
-  <tbody>{% for i in role.indicators %}{% set f = "fi" ~ i.id %}<tr>
-    <td>{{ i.name }}
-      <form id="{{ f }}" method="post" action="/setup/indicators">
-        <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-        <input type="hidden" name="indicator_id" value="{{ i.id }}">
-      </form></td>
-    <td><input form="{{ f }}" name="target" value="{{ '' if i.target is none else ('%g' % i.target) }}" size="5" inputmode="decimal" placeholder="belum ada" aria-label="Target {{ i.name }}"></td>
-    <td><input form="{{ f }}" name="scale_min" value="{{ '%g' % i.scale_min }}" size="4" inputmode="decimal" aria-label="Skala minimum {{ i.name }}"></td>
-    <td><input form="{{ f }}" name="scale_max" value="{{ '%g' % i.scale_max }}" size="4" inputmode="decimal" aria-label="Skala maksimum {{ i.name }}"></td>
-    <td><select form="{{ f }}" name="direction" aria-label="Arah {{ i.name }}"><option value="up" {{ 'selected' if i.direction == 'up' else '' }}>Makin tinggi makin baik</option><option value="down" {{ 'selected' if i.direction == 'down' else '' }}>Makin rendah makin baik</option></select></td>
-    <td><button form="{{ f }}" class="btn" type="submit">Simpan</button></td>
-  </tr>{% endfor %}</tbody></table>
-  {% else %}<p class="empty">Belum ada indikator.</p>{% endif %}
-  <form method="post" action="/setup/indicators" class="row">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <input type="hidden" name="role_id" value="{{ role.id }}">
-    <input name="name" placeholder="Indikator baru" required aria-label="Nama indikator baru">
-    <input name="target" size="5" placeholder="Target" inputmode="decimal" aria-label="Target">
-    <input name="scale_min" value="1" size="4" inputmode="decimal" aria-label="Skala minimum">
-    <input name="scale_max" value="5" size="4" inputmode="decimal" aria-label="Skala maksimum">
-    <input type="hidden" name="direction" value="up">
-    <button class="btn" type="submit">Tambah indikator</button>
+  <table>
+    <thead><tr><th>Indikator</th><th>Standar</th><th>Skala terendah</th><th>Skala tertinggi</th><th>Arah</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+    <tbody>{% for i in role.indicators %}{% set f = "fi" ~ i.id %}<tr>
+      <td>{{ i.name }}
+        <form id="{{ f }}" method="post" action="/setup/indicators">{{ csrf() }}<input type="hidden" name="indicator_id" value="{{ i.id }}"></form></td>
+      <td><input form="{{ f }}" name="target" value="{{ '' if i.target is none else (i.target|plain) }}" size="5" inputmode="decimal" placeholder="Belum ada" aria-label="Standar {{ i.name }}"></td>
+      <td><input form="{{ f }}" name="scale_min" value="{{ i.scale_min|plain }}" size="4" inputmode="decimal" aria-label="Skala terendah {{ i.name }}"></td>
+      <td><input form="{{ f }}" name="scale_max" value="{{ i.scale_max|plain }}" size="4" inputmode="decimal" aria-label="Skala tertinggi {{ i.name }}"></td>
+      <td><select form="{{ f }}" name="direction" aria-label="Arah {{ i.name }}"><option value="up" {{ 'selected' if i.direction == 'up' else '' }}>Makin tinggi makin baik</option><option value="down" {{ 'selected' if i.direction == 'down' else '' }}>Makin rendah makin baik</option></select></td>
+      <td><button form="{{ f }}" class="btn sm" type="submit">Simpan</button></td>
+    </tr>{% endfor %}</tbody></table>
+  {% else %}<div style="padding:var(--sp-5)">{{ empty("Belum ada indikator", "Indikator ditambahkan otomatis saat Anda mengunggah hasil 360, atau tambahkan manual di bawah.", None, None, "settings") }}</div>{% endif %}
+  </div>
+  <form method="post" action="/setup/indicators" class="card row">
+    {{ csrf() }}<input type="hidden" name="role_id" value="{{ role.id }}"><input type="hidden" name="direction" value="up">
+    <label style="flex:2 1 200px">Indikator baru <input name="name" placeholder="Mis. Ketelitian dokumen" required></label>
+    <label style="flex:0 1 110px">Standar <input name="target" size="5" placeholder="Opsional" inputmode="decimal"></label>
+    <label style="flex:0 1 110px">Skala terendah <input name="scale_min" value="1" size="4" inputmode="decimal"></label>
+    <label style="flex:0 1 110px">Skala tertinggi <input name="scale_max" value="5" size="4" inputmode="decimal"></label>
+    <button class="btn" type="submit">{{ icon('plus', 16) }}Tambah indikator</button>
   </form>
 </section>
 {% endfor %}
-<section class="card">
-  <h2>Tambah jabatan</h2>
-  <form method="post" action="/setup/roles" class="row">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <input name="name" placeholder="Nama jabatan" required aria-label="Nama jabatan">
-    <button class="btn" type="submit">Tambah</button>
+
+<section class="section" aria-labelledby="h-jab">
+  <div class="section-head"><h2 id="h-jab">Tambah jabatan</h2><p>Karyawan baru masuk lewat <a href="/imports">unggahan hasil 360</a>.</p></div>
+  <form method="post" action="/setup/roles" class="card row">
+    {{ csrf() }}<label style="flex:1 1 260px">Nama jabatan <input name="name" placeholder="Mis. Supervisor Gudang" required></label>
+    <button class="btn" type="submit">{{ icon('plus', 16) }}Tambah jabatan</button>
   </form>
-  <p class="muted">Karyawan baru masuk lewat <a href="/imports">impor Excel</a>.</p>
 </section>
 {% endblock %}

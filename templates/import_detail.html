@@ -1,18 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Impor #{{ import.id }} · KerjaKitaAI{% endblock %}
+{% from "partials/ui.html" import icon, page_header, badge, empty, banner, stepper, infotip, csrf with context %}
+{% block title %}Unggahan #{{ import.id }} · KerjaKitaAI{% endblock %}
 {% block content %}
-{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
-<h1>Impor #{{ import.id }}: {{ import.filename }}</h1>
-<p><span class="badge {{ 'success' if import.status == 'approved' else ('danger' if import.status == 'rejected' else '') }}">{{ import.status|status_label }}</span>
-<span class="muted">{{ import.row_count }} baris · diunggah {{ import.uploaded_by }} · {{ import.created_at }}</span></p>
-
 {% set mp = import.mapping %}
+{% set step = 2 if import.status == 'staging' else 4 %}
+{% call page_header(import.filename, import.row_count ~ " baris diunggah " ~ (import.created_at|date) ~ " oleh " ~ import.uploaded_by ~ ".", [("Unggah hasil 360", "/imports"), (import.filename, None)]) %}
+  {{ badge(import.status|status_label, 'success' if import.status == 'approved' else ('error' if import.status == 'rejected' else 'warning')) }}
+{% endcall %}
+{{ stepper(["Unggah file", "Cek kolom", "Tinjau perubahan", "Selesai"], step) }}
+{% if error %}{% call banner('error', 'Belum bisa diproses') %}{{ error }}{% endcall %}{% endif %}
+{% if import.status == 'approved' %}
+  {% call banner('success', 'Unggahan disetujui') %}Data sudah masuk dan dianalisis. <a href="/review">Lihat yang perlu ditinjau</a> atau <a href="/employees">buka daftar karyawan</a>.{% endcall %}
+{% elif import.status == 'rejected' %}
+  {% call banner('warning', 'Unggahan ditolak') %}Tidak ada data yang dimasukkan. Anda bisa <a href="/imports">mengunggah file yang sudah diperbaiki</a>.{% endcall %}
+{% endif %}
 {% if plan and import.status == 'staging' %}
 <section class="card">
-  <h2>Yang akan terjadi bila disetujui</h2>
-  <p>{{ plan.valid_rows }} baris sah{% if plan.error_rows %}, <strong>{{ plan.error_rows }} baris bermasalah akan dilewati</strong> (lihat catatan di tabel){% endif %}.</p>
+  <h2>3. Tinjau perubahan</h2><p class="muted">Ini yang akan ditambahkan bila Anda menyetujui. Tidak ada yang berubah sebelum itu.</p>
+  <p>{{ plan.valid_rows }} baris siap dimasukkan{% if plan.error_rows %}, <strong>{{ plan.error_rows }} baris bermasalah akan dilewati</strong> (alasannya ada di tabel bawah){% endif %}.</p>
   <ul class="list">
-    <li>Peran baru: {% if plan.new_roles %}{{ plan.new_roles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
+    <li>Jabatan baru: {% if plan.new_roles %}{{ plan.new_roles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
     <li>Karyawan baru: {% if plan.new_people %}{% for n, r in plan.new_people %}{{ n }}{% if r %} ({{ r }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
     <li>Indikator baru: {% if plan.new_indicators %}{% for r, n in plan.new_indicators %}{{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
     <li>Periode baru: {% if plan.new_cycles %}{{ plan.new_cycles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
@@ -25,8 +32,8 @@
 
 {% if import.status == 'staging' and mp.columns %}
 <section class="card">
-  <h2>Cek pemetaan kolom</h2>
-  <p class="muted">Sistem menebak arti tiap kolom dari file Anda. Koreksi bila ada yang keliru; tidak perlu mengunggah ulang.</p>
+  <h2>2. Cek arti kolom</h2>
+  <p class="muted">Sistem menebak arti tiap kolom dari file Anda. Ubah bila ada yang keliru; tidak perlu mengunggah ulang.</p>
   <form method="post" action="/imports/{{ import.id }}/mapping" class="stack">
     <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
     <table>
@@ -39,7 +46,7 @@
       </tr>{% else %}<tr><td>{{ c.header }}</td><td>Target {{ c.indicator }}<input type="hidden" name="col_{{ loop.index0 }}" value="target"></td></tr>{% endif %}{% endfor %}</tbody>
     </table>
     {% if mp.indicators %}
-    <h3>Standar dan skala per indikator</h3>
+    <h3>Standar dan skala tiap indikator</h3>
     <p class="muted">Diambil dari file Anda bila ada. Kosongkan target bila belum ada standar: sistem tidak akan membuat klaim kesenjangan untuk indikator itu.</p>
     <table>
       <thead><tr><th>Indikator</th><th>Target</th><th>Skala min</th><th>Skala maks</th><th>Sumber target</th></tr></thead>
@@ -61,26 +68,26 @@
 <div class="row">
   <form method="post" action="/imports/{{ import.id }}/approve">
     <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <button class="btn primary" type="submit">Setujui</button>
+    <button class="btn primary" type="submit">Setujui dan masukkan data</button>
   </form>
   <form method="post" action="/imports/{{ import.id }}/reject">
     <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <button class="btn danger" type="submit">Tolak</button>
+    <button class="btn danger" type="submit">Tolak unggahan</button>
   </form>
 </div>
 {% endif %}
 
 <section class="card">
-  <h2>Baris</h2>
+  <h2>Baris yang dibaca</h2>
   {% if rows %}
-  <table><thead><tr><th>#</th><th>Karyawan</th><th>Periode</th><th>Penilai</th><th>Rating</th><th>Status</th><th>Catatan</th></tr></thead>
+  <table><thead><tr><th>#</th><th>Karyawan</th><th>Periode</th><th>Penilai</th><th>Nilai</th><th>Status</th><th>Catatan</th></tr></thead>
   <tbody>{% for r in rows %}{% set p = r.payload %}<tr>
     <td>{{ loop.index }}</td>
     <td>{{ p.nama or p.person_id or "-" }}{% if p.jabatan %}<br><span class="muted">{{ p.jabatan }}</span>{% endif %}</td>
-    <td>{{ p.periode or "-" }}</td>
+    <td>{{ p.periode|period if p.periode else "-" }}</td>
     <td>{{ (p.peran_penilai|label("rater")) if p.peran_penilai else "-" }}</td>
     <td>{% if p.ratings %}{% for k, v in p.ratings.items() %}{{ k }}: {{ "-" if v is none else ('%g' % v) }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% elif p.quote %}{{ p.quote }}{% elif p.title %}{{ p.title }}{% else %}-{% endif %}</td>
-    <td><span class="badge {{ 'success' if r.status == 'accepted' else ('danger' if r.status == 'rejected' or r.error else '') }}">{{ {'pending': 'Menunggu', 'accepted': 'Diterima', 'rejected': 'Ditolak'}.get(r.status, r.status) }}</span></td>
+    <td><span class="badge {{ 'success' if r.status == 'accepted' else ('danger' if r.status == 'rejected' or r.error else '') }}">{{ {'pending': 'Menunggu', 'accepted': 'Dimasukkan', 'rejected': 'Dilewati'}.get(r.status, r.status) }}</span></td>
     <td>{{ r.error or "-" }}</td>
   </tr>{% endfor %}</tbody></table>
   {% else %}<p class="empty">Tidak ada baris.</p>{% endif %}

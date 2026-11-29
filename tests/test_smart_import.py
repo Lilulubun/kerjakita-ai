@@ -127,7 +127,7 @@ def test_detail_page_and_mapping_form(hr_client):
     data = _xlsx([HEAD, ["Lala Form", "Operasional QA", "2028-H1", "atasan", "Oke.", 6, 4]])
     import_id = imp.stage_upload("form.xlsx", data, "hr")
     html = hr_client.get(f"/imports/{import_id}").text
-    assert "Cek pemetaan kolom" in html and "Yang akan terjadi" in html and "Lala Form" in html
+    assert "Cek arti kolom" in html and "Tinjau perubahan" in html and "Lala Form" in html
     response = form_post(
         hr_client, f"/imports/{import_id}/mapping", page=f"/imports/{import_id}",
         data={"tgt_Kepemimpinan": "8", "min_Kepemimpinan": "1", "max_Kepemimpinan": "10"},
@@ -163,7 +163,7 @@ def test_mcp_evidence_and_decision_imports_apply_on_approval():
 
 
 def test_setup_page_edit_and_validation(hr_client):
-    assert "Jabatan, standar, dan skala" in hr_client.get("/setup").text
+    assert "Apa itu standar" in hr_client.get("/setup").text
     ind = one("select id from indicators order by id limit 1")["id"]
     ok = form_post(hr_client, "/setup/indicators", page="/setup",
                    data={"indicator_id": str(ind), "target": "4", "scale_min": "1", "scale_max": "5", "direction": "up"})

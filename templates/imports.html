@@ -1,27 +1,46 @@
 {% extends "base.html" %}
-{% block title %}Impor · KerjaKitaAI{% endblock %}
+{% from "partials/ui.html" import icon, page_header, badge, empty, banner, stepper, csrf with context %}
+{% block title %}Unggah hasil 360 · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Impor assessment</h1>
-<p class="muted">Unggah file Excel assessment. Baris masuk staging dan hanya masuk graph setelah persetujuan HR. <a href="/imports/template">Unduh template contoh (.xlsx)</a> — atau pakai file Excel Anda sendiri.</p>
-{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
-<section class="card">
-  <h2>Unggah file</h2>
+{% call page_header("Unggah hasil 360", "Unggah file Excel hasil penilaian 360 Anda. Tidak perlu menyiapkan format khusus: sistem membaca kolom dari file Anda dan meminta persetujuan Anda sebelum memasukkan apa pun.") %}
+  <a class="btn" href="/imports/template">{{ icon('download', 18) }}Unduh contoh Excel</a>
+{% endcall %}
+{{ stepper(["Unggah file", "Cek kolom", "Tinjau perubahan", "Selesai"], 1) }}
+{% if error %}{% call banner('error', 'File belum bisa dibaca') %}{{ error }} Periksa file lalu coba lagi.{% endcall %}{% endif %}
+
+<section class="card" aria-labelledby="h-unggah">
+  <h2 id="h-unggah">1. Pilih file Excel</h2>
   <form method="post" action="/imports" enctype="multipart/form-data" class="stack">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <label>File Excel (.xlsx) <input type="file" name="file" accept=".xlsx" required></label>
-    <button class="btn primary" type="submit">Unggah</button>
+    {{ csrf() }}
+    <div class="dropzone">
+      {{ icon('upload', 32) }}
+      <p style="margin:var(--sp-2) 0"><strong>Tarik file ke sini</strong> atau pilih dari komputer</p>
+      <p class="muted small" data-file-name>Format .xlsx. Kolom, skala, dan standar dibaca dari file Anda.</p>
+      <input type="file" name="file" accept=".xlsx" required aria-label="File Excel hasil 360">
+    </div>
+    <div><button class="btn primary" type="submit">Lanjut: cek kolom</button></div>
   </form>
+  <details style="margin-top:var(--sp-4)"><summary>File seperti apa yang bisa dibaca?</summary>
+    <ul class="reason-list muted" style="margin-top:var(--sp-2)">
+      <li>Satu baris untuk tiap penilaian: nama karyawan, jabatan, periode, peran penilai (atasan, rekan, bawahan, diri sendiri), umpan balik tertulis, dan nilai tiap indikator.</li>
+      <li>Nama kolom bebas, misalnya “Nama Karyawan”, “Posisi”, “Semester”, “Komentar”. Kolom berisi angka dibaca sebagai indikator.</li>
+      <li>Skala boleh apa saja, misalnya 1–10 atau 0–100. Tulis di judul kolom: “Komunikasi (1-10)”.</li>
+      <li>Standar (target) boleh berupa baris “Target”, kolom “Target …”, atau sheet bernama “Standar”.</li>
+      <li>Tanpa umpan balik tertulis, sistem hanya membaca angka dan tidak bisa merangkum alasan di baliknya.</li>
+    </ul></details>
 </section>
-<section class="card">
-  <h2>Riwayat impor</h2>
+
+<section class="section" aria-labelledby="h-riwayat">
+  <div class="section-head"><h2 id="h-riwayat">Riwayat unggahan</h2></div>
   {% if imports %}
-  <table><thead><tr><th>File</th><th>Status</th><th>Baris</th><th>Oleh</th><th>Waktu</th></tr></thead>
-  <tbody>{% for i in imports %}<tr>
-    <td><a href="/imports/{{ i.id }}">{{ i.filename }}</a></td>
-    <td><span class="badge {{ 'success' if i.status == 'approved' else ('danger' if i.status == 'rejected' else '') }}">{{ i.status|status_label }}</span></td>
-    <td>{{ i.row_count }}</td><td>{{ i.uploaded_by }}</td>
-    <td>{{ i.created_at }}</td>
-  </tr>{% endfor %}</tbody></table>
-  {% else %}<p class="empty">Belum ada riwayat impor.</p>{% endif %}
+  <div class="card flush table-wrap"><table class="table-cards">
+    <thead><tr><th>File</th><th>Status</th><th class="num">Baris</th><th>Diunggah</th></tr></thead>
+    <tbody>{% for i in imports %}<tr>
+      <td data-label="File"><a href="/imports/{{ i.id }}">{{ i.filename }}</a></td>
+      <td data-label="Status">{{ badge(i.status|status_label, 'success' if i.status == 'approved' else ('error' if i.status == 'rejected' else 'warning')) }}</td>
+      <td class="num" data-label="Baris">{{ i.row_count }}</td>
+      <td data-label="Diunggah">{{ i.created_at|date }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Belum ada unggahan", "Hasil unggahan pertama Anda akan tampil di sini.", None, None, "upload") }}{% endif %}
 </section>
 {% endblock %}
