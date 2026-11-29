@@ -150,8 +150,8 @@ THEMES = [
     ("Praktik baik yang dipertahankan", "strength", "Praktik kerja yang baik disebut sejawat dan layak didokumentasikan.", 0.75),
     ("Kolaborasi lintas tim", "pattern", "Kolaborasi lintas tim membaik; handover antar modul makin jelas.", 0.8),
     ("Pengelolaan peluang", "pattern", "Pengelolaan peluang berjalan stabil; follow-up dan pencatatan perlu dijaga.", 0.65),
-    ("Perubahan skala penilaian", "pattern", "Skala penilaian I4 (kolaborasi lintas tim) berubah di P2 — periode tidak sebanding, flag tren dinonaktifkan.", 0.55),
-    ("Standar belum tersedia", "risk", "Standar I3 (pengelolaan peluang) belum tersedia untuk Fajar — kesimpulan ditahan sampai standar ditetapkan.", 0.6),
+    ("Perubahan skala penilaian", "pattern", "Skala penilaian kolaborasi lintas tim berubah di semester 2, sehingga kedua periode tidak dibandingkan.", 0.55),
+    ("Standar belum tersedia", "risk", "Standar pengelolaan peluang untuk Fajar belum ditetapkan; penilaian ditahan sampai standar ada.", 0.6),
 ]
 
 # Comment pools. Pool key -> (theme label, [quotes]). One theme can have
@@ -303,40 +303,40 @@ COMMENT_PLAN: dict[tuple[str, str], list[tuple[str, str, int]]] = {
 # (theme label, cycle, kind, severity, action) — one alert per §7 queue item.
 ALERTS = [
     ("Konsistensi catatan keputusan", "2026-H2", "new", "high",
-     "Gap persisten: ketelitian dokumen Ana di bawah standar 2 periode; komentar P2 kosong — klarifikasi penyebab sebelum menentukan tindakan."),
+     "Ketelitian dokumen Ana di bawah standar dua periode berturut-turut, dan umpan balik tertulis semester 2 kosong. Klarifikasi penyebabnya dulu sebelum menentukan tindakan."),
     ("Komunikasi klien", "2026-H2", "spike", "high",
-     "Penurunan + perbedaan perspektif: komunikasi klien Budi 4→2 menurut atasan, 4 menurut sejawat — jangan dirata-rata; klarifikasi dengan kedua sumber."),
+     "Nilai komunikasi klien Budi turun dari 4 ke 2 menurut atasan, tetapi tetap 4 menurut rekan. Jangan dirata-rata; tanyakan contoh kejadian kepada keduanya."),
     ("Praktik baik yang dipertahankan", "2026-H2", "new", "low",
-     "Perkembangan positif: ketelitian dokumen Dina mencapai standar di P2; dokumentasikan praktiknya."),
+     "Ketelitian dokumen Dina mencapai standar di semester 2. Catat praktiknya agar bisa dibagikan ke tim."),
     ("Perubahan skala penilaian", "2026-H2", "new", "medium",
-     "Skala I4 Hadi berubah di P2 — flag tren dinonaktifkan; angka P1 dan P2 tidak sebanding."),
+     "Skala penilaian kolaborasi lintas tim Hadi berubah di semester 2, jadi nilainya tidak dibandingkan dengan semester 1."),
     ("Standar belum tersedia", "2026-H2", "new", "medium",
-     "Informasi terbatas: standar I3 Fajar belum tersedia — kesimpulan ditahan."),
+     "Standar pengelolaan peluang untuk Fajar belum ditetapkan, jadi belum bisa dinilai di bawah atau di atas standar."),
 ]
 
 # Ana IDP (spec §5): 4 activities, cycle 2026-H2, indicator I1, all 'open'
 # (agreed, not yet executed). value_prev = Ana's I1 rating (2).
 # Order matches the P3 file's idp_1..idp_4 status columns.
 PLANS = [
-    ("Tech Lead menyediakan template pencatatan keputusan (PIC: Tech Lead)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
-    ("Ana menerapkan template pada setiap keputusan (PIC: Ana)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
-    ("Manajer meninjau alokasi waktu inspeksi (PIC: Manajer)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
-    ("Ana + manajer meninjau bersama setiap minggu (PIC: keduanya)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
+    ("Tech Lead menyediakan template pencatatan keputusan (penanggung jawab: Tech Lead)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
+    ("Ana menerapkan template pada setiap keputusan (penanggung jawab: Ana)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
+    ("Manajer meninjau alokasi waktu inspeksi (penanggung jawab: Manajer)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
+    ("Ana + manajer meninjau bersama setiap minggu (penanggung jawab: keduanya)", "Ketelitian dokumen", "open", 2, None, "2027-01-28"),
 ]
 
 DECISIONS = [
     ("Ana", "Konsistensi catatan keputusan",
      "Tinjau alokasi waktu inspeksi sebelum memutuskan pelatihan untuk Ana",
-     "Penyebab gap ketelitian Ana belum diketahui — komentar P2 kosong; pelatihan bukan langkah pertama tanpa klarifikasi."),
+     "Penyebab nilai ketelitian Ana yang rendah belum diketahui dan umpan balik semester 2 kosong. Pelatihan bukan langkah pertama sebelum ada klarifikasi."),
     ("Budi Santoso", "Komunikasi klien",
      "Klarifikasi perbedaan perspektif komunikasi klien Budi dengan manajer dan sejawat",
-     "Penilaian I2 Budi P2 bertentangan antar sumber (atasan 2 vs sejawat 4) — jangan dirata-rata otomatis."),
+     "Penilaian komunikasi klien Budi di semester 2 berbeda jauh antarpenilai (atasan 2, rekan 4), jadi tidak dirata-rata."),
 ]
 
 RECIPES = [
-    ("Ringkasan tema per periode", "Baca assessments dan evidence satu periode, kelompokkan kutipan per tema, tulis ringkasan maksimal lima kalimat dengan kutipan peran tanpa identitas penilai.", 0),
-    ("Alert digest", "Susun maksimal enam aksi dashboard dari alerts berstatus open, urutkan berdasarkan severity, tambahkan satu kalimat konteks evidence terbaru per alert.", 1),
-    ("Brief review per orang", "Untuk satu orang: gabungkan rating empat peran, progres plan, dan keputusan; tandai celah bukti sebagai belum ada bukti, bukan asumsi.", 2),
+    ("Ringkasan tema per periode", "Membaca semua umpan balik tertulis pada satu periode, mengelompokkannya per tema, lalu menulis ringkasan singkat dengan kutipan. Identitas penilai tidak pernah ditampilkan, hanya perannya.", 0),
+    ("Daftar yang perlu ditinjau", "Menyusun maksimal enam hal yang perlu ditinjau HR, diurutkan dari yang paling mendesak, masing-masing dengan satu kalimat alasan dari bukti terbaru.", 1),
+    ("Bahan diskusi per orang", "Untuk satu karyawan: menggabungkan nilai dari tiap peran penilai, kemajuan rencana, dan keputusan sebelumnya. Bagian yang belum ada buktinya ditulis 'belum ada bukti', bukan ditebak.", 2),
 ]
 
 

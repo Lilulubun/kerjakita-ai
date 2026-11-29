@@ -424,7 +424,12 @@ def _assessments(person_id: int | None = None) -> list[dict[str, Any]]:
     )
 
 
-def _cycles() -> list[dict[str, Any]]:
+def _cycles(with_data: bool = False) -> list[dict[str, Any]]:
+    """Periode urut waktu. with_data=True: hanya periode yang punya penilaian (periode kosong tidak ikut grafik/ringkasan)."""
+    if with_data:
+        return query(
+            "select c.id, c.label from cycles c where exists (select 1 from assessments a where a.cycle_id = c.id) order by c.starts_on"
+        )
     return query("select id, label from cycles order by starts_on")
 
 
@@ -470,7 +475,7 @@ def person_history(person_id: int) -> dict[str, Any] | None:
     )
     if person is None:
         return None
-    cycles = _cycles()
+    cycles = _cycles(with_data=True)
     labels = [c["label"] for c in cycles]
     indicators = _indicators(person["role_id"])
     assessments = _assessments(person_id)
@@ -522,7 +527,7 @@ def org_averages() -> dict[str, Any]:
     """
     from .flags import agreed_average
 
-    cycles = _cycles()
+    cycles = _cycles(with_data=True)
     labels = [c["label"] for c in cycles]
     indicators = _indicators()
     by_role: dict[int, list[str]] = {}
@@ -600,7 +605,7 @@ def all_review_flags() -> list[dict[str, Any]]:
     """Semua flag review V4 §7 untuk semua orang (dipakai layar 4 dan 6)."""
     from .flags import review_flags
 
-    cycles = _cycles()
+    cycles = _cycles(with_data=True)
     labels = [c["label"] for c in cycles]
     people = query("select id, role_id from people order by id")
     assessments = _assessments()
@@ -615,6 +620,36 @@ def all_review_flags() -> list[dict[str, Any]]:
                 scale_changes.add((p["id"], name, c["label"]))
         out.extend(review_flags(p["id"], labels, assessments, indicators, scale_changes, spans))
     return out
+
+
+def review_people(flags: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Orang yang perlu ditinjau: flag dikelompokkan per orang lalu per indikator (alasan benar-benar milik orang itu)."""
+    from .flags import NEXT_STEP
+
+    flags = all_review_flags() if flags is None else flags
+    rank = {"high": 0, "medium": 1, "low": 2}
+    names = {p["id"]: p["name"] for p in people_options()}
+    by_person: dict[int, dict[str, Any]] = {}
+    for f in flags:
+        if f["kind"] == "perkembangan_positif":
+            continue
+        item = by_person.setdefault(f["person_id"], {"person_id": f["person_id"], "name": names.get(f["person_id"], "-"), "severity": "low", "reasons": {}})
+        if rank[f["severity"]] < rank[item["severity"]]:
+            item["severity"] = f["severity"]
+        # satu alasan per (indikator, jenis): flag gap per periode digabung agar tidak berulang
+        if f["kind"] == "informasi_terbatas" and "umpan balik" in f["reason"].lower():
+            key = ("(semua indikator)", "umpan_balik_kosong")  # satu catatan per orang, bukan per indikator
+            f = {**f, "indicator": "Umpan balik tertulis"}
+        else:
+            key = (f["indicator"], "gap_persisten" if f["kind"] in ("gap", "gap_persisten") else f["kind"])
+        current = item["reasons"].get(key)
+        if current is None or f["kind"] == "gap_persisten" or (rank[f["severity"]] < rank[current["severity"]]):
+            item["reasons"][key] = {**f, "step": NEXT_STEP[f["kind"]]}
+    out = []
+    for item in by_person.values():
+        reasons = sorted(item["reasons"].values(), key=lambda r: (rank[r["severity"]], r["indicator"]))
+        out.append({**item, "reasons": reasons})
+    return sorted(out, key=lambda i: (rank[i["severity"]], -len(i["reasons"]), i["name"]))
 
 
 def review_queue() -> dict[str, Any]:
@@ -651,6 +686,7 @@ def review_queue() -> dict[str, Any]:
     top = Counter(f["kind"] for f in flags).most_common(1)
     return {
         "alerts": alerts,
+        "people_items": review_people(flags),
         "flags": flags,
         "needs_review": len({f["person_id"] for f in flags if f["kind"] != "perkembangan_positif"}),
         "people_count": people_count,
@@ -804,7 +840,7 @@ def report_overview() -> dict[str, Any]:
     needs_review = len({f["person_id"] for f in flags if f["kind"] != "perkembangan_positif"})
     # Distribusi kinerja 5 pita dari rata-rata sepakat terakhir per orang.
     bands = {"< 2": 0, "2–< 3": 0, "3–< 3,5": 0, "3,5–< 4": 0, "≥ 4": 0}
-    cycles = _cycles()
+    cycles = _cycles(with_data=True)
     latest = cycles[-1] if cycles else None
     if latest:
         assessments = _assessments()

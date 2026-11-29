@@ -76,7 +76,7 @@ def test_budi_drop_and_perspective_split_no_auto_gap():
     assert ("Komunikasi klien", "perbedaan_perspektif") in kinds  # 2 vs 4
     assert ("Komunikasi klien", "gap") not in kinds  # peran berselisih: jangan rata-rata
     drop = next(f for f in flags if f["kind"] == "penurunan")
-    assert "manager" in drop["reason"]
+    assert "atasan" in drop["reason"]
 
 
 def test_dina_meets_standard_no_gap():

@@ -35,14 +35,16 @@ SEVERITY = {
     "tren_dinonaktifkan": "low",
 }
 
+ROLE_ID = {"manager": "atasan", "peer": "rekan", "self": "diri sendiri", "report": "bawahan"}
+
 KIND_LABEL = {
-    "gap": "Gap terhadap standar",
-    "gap_persisten": "Gap persisten",
-    "penurunan": "Penurunan skor",
-    "perbedaan_perspektif": "Perbedaan perspektif",
-    "informasi_terbatas": "Informasi terbatas",
+    "gap": "Di bawah standar",
+    "gap_persisten": "Di bawah standar 2 periode berturut-turut",
+    "penurunan": "Nilai turun",
+    "perbedaan_perspektif": "Pendapat penilai berbeda",
+    "informasi_terbatas": "Data belum cukup",
     "perkembangan_positif": "Perkembangan positif",
-    "tren_dinonaktifkan": "Tren dinonaktifkan",
+    "tren_dinonaktifkan": "Tidak dibandingkan (skala berubah)",
 }
 
 
@@ -120,17 +122,17 @@ def review_flags(
             flag(
                 indicator,
                 "tren_dinonaktifkan",
-                f"Skala penilaian {indicator} berubah pada {sorted(changed_cycles)[0]}; "
-                "tren lintas periode tidak dibandingkan.",
-                "V4 §4: periode hanya dibandingkan bila skala sebanding.",
+                f"Skala penilaian {indicator} berubah pada {sorted(changed_cycles)[0]}, "
+                "jadi nilainya tidak dibandingkan dengan periode sebelumnya.",
+                "Periode hanya dibandingkan bila skalanya sama.",
             )
         comparable = [c for c in cycles if c not in changed_cycles]
         if target is None:
             flag(
                 indicator,
                 "informasi_terbatas",
-                f"Standar {indicator} belum tersedia; klaim gap tidak dibuat.",
-                "V4 §7: tanpa standar, hanya deskripsi.",
+                f"Standar {indicator} belum ditetapkan, jadi belum bisa dinilai di bawah atau di atas standar.",
+                "Tanpa standar, sistem hanya menampilkan nilai, tidak menyimpulkan.",
             )
             continue
         # Umpan balik kosong pada periode terbaru -> informasi terbatas.
@@ -145,8 +147,8 @@ def review_flags(
                 flag(
                     indicator,
                     "informasi_terbatas",
-                    f"Tidak ada umpan balik tertulis pada {latest}; kesimpulan ditahan.",
-                    "V4 §4: kolom kosong bukan bukti.",
+                    f"Tidak ada umpan balik tertulis pada {latest}, jadi alasan di balik nilai belum bisa dibaca.",
+                    "Kolom kosong bukan bukti.",
                 )
         # Gap per periode (rata-rata sepakat) + perbedaan perspektif.
         gaps: list[str] = []
@@ -159,9 +161,8 @@ def review_flags(
                 flag(
                     indicator,
                     "perbedaan_perspektif",
-                    f"Penilaian {indicator} pada {cycle} berselisih: {parts} "
-                    f"(selisih >= {split:g} poin); tidak dirata-rata.",
-                    "V4 §7: perbedaan perspektif, jangan dirata-rata otomatis.",
+                    f"Penilaian {indicator} pada {cycle} berbeda jauh antarpenilai ({parts}), jadi tidak dirata-rata.",
+                    "Bila nilai antarpenilai berbeda cukup jauh, perbedaannya sendiri yang dilaporkan.",
                 )
                 continue
             avg = sum(values.values()) / len(values)
@@ -170,16 +171,16 @@ def review_flags(
                 flag(
                     indicator,
                     "gap",
-                    f"Rata-rata {indicator} pada {cycle} {avg:g}, di bawah standar {target:g}.",
-                    "V4 §7: aktual < standar.",
+                    f"Rata-rata {indicator} pada {cycle} adalah {avg:g}, di bawah standar {target:g}.",
+                    "Nilai rata-rata lebih rendah dari standar.",
                 )
         if len(gaps) >= 2:
             flag(
                 indicator,
                 "gap_persisten",
-                f"{indicator} di bawah standar pada {len(gaps)} periode sebanding "
+                f"{indicator} di bawah standar pada {len(gaps)} periode berturut-turut "
                 f"({', '.join(gaps)}).",
-                "V4 §7: gap >= 2 periode sebanding.",
+                "Di bawah standar pada dua periode atau lebih yang sebanding.",
             )
         # Penurunan per peran penilai lintas periode sebanding.
         for role in ("manager", "peer", "self", "report"):
@@ -193,9 +194,9 @@ def review_flags(
                     flag(
                         indicator,
                         "penurunan",
-                        f"{indicator} turun {v0:g} → {v1:g} menurut peran {role} "
+                        f"{indicator} turun dari {v0:g} ke {v1:g} menurut {ROLE_ID.get(role, role)} "
                         f"({c0} ke {c1}).",
-                        "V4 §7: penurunan >= 1 poin.",
+                        "Turun seperempat rentang skala (1 poin pada skala 1–5) atau lebih.",
                     )
         # Perkembangan positif: rata-rata sepakat terbaru mencapai standar.
         if comparable:
@@ -214,7 +215,7 @@ def review_flags(
                         "perkembangan_positif",
                         f"{indicator} mencapai standar {target:g} pada {comparable[-1]} "
                         f"(rata-rata {avg:g}).",
-                        "V4 §7: memenuhi/melampaui standar.",
+                        "Rata-rata terbaru memenuhi atau melampaui standar.",
                     )
     return flags
 
