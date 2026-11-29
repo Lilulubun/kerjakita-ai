@@ -11,7 +11,7 @@ from . import assistant_tools, conversations, repository
 QA = {"atasan": "manager", "rekan": "peer", "rekan sejawat": "peer", "bawahan": "report", "diri": "self", "self": "self"}
 STOP = set("bagaimana yang dan di ke dari untuk dengan adalah apa apakah siapa kapan dimana mengapa kenapa boleh bisa sudah telah atau ini itu dalam pada menjadi juga agar oleh tentang sejak hingga terhadap selama kami kita mereka".split())
 PEOPLE = {"karyawan", "orang", "pegawai", "staf", "people", "employee", "employees", "tim"}
-LIST = {"daftar", "list", "semua", "seluruh"}
+LIST = {"daftar", "list", "semua", "seluruh", "siapa", "saja"}
 COUNT = {"berapa", "jumlah", "banyak"}
 STRENGTH = {"bagus", "baik", "kuat", "kelebihan", "unggul", "terbaik", "paling", "aspek", "dimensi", "lemah", "kelemahan", "skor", "rating", "nilai", "performa", "kompetensi"}
 
@@ -27,16 +27,22 @@ SCHEMA = {
 }
 
 
+def _stem(word: str) -> str:
+    """Stem ringan: potong ke 6 huruf pertama untuk kata panjang ('dokumentasi' cocok dengan 'dokumen')."""
+    return word[:6] if len(word) >= 7 else word
+
+
 def _tokens(question: str) -> list[str]:
-    return [w.lower() for w in re.findall(r"\w+", question.lower()) if w.lower() not in STOP and len(w) > 2]
+    words = [w.lower() for w in re.findall(r"\w+", question.lower()) if w.lower() not in STOP and len(w) > 2]
+    return list(dict.fromkeys(_stem(w) for w in words))
 
 
 def _subject(question: str) -> dict | None:
     """Cocokkan nama lengkap dulu, lalu nama depan bila unik. Kembalikan {id, name} atau None."""
     people = repository.people_options()
     low = question.lower()
-    for person in people:  # exact full name first
-        if person["name"].lower() in low:
+    for person in people:  # nama lengkap utuh dulu (kata utuh, bukan potongan kata)
+        if re.search(rf"(?<!\w){re.escape(person['name'].lower())}(?!\w)", low):
             return person
     firsts = {}
     for person in people:
@@ -180,10 +186,10 @@ def _subject_coverage(subject: dict) -> str:
 def _scope_answer(subject: dict | None, catalog: dict) -> dict:
     """Tidak ada dimensi/bukti yang cocok: jawab informatif + saran, tanpa kutipan."""
     name = subject["name"] if subject else None
-    who = f"{name} " if name else ""
+    who = f"tentang {name} " if name else ""
     coverage = _subject_coverage(subject) if subject else ""
     text = (
-        f"Tidak ada data tentang {who}pada dimensi yang ditanyakan. "
+        f"Tidak ada data {who}pada dimensi yang ditanyakan. "
         f"{_scope_text(catalog)} "
         f"{coverage} "
         "Saran konkret ada di bawah."

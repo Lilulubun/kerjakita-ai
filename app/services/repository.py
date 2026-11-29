@@ -222,8 +222,9 @@ def person_evidence(person_id: int, tokens: list[str]) -> list[dict[str, Any]]:
     """Bukti milik satu orang saja; bila token kosong, kembalikan semua bukti orang itu."""
     clauses, params = ["e.person_id = %s"], [person_id]
     if tokens:
-        clauses.append("(" + " or ".join(["e.quote ilike %s"] * len(tokens)) + ")")
-        params.extend(f"%{t}%" for t in tokens)
+        clauses.append("(" + " or ".join(["(e.quote ilike %s or t.label ilike %s)"] * len(tokens)) + ")")
+        for t in tokens:
+            params.extend([f"%{t}%", f"%{t}%"])
     where = " and ".join(clauses)
     return query(
         f"""
