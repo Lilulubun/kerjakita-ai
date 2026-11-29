@@ -20,6 +20,7 @@ Kode proof-of-concept awal sudah dipindah ke arsip terpisah: [Lilulubun/kerjakit
 - Catatan keputusan (`/decisions`), resep agen (dashboard), pengaturan jabatan/standar/skala (`/setup`).
 - Analisis tema otomatis setelah impor disetujui + timer harian; tiap tema wajib berbukti dan ber-confidence; tanpa API key tidak ada tema palsu.
 - Tes memakai database terpisah `*_test` (otomatis); `make reset-demo` mengembalikan DB demo ke seed bersih.
+- Grafik bergaya Astryx dengan Vega-Lite (ADR 0007, `docs/PLAN-GRAFIK-ASTRYX.md`).
 - Antarmuka untuk HR (ADR 0006): side nav, kosakata Indonesia sederhana (`app/copy.py`), status berikon, mode gelap, tampilan ponsel.
 - Catatan: PRD V4 dan spesifikasi layar mockup belum ada di repo; bagian PRD v2 di bawah (3 jabatan, 12 orang, output 3 promosi) sudah digantikan V4.
 

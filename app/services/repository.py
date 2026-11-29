@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..copy import period_label
 from ..db import one, query
 from . import vega
 
@@ -500,7 +499,6 @@ def _uniform(values: list[Any]) -> float | None:
 
 def person_history(person_id: int) -> dict[str, Any] | None:
     """Tren skor satu orang lintas periode (layar 2 Riwayat Penilaian)."""
-    from .charts import line_chart
     from .flags import score_change
 
     person = one(
@@ -546,7 +544,6 @@ def person_history(person_id: int) -> dict[str, Any] | None:
     return {
         "person": person,
         "cycles": labels,
-        "chart": line_chart(series),
         "trend_spec": vega.trend_line(
             series,
             target=_uniform([i.get("target") for i in indicators]),
@@ -605,22 +602,10 @@ def org_averages() -> dict[str, Any]:
 
 def org_patterns() -> dict[str, Any]:
     """Pola hasil penilaian level organisasi (layar 3)."""
-    from .charts import line_chart, radar_axes, radar_polygon
     from .sentiment import distribution
 
     avgs = org_averages()
-    indicators = _indicators()
-    names = [i["name"] for i in indicators]
-    # Radar: satu poligon per periode atas rata-rata indikator.
-    radar = {"cx": 200, "cy": 170, "r": 130, "axes": radar_axes(len(names), 200, 170, 130), "labels": names, "polygons": []}
-    for idx, cycle in enumerate(avgs["cycles"]):
-        values = []
-        for row in avgs["table"]:
-            v = next((val for lab, val in row["points"] if lab == cycle), None)
-            values.append(v / row["scale_max"] * 5 if v is not None else 0)
-        radar["polygons"].append(
-            {"label": period_label(cycle), "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"}
-        )
+    _indicators()
     sentiment_rows = query("select assessor_role, sentiment from assessments where sentiment is not null")
     themes = query(
         """
@@ -632,11 +617,9 @@ def org_patterns() -> dict[str, Any]:
     total_feedback = one("select count(*) as n from assessments where feedback_text is not null and feedback_text <> ''")["n"]
     return {
         "cycles": avgs["cycles"],
-        "radar": radar,
         "radar_spec": vega.radar(avgs["table"], avgs["cycles"]),
         "trend_spec": vega.trend_line(avgs["series"]),
         "sentiment_spec": vega.stacked_share(distribution(sentiment_rows)),
-        "trend_chart": line_chart(avgs["series"]),
         "trend_table": avgs["table"],
         "sentiment": distribution(sentiment_rows),
         "themes": themes,
@@ -840,7 +823,6 @@ def person_plan_detail(person_id: int) -> dict[str, Any] | None:
 
 def monitoring() -> dict[str, Any]:
     """Monitoring pengembangan level organisasi (layar 5)."""
-    from .charts import line_chart
     from .progress import team_progress
 
     avgs = org_averages()
@@ -864,7 +846,6 @@ def monitoring() -> dict[str, Any]:
     return {
         "cycles": avgs["cycles"],
         "trend_spec": vega.trend_line(avgs["series"]),
-        "chart": line_chart(avgs["series"]),
         "changes": changes,
         "programs": programs,
         "team_progress": team_progress([{"id": a["id"], "status": a["activity_status"]} for a in acts]),
@@ -875,7 +856,6 @@ def monitoring() -> dict[str, Any]:
 
 def report_overview() -> dict[str, Any]:
     """Gambaran organisasi untuk Pusat Laporan (layar 6)."""
-    from .charts import donut_segments, line_chart, radar_axes, radar_polygon
     from .flags import agreed_average
 
     avgs = org_averages()
@@ -912,16 +892,7 @@ def report_overview() -> dict[str, Any]:
                     bands["3,5–< 4"] += 1
                 else:
                     bands["≥ 4"] += 1
-    total = sum(bands.values()) or 1
-    fractions = [bands[k] / total for k in bands]
-    names = [i["name"] for i in _indicators()]
-    radar = {"cx": 200, "cy": 170, "r": 130, "axes": radar_axes(len(names), 200, 170, 130), "labels": names, "polygons": []}
-    for idx, cycle in enumerate(avgs["cycles"]):
-        values = []
-        for row in avgs["table"]:
-            v = next((val for lab, val in row["points"] if lab == cycle), None)
-            values.append(v / row["scale_max"] * 5 if v is not None else 0)
-        radar["polygons"].append({"label": period_label(cycle), "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"})
+    sum(bands.values()) or 1
     return {
         "people_count": people_count,
         "needs_review": needs_review,
@@ -929,9 +900,6 @@ def report_overview() -> dict[str, Any]:
         "bands_spec": vega.distribution(bands),
         "radar_spec": vega.radar(avgs["table"], avgs["cycles"]),
         "trend_spec": vega.trend_line(avgs["series"]),
-        "donut": donut_segments(fractions),
-        "radar": radar,
-        "trend_chart": line_chart(avgs["series"]),
         "trend_table": avgs["table"],
         "cycles": avgs["cycles"],
         "flags": flags,

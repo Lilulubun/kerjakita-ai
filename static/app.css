@@ -228,36 +228,6 @@ details.card > summary { font-weight: 600; }
 .graph-wrap { overflow-x: auto; }
 
 /* Layar mockup baru: grafik, matriks, bar progres, cetak */
-.chart-line .line { stroke-width: 2; fill: none; }
-.chart-line .grid-line { stroke: var(--color-border); stroke-width: 1; }
-.chart-line .axis-line { stroke: var(--color-border-emphasized); stroke-width: 1.5; }
-.chart-line .dot { stroke: var(--color-background-card); stroke-width: 1; }
-.series-0 { stroke: var(--series-0); }
-.series-1 { stroke: var(--series-1); }
-.series-2 { stroke: var(--series-2); }
-.series-3 { stroke: var(--series-3); }
-.series-4 { stroke: var(--series-4); }
-.chart-line .dot.series-0 { fill: var(--series-0); }
-.chart-line .dot.series-1 { fill: var(--series-1); }
-.chart-line .dot.series-2 { fill: var(--series-2); }
-.chart-line .dot.series-3 { fill: var(--series-3); }
-.chart-line .dot.series-4 { fill: var(--series-4); }
-.legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: var(--font-size-sm, 0.9rem); }
-.legend-item { display: flex; gap: 0.35rem; align-items: center; }
-.swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; background: var(--color-border-emphasized); }
-.swatch.series-0 { background: var(--series-0); }
-.swatch.series-1 { background: var(--series-1); }
-.swatch.series-2 { background: var(--series-2); }
-.swatch.series-3 { background: var(--series-3); }
-.swatch.series-4 { background: var(--series-4); }
-.radar-ring { stroke: var(--color-border); stroke-width: 1; fill: none; }
-.radar-poly { fill-opacity: 0.15; stroke-width: 2; }
-.radar-poly.series-0 { fill: var(--series-0); stroke: var(--series-0); }
-.radar-poly.series-1 { fill: var(--series-1); stroke: var(--series-1); }
-.donut { width: 180px; height: 180px; }
-.donut-track { stroke: var(--color-border); stroke-width: 6; }
-.donut-seg { stroke-width: 6; }
-.matrix { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .matrix-cell { border: 1px solid var(--color-border); border-radius: var(--radius-element, 8px); padding: 1rem; }
 .matrix-cell h3 { font-size: 0.95rem; margin: 0 0 0.5rem; }
 .matrix-cell ul { margin: 0; padding-left: 1.2rem; }
@@ -317,22 +287,11 @@ dialog.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 
 dialog.dialog::backdrop { background: var(--color-overlay, rgba(0, 0, 0, 0.45)); }
 
 /* Garis berbeda pola (tidak hanya warna) untuk pembaca yang sulit membedakan warna. */
-.chart-line .line.series-1 { stroke-dasharray: 6 3; }
-.chart-line .line.series-2 { stroke-dasharray: 2 3; }
-.chart-line .line.series-3 { stroke-dasharray: 10 3 2 3; }
-.chart-line .line.series-4 { stroke-dasharray: 1 4; }
-.chart-line .line { stroke-width: 2.5; }
 
 a.card-link.stat-card { display: flex; }
 
 /* Sebaran nilai: warna menurut arti (rendah ke tinggi), bukan kategori acak. */
 :root { --band-0: var(--color-icon-red); --band-1: var(--color-icon-orange); --band-2: var(--color-icon-yellow); --band-3: var(--color-icon-teal); --band-4: var(--color-icon-green); }
-.donut-seg.band-0, .swatch.band-0 { stroke: var(--band-0); background: var(--band-0); }
-.donut-seg.band-1, .swatch.band-1 { stroke: var(--band-1); background: var(--band-1); }
-.donut-seg.band-2, .swatch.band-2 { stroke: var(--band-2); background: var(--band-2); }
-.donut-seg.band-3, .swatch.band-3 { stroke: var(--band-3); background: var(--band-3); }
-.donut-seg.band-4, .swatch.band-4 { stroke: var(--band-4); background: var(--band-4); }
-.donut-seg { background: none; }
 
 /* ---- Grafik (Vega) ---- */
 #vg-tooltip-element.vg-tooltip.custom-theme { background: var(--color-background-popover, var(--color-background-card)); color: var(--color-text-primary); border: 1px solid var(--color-border); border-radius: var(--radius-element, 8px); box-shadow: var(--shadow-med); font-family: var(--font-family-body); font-size: var(--text-supporting-size, 0.85rem); }

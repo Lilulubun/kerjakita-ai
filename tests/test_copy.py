@@ -117,3 +117,18 @@ def test_flash_message_shown_once(hr_client):
     first = hr_client.get("/decisions").text
     assert "Keputusan dicatat." in first
     assert "Keputusan dicatat." not in hr_client.get("/decisions").text
+
+
+def test_chart_attributes_are_valid_json_specs(hr_client, ids):
+    import html as htmllib
+    import json
+
+    for path in ("/reports", "/reports/patterns", "/plans", "/plans/team", f"/employees/{ids['person']}", f"/employees/{ids['person']}/history"):
+        page = hr_client.get(path).text
+        specs = re.findall(r"data-chart='([^']*)'", page)
+        assert specs, f"{path}: tidak ada grafik"
+        for raw in specs:
+            spec = json.loads(htmllib.unescape(raw))
+            assert spec["$schema"].startswith("https://vega.github.io/schema/")
+        assert "/static/vendor/vega/vega.min.js" in page and "/static/charts.js" in page
+        assert "<details" in page and "Lihat data" in page or path.endswith("/history") or "/employees/" in path
