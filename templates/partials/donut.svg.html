@@ -3,12 +3,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" class="donut" role="img" aria-label="Donut distribusi kinerja">
   <circle cx="21" cy="21" r="15.9155" fill="none" class="donut-track"></circle>
   {% for s in donut %}
-  <circle cx="21" cy="21" r="15.9155" fill="none" class="donut-seg {{ s.class }}"
+  <circle cx="21" cy="21" r="15.9155" fill="none" class="donut-seg band-{{ loop.index0 }}"
     stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}"></circle>
   {% endfor %}
 </svg>
 <ul class="list">
   {% for label, count in bands.items() %}
-  <li><span class="swatch series-{{ loop.index0 }}"></span>{{ label }}: <strong>{{ count }}</strong> orang</li>
+  <li class="row" style="gap:var(--sp-2)"><span class="swatch band-{{ loop.index0 }}"></span>{{ label }}: <strong>{{ count }}</strong> orang</li>
   {% endfor %}
 </ul>

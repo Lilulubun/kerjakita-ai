@@ -29,7 +29,7 @@ def line_chart(
     if ymax is None:  # skala mengikuti data (minimal 5), supaya skala 1-10 atau 0-100 tidak terpotong
         top = max([v for s in series for _, v in s["points"] if v is not None] or [5.0])
         ymax = 5.0 if top <= 5 else (10.0 if top <= 10 else (100.0 if top <= 100 else math.ceil(top)))
-    pad_l, pad_r, pad_t, pad_b = 36, 12, 12, 28
+    pad_l, pad_r, pad_t, pad_b = 56, 56, 12, 28
     inner_w = width - pad_l - pad_r
     inner_h = height - pad_t - pad_b
     n = max(len(labels) - 1, 1)

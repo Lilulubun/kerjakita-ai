@@ -42,11 +42,14 @@
   <h2 id="h-langkah">Langkah yang diusulkan</h2>
   <p class="muted">Usulan untuk HR dan atasan. Sistem tidak merekomendasikan pelatihan, promosi, hadiah, atau sanksi secara otomatis.</p>
   {% if step_groups %}
+  {% set seen = namespace(steps=[]) %}
   <ul class="list">{% for g in step_groups %}
     <li class="review-item">
       <div class="review-head"><strong>{{ g.indicator }}</strong>{{ severity_badge(g.severity) }}</div>
-      <ul class="reason-list">{% for r in g.reasons %}<li>{{ r.reason|ptext }} {{ infotip(r.rule, "Aturan yang dipakai") }}</li>{% endfor %}</ul>
-      <p style="margin:0"><strong>Langkah:</strong> {{ g.steps|join(" ") }}</p>
+      {% set shown = namespace(r=[]) %}
+      <ul class="reason-list">{% for r in g.reasons if r.reason not in shown.r %}{% set shown.r = shown.r + [r.reason] %}<li>{{ r.reason|ptext }} {{ infotip(r.rule, "Aturan yang dipakai") }}</li>{% endfor %}</ul>
+      {% set text = g.steps|join(" ") %}
+      <p style="margin:0"><strong>Langkah:</strong> {% if text in seen.steps %}<span class="muted">sama seperti langkah di atas.</span>{% else %}{{ text }}{% set seen.steps = seen.steps + [text] %}{% endif %}</p>
     </li>{% endfor %}</ul>
   <p style="margin-top:var(--sp-4)"><a class="btn" href="/employees/{{ person.id }}/plan">{{ icon('plan', 18) }}Buka rencana pengembangan</a></p>
   {% else %}{{ empty("Tidak ada yang perlu ditindaklanjuti", "Semua indikator sesuai standar atau belum ada data yang cukup.", None, None, "check") }}{% endif %}

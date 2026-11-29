@@ -322,3 +322,14 @@ dialog.dialog::backdrop { background: var(--color-overlay, rgba(0, 0, 0, 0.45));
 .chart-line .line.series-3 { stroke-dasharray: 10 3 2 3; }
 .chart-line .line.series-4 { stroke-dasharray: 1 4; }
 .chart-line .line { stroke-width: 2.5; }
+
+a.card-link.stat-card { display: flex; }
+
+/* Sebaran nilai: warna menurut arti (rendah ke tinggi), bukan kategori acak. */
+:root { --band-0: var(--color-icon-red); --band-1: var(--color-icon-orange); --band-2: var(--color-icon-yellow); --band-3: var(--color-icon-teal); --band-4: var(--color-icon-green); }
+.donut-seg.band-0, .swatch.band-0 { stroke: var(--band-0); background: var(--band-0); }
+.donut-seg.band-1, .swatch.band-1 { stroke: var(--band-1); background: var(--band-1); }
+.donut-seg.band-2, .swatch.band-2 { stroke: var(--band-2); background: var(--band-2); }
+.donut-seg.band-3, .swatch.band-3 { stroke: var(--band-3); background: var(--band-3); }
+.donut-seg.band-4, .swatch.band-4 { stroke: var(--band-4); background: var(--band-4); }
+.donut-seg { background: none; }

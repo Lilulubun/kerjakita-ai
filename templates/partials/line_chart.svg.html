@@ -1,10 +1,10 @@
 {# Grafik garis multi-seri (data dari app/services/charts.py: line_chart). #}
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="graph-svg chart-line" role="img" aria-label="Grafik garis perkembangan nilai tiap periode">
   {% for t in chart.y_ticks %}
-  <line x1="36" y1="{{ t.y }}" x2="{{ chart.width - 12 }}" y2="{{ t.y }}" class="grid-line"></line>
-  <text x="30" y="{{ t.y + 4 }}" class="node-label" text-anchor="end">{{ t.label }}</text>
+  <line x1="56" y1="{{ t.y }}" x2="{{ chart.width - 56 }}" y2="{{ t.y }}" class="grid-line"></line>
+  <text x="50" y="{{ t.y + 4 }}" class="node-label" text-anchor="end">{{ t.label }}</text>
   {% endfor %}
-  <line x1="36" y1="{{ chart.x_axis_y }}" x2="{{ chart.width - 12 }}" y2="{{ chart.x_axis_y }}" class="axis-line"></line>
+  <line x1="56" y1="{{ chart.x_axis_y }}" x2="{{ chart.width - 56 }}" y2="{{ chart.x_axis_y }}" class="axis-line"></line>
   {% for s in chart.series %}
   <polyline points="{{ s.points }}" class="line {{ s.class }}" fill="none"></polyline>
   {% for d in s.dots %}
