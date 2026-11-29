@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, badge, progress, empty, banner, tabs with context %}
+{% from "partials/chart.html" import chart with context %}
 {% block title %}Rencana pengembangan · KerjaKitaAI{% endblock %}
 {% block content %}
 {% call page_header("Rencana pengembangan", "Apakah rencana berjalan dan apakah nilainya bergerak? Progres dihitung dari aktivitas yang sudah diverifikasi.") %}{% endcall %}
@@ -14,7 +15,7 @@
 
 <section class="section" aria-labelledby="h-tren">
   <div class="section-head"><h2 id="h-tren">Perkembangan nilai tiap kompetensi</h2></div>
-  <div class="card">{% include "partials/line_chart.svg.html" %}</div>
+  <div class="card">{% call chart(trend_spec, "Perkembangan nilai tiap kompetensi", "Titik menunjukkan nilai rata-rata tim pada tiap periode.") %}<p class="muted small">Lihat tabel Perubahan nilai di bawah.</p>{% endcall %}</div>
 </section>
 
 <section class="section" aria-labelledby="h-ubah">
@@ -45,3 +46,4 @@
   {% else %}{{ empty("Belum ada program pengembangan", "Buka profil karyawan lalu pilih Rencana pengembangan untuk membuat program.", "/employees", "Pilih karyawan", "plan") }}{% endif %}
 </section>
 {% endblock %}
+{% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

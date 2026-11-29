@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, badge, progress, empty, tabs with context %}
+{% from "partials/chart.html" import chart with context %}
 {% block title %}Rencana tim · KerjaKitaAI{% endblock %}
 {% block content %}
 {% call page_header("Rencana pengembangan tim", "Gambaran penyelesaian aktivitas, kebutuhan pengembangan terbesar, dan hasil evaluasi. Dasar perhitungan: " ~ baseline ~ " aktivitas yang disetujui.") %}
@@ -9,6 +10,7 @@
 
 <section aria-labelledby="h-sel">
   <div class="section-head"><h2 id="h-sel">Penyelesaian aktivitas per bulan</h2><p>Aktivitas selesai terverifikasi sampai akhir bulan, dibanding total yang disetujui.</p></div>
+  <div class="card" style="margin-bottom:var(--sp-4)">{% call chart(monthly_spec, "Penyelesaian aktivitas pengembangan per bulan", "Persen aktivitas selesai terverifikasi dibanding total yang disetujui.") %}<p class="muted small">Lihat tabel di bawah.</p>{% endcall %}</div>
   <div class="card flush table-wrap"><table class="table-cards">
     <thead><tr><th>Bulan</th><th class="num">Selesai terverifikasi</th><th class="num">Total</th><th>Progres</th></tr></thead>
     <tbody>{% for m in monthly %}<tr>
@@ -51,3 +53,4 @@
   {% else %}{{ empty("Belum ada rencana yang dievaluasi", "Evaluasi muncul setelah ada pengukuran lanjutan setelah rencana berjalan.", None, None, "plan") }}{% endif %}
 </section>
 {% endblock %}
+{% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

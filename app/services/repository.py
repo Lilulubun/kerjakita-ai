@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..copy import period_label
+from . import vega
 from ..db import one, query
 
 
@@ -144,6 +145,7 @@ def person_profile(person_id: int) -> dict[str, Any] | None:
         rows.append({
             "indicator": ind["name"], "value": agreed, "mean": mean, "split": agreed is None,
             "by_role": vals, "target": target, "gap": gap, "previous": prev, "scale": (lo, hi),
+            "bullet_spec": vega.bullet(agreed, target, lo, hi),
             "change": (agreed - prev) if (agreed is not None and prev is not None) else None,
             "source": f"Rata-rata penilaian {', '.join(sorted(vals))} pada {latest['label']} ({len(vals)} penilai)",
             "formula": "jumlah nilai ÷ jumlah penilai" if agreed is not None else "peran penilai berselisih; tidak dirata-rata",
@@ -490,6 +492,12 @@ def _scale_change_indicators(person_id: int, cycle_id: int) -> set[str]:
     return found
 
 
+def _uniform(values: list[Any]) -> float | None:
+    """Nilai yang sama untuk semua elemen (bukan None), atau None bila berbeda/kosong."""
+    nums = {float(v) for v in values if v is not None}
+    return nums.pop() if len(nums) == 1 and all(v is not None for v in values) else None
+
+
 def person_history(person_id: int) -> dict[str, Any] | None:
     """Tren skor satu orang lintas periode (layar 2 Riwayat Penilaian)."""
     from .charts import line_chart
@@ -539,6 +547,12 @@ def person_history(person_id: int) -> dict[str, Any] | None:
         "person": person,
         "cycles": labels,
         "chart": line_chart(series),
+        "trend_spec": vega.trend_line(
+            series,
+            target=_uniform([i.get("target") for i in indicators]),
+            scale=(lambda lo, hi: (lo, hi) if lo is not None and hi is not None else None)(
+                _uniform([i["scale_min"] for i in indicators]), _uniform([i["scale_max"] for i in indicators])),
+        ),
         "table": table,
         "plans": plans(person_id),
     }
@@ -619,6 +633,9 @@ def org_patterns() -> dict[str, Any]:
     return {
         "cycles": avgs["cycles"],
         "radar": radar,
+        "radar_spec": vega.radar(avgs["table"], avgs["cycles"]),
+        "trend_spec": vega.trend_line(avgs["series"]),
+        "sentiment_spec": vega.stacked_share(distribution(sentiment_rows)),
         "trend_chart": line_chart(avgs["series"]),
         "trend_table": avgs["table"],
         "sentiment": distribution(sentiment_rows),
@@ -846,6 +863,7 @@ def monitoring() -> dict[str, Any]:
         changes.append({"indicator": row["indicator"], "target": row["target"], "first": measured[0] if measured else (None, None), "latest": measured[-1] if measured else (None, None), "change": change})
     return {
         "cycles": avgs["cycles"],
+        "trend_spec": vega.trend_line(avgs["series"]),
         "chart": line_chart(avgs["series"]),
         "changes": changes,
         "programs": programs,
@@ -908,6 +926,9 @@ def report_overview() -> dict[str, Any]:
         "people_count": people_count,
         "needs_review": needs_review,
         "bands": bands,
+        "bands_spec": vega.distribution(bands),
+        "radar_spec": vega.radar(avgs["table"], avgs["cycles"]),
+        "trend_spec": vega.trend_line(avgs["series"]),
         "donut": donut_segments(fractions),
         "radar": radar,
         "trend_chart": line_chart(avgs["series"]),
@@ -973,6 +994,7 @@ def team_plan() -> dict[str, Any]:
     )
     return {
         "monthly": monthly_cumulative(verified_dates, baseline, months),
+        "monthly_spec": vega.cumulative(monthly_cumulative(verified_dates, baseline, months)),
         "baseline": baseline,
         "themes": themes,
         "total_feedback": total_feedback,

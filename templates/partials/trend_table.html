@@ -1,0 +1,6 @@
+{# Tabel angka cadangan: kompetensi x periode. Butuh variabel table (baris {indicator, target, points}) dan cycles. #}
+<div class="table-wrap"><table>
+  <thead><tr><th>Kompetensi</th><th class="num">Standar</th>{% for c in cycles %}<th class="num">{{ c|period }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in table %}<tr><td>{{ row.indicator }}</td><td class="num">{% if row.target is none %}-{% else %}{{ row.target|num }}{% endif %}</td>
+    {% for lab, val in row.points %}<td class="num">{{ val|num if val is not none else "-" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>

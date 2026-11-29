@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, badge, empty with context %}
+{% from "partials/chart.html" import chart with context %}
 {% block title %}Pola penilaian · KerjaKitaAI{% endblock %}
 {% block content %}
 {% call page_header("Laporan", "Pola di seluruh tim dari " ~ total_feedback ~ " umpan balik tertulis. Jumlah komentar tidak sama dengan jumlah orang atau kejadian.") %}{% endcall %}
@@ -22,6 +23,7 @@
 <section class="section" aria-labelledby="h-nada">
   <div class="section-head"><h2 id="h-nada">Nada umpan balik menurut peran penilai</h2><p>Dikelompokkan otomatis dari kata-kata yang dipakai. Hanya gambaran kasar.</p></div>
   {% if sentiment %}
+  <div class="card" style="margin-bottom:var(--sp-4)">{{ chart(sentiment_spec, "Nada umpan balik menurut peran penilai", "Porsi umpan balik positif, netral, dan perlu perhatian untuk tiap peran penilai.") }}</div>
   <div class="card flush table-wrap"><table class="table-cards">
     <thead><tr><th>Peran penilai</th><th class="num">Positif</th><th class="num">Netral</th><th class="num">Perlu perhatian</th><th class="num">Total</th></tr></thead>
     <tbody>{% for role, d in sentiment.items() %}{% set total = d["positif"] + d["netral"] + d["perlu perhatian"] %}<tr>
@@ -35,10 +37,11 @@
 
 <section class="section" aria-labelledby="h-radar">
   <div class="section-head"><h2 id="h-radar">Nilai tiap kompetensi</h2></div>
-  <div class="card">{% include "partials/radar.svg.html" %}</div>
+  <div class="card">{% call chart(radar_spec, "Radar nilai tiap kompetensi per periode", "Nilai disetarakan ke skala 1–5.") %}{% set table = trend_table %}{% include "partials/trend_table.html" %}{% endcall %}</div>
 </section>
 <section class="section" aria-labelledby="h-tren">
   <div class="section-head"><h2 id="h-tren">Perkembangan nilai tim</h2></div>
-  <div class="card">{% set chart = trend_chart %}{% include "partials/line_chart.svg.html" %}</div>
+  <div class="card">{% call chart(trend_spec, "Perkembangan nilai tim", "Titik menunjukkan nilai rata-rata tim pada tiap periode.") %}{% set table = trend_table %}{% include "partials/trend_table.html" %}{% endcall %}</div>
 </section>
 {% endblock %}
+{% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, status_badge, severity_badge, badge, infotip, empty, banner with context %}
+{% from "partials/chart.html" import chart with context %}
 {% block title %}{{ person.name }} · KerjaKitaAI{% endblock %}
 {% block content %}
 {% set worst = (step_groups|map(attribute='severity')|list) %}
@@ -29,6 +30,7 @@
         {% if r.split %}<span class="badge tone-warning">{{ icon('alert-triangle', 14) }}Penilai berbeda pendapat</span>
           <div class="score-split">{% for role, v in r.by_role.items() %}<span>{{ role|label("rater") }} {{ v|plain }}</span>{% endfor %}</div>
         {% else %}<strong>{{ r.value|num }}</strong>{% endif %}
+        {% if r.bullet_spec %}{{ chart(r.bullet_spec, "Nilai " ~ r.indicator ~ " dibanding standar", None, "chart-bullet") }}{% endif %}
         {{ infotip(r.source|ptext ~ ". Cara hitung: " ~ r.formula ~ ".", "Dari mana angka ini") }}
       </td>
       <td class="num" data-label="Standar">{% if r.target is none %}<span class="muted">belum ditetapkan</span>{% else %}{{ r.target|num }}{% endif %}</td>
@@ -104,3 +106,4 @@
 </aside>
 </div>
 {% endblock %}
+{% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

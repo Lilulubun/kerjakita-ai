@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, badge, empty with context %}
+{% from "partials/chart.html" import chart with context %}
 {% block title %}Riwayat penilaian · {{ person.name }} · KerjaKitaAI{% endblock %}
 {% block content %}
 {% call page_header("Riwayat " ~ person.name, person.role_name ~ ". Periode hanya dibandingkan bila indikator, skala, dan standarnya sama.", [("Karyawan", "/employees"), (person.name, "/employees/" ~ person.id), ("Riwayat", None)]) %}
@@ -7,7 +8,7 @@
 {% endcall %}
 {% if cycles|length > 0 %}
 <section aria-labelledby="h-tren"><div class="section-head"><h2 id="h-tren">Perkembangan nilai</h2></div>
-  <div class="card">{% include "partials/line_chart.svg.html" %}{% if cycles|length < 2 %}<p class="muted small">Baru ada satu periode, jadi belum ada perkembangan untuk dibandingkan.</p>{% endif %}</div></section>
+  <div class="card">{% call chart(trend_spec, "Perkembangan nilai " ~ person.name ~ " tiap periode", "Garis putus-putus menunjukkan standar bila semua indikator memakai standar yang sama.") %}<p class="muted small">Lihat tabel Nilai tiap kompetensi di bawah.</p>{% endcall %}{% if cycles|length < 2 %}<p class="muted small">Baru ada satu periode, jadi belum ada perkembangan untuk dibandingkan.</p>{% endif %}</div></section>
 <section class="section" aria-labelledby="h-tabel"><div class="section-head"><h2 id="h-tabel">Nilai tiap kompetensi</h2></div>
   <div class="card flush table-wrap"><table>
     <thead><tr><th>Kompetensi</th><th class="num">Standar</th>{% for c in cycles %}<th class="num">{{ c|period }}</th>{% endfor %}<th class="num">Perubahan</th></tr></thead>
@@ -29,3 +30,4 @@
     <p class="guard" style="margin-top:var(--sp-4)">Ringkasan ini tidak menyatakan sebab-akibat, misalnya bahwa pelatihan menaikkan nilai, dan bukan kesimpulan psikologis.</p></div></section>
 {% else %}{{ empty("Belum ada riwayat", "Riwayat muncul setelah hasil 360 diunggah dan disetujui.", "/imports", "Unggah hasil 360", "upload") }}{% endif %}
 {% endblock %}
+{% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

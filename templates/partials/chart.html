@@ -1,0 +1,10 @@
+{# chart(spec, label, caption) — grafik Vega; isi {% call %} (tabel angka) jadi cadangan "Lihat data". #}
+{% macro chart(spec, label, caption=None, cls="") -%}
+{% if spec %}
+<figure class="chart-figure {{ cls }}" aria-label="{{ label }}">
+  <div data-chart='{{ spec|tojson|forceescape }}' role="img" aria-label="{{ label }}"></div>
+  {% if caption %}<figcaption>{{ caption }}</figcaption>{% endif %}
+  {% if caller %}<details class="small"><summary>Lihat data</summary>{{ caller() }}</details>{% endif %}
+</figure>
+{% elif caller %}{{ caller() }}{% endif %}
+{%- endmacro %}
