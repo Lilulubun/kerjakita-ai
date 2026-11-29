@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, severity_badge, badge, infotip, empty, banner with context %}
+{% block title %}Perlu ditinjau · KerjaKitaAI{% endblock %}
+{% block content %}
+{% call page_header("Perlu ditinjau", needs_review ~ " dari " ~ people_count ~ " karyawan punya hal yang sebaiknya dibahas. Urutan dari yang paling mendesak.") %}{% endcall %}
+{% if error %}{% call banner('error', 'Penilaian belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
+
+<section aria-labelledby="h-orang">
+  <div class="section-head"><h2 id="h-orang">Karyawan</h2><p>Tiap alasan berasal dari nilai dan umpan balik karyawan itu sendiri.</p></div>
+  {% if people_items %}
+  {% for item in people_items %}
+  <article class="card review-item {{ 'tone-error' if item.severity == 'high' else ('tone-warning' if item.severity == 'medium' else '') }}">
+    <div class="review-head"><span class="avatar" aria-hidden="true">{{ item.name[:1] }}</span><h3 style="margin:0"><a href="/employees/{{ item.person_id }}">{{ item.name }}</a></h3>{{ severity_badge(item.severity) }}<span class="sb-spacer"></span><a class="btn sm" href="/employees/{{ item.person_id }}">Buka profil{{ icon('chevron-right', 16) }}</a></div>
+    <ul class="reason-list">
+      {% for r in item.reasons[:3] %}<li><strong>{{ r.indicator }}</strong> — {{ r.reason|ptext }} {{ infotip(r.rule, "Aturan yang dipakai") }}</li>{% endfor %}
+    </ul>
+    {% if item.reasons|length > 3 %}<details><summary class="small muted">{{ item.reasons|length - 3 }} hal lainnya</summary>
+      <ul class="reason-list" style="margin-top:var(--sp-2)">{% for r in item.reasons[3:] %}<li><strong>{{ r.indicator }}</strong> — {{ r.reason|ptext }}</li>{% endfor %}</ul></details>{% endif %}
+    <p class="small" style="margin:0"><strong>Langkah pertama:</strong> {{ item.reasons[0].step }}</p>
+  </article>
+  {% endfor %}
+  {% else %}{{ empty("Tidak ada yang perlu ditinjau", "Semua karyawan sesuai standar, atau belum ada data yang cukup.", "/imports", "Unggah hasil 360", "check") }}{% endif %}
+</section>
+
+<section class="section" aria-labelledby="h-pola">
+  <div class="section-head"><h2 id="h-pola">Pola di tim</h2><p>Tema yang muncul pada beberapa orang. Nilai dampak dan kesiapan bila Anda ingin memprioritaskan.</p></div>
+  {% if alerts %}
+  {% for a in alerts %}
+  <article class="card review-item">
+    <div class="review-head"><h3 style="margin:0"><a href="/themes/{{ a.theme_id }}">{{ a.theme_label }}</a></h3>{{ severity_badge(a.severity) }}{{ badge(a.kind|label("alert_kind"), 'neutral') }}<span class="muted small">{{ a.cycle_label|period }}</span></div>
+    <p style="margin:0">{{ a.action|ptext }}</p>
+    {% if a.people %}<p class="muted small" style="margin:0">Muncul pada: {% for p in a.people %}<a href="/employees/{{ p.id }}">{{ p.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if a.priority_reason %}<p class="small" style="margin:0"><strong>Catatan HR:</strong> {{ a.priority_reason }} <span class="muted">(dampak {{ a.impact or '-' }}, kesiapan {{ a.readiness or '-' }})</span></p>{% endif %}
+    <details><summary class="small">Nilai prioritas</summary>
+      <form method="post" action="/review/{{ a.id }}/priority" class="stack" style="margin-top:var(--sp-3);max-width:420px">
+        <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+        <div class="grid cols-3">
+          {% for field, label in [("impact", "Dampak"), ("readiness", "Kesiapan"), ("priority", "Prioritas")] %}
+          <label>{{ label }}<select name="{{ field }}"><option value="">Belum dinilai</option>{% for v in ["rendah", "sedang", "tinggi"] %}<option value="{{ v }}" {% if a[field] == v %}selected{% endif %}>{{ v|capitalize }}</option>{% endfor %}</select></label>
+          {% endfor %}
+        </div>
+        <label>Alasan <input type="text" name="reason" value="{{ a.priority_reason or '' }}" placeholder="Mengapa penilaian ini dipilih?"><span class="hint">Alasan dicatat agar bisa ditelusuri nanti.</span></label>
+        <div><button class="btn primary" type="submit">Simpan penilaian</button></div>
+      </form></details>
+  </article>
+  {% endfor %}
+  {% else %}{{ empty("Belum ada pola di tim", "Pola muncul setelah analisis membaca umpan balik tertulis.", None, None, "info") }}{% endif %}
+</section>
+
+{% set assessed = alerts|selectattr('impact')|selectattr('readiness')|list %}
+<section class="section" aria-labelledby="h-peta">
+  <div class="section-head"><h2 id="h-peta">Peta prioritas</h2><p>Dampak dan kesiapan menurut penilaian Anda, bukan skor sistem.</p></div>
+  {% if assessed %}
+  <div class="matrix">
+    {% for title, imp, ready in [("Dampak tinggi · Siap ditangani", ["tinggi"], ["tinggi"]), ("Dampak tinggi · Belum siap", ["tinggi"], ["rendah", "sedang"]), ("Dampak lebih rendah · Siap ditangani", ["rendah", "sedang"], ["tinggi"]), ("Dampak lebih rendah · Belum siap", ["rendah", "sedang"], ["rendah", "sedang"])] %}
+    <div class="matrix-cell"><h3>{{ title }}</h3><ul>{% for a in assessed %}{% if a.impact in imp and a.readiness in ready %}<li><a href="/themes/{{ a.theme_id }}">{{ a.theme_label }}</a></li>{% endif %}{% endfor %}</ul></div>
+    {% endfor %}
+  </div>
+  {% else %}{{ empty("Peta akan terisi setelah Anda menilai", "Buka “Nilai prioritas” pada salah satu pola di atas untuk mulai.", None, None, "flag") }}{% endif %}
+</section>
+{% endblock %}

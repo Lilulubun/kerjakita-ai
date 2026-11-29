@@ -167,7 +167,7 @@ def findings(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
     csrf.token(request)
-    return templates.TemplateResponse(request, "findings.html", repository.review_queue())
+    return templates.TemplateResponse(request, "review.html", repository.review_queue())
 
 
 @router.post("/review/{alert_id}/priority")
@@ -194,7 +194,7 @@ def finding_priority(
         )
     except ValueError as exc:
         return templates.TemplateResponse(
-            request, "findings.html", {**repository.review_queue(), "error": str(exc)}, status_code=400
+            request, "review.html", {**repository.review_queue(), "error": str(exc)}, status_code=400
         )
     flash(request, "Penilaian prioritas disimpan.")
     return RedirectResponse("/review", status_code=303)
