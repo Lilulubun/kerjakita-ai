@@ -36,7 +36,17 @@ def dashboard() -> dict[str, list[dict[str, Any]]]:
         limit 20
         """
     )
-    return {"alerts": alerts, "themes": themes, "actions": actions, "recipes": agent_recipes()}
+    review = review_people()
+    today = {
+        "review_count": len(review),
+        "pending_imports": one("select count(*) as n from imports where status = 'staging'")["n"],
+        "overdue": one("select count(*) as n from plans where status in ('open','no_evidence') and due_on is not null and due_on < current_date")["n"],
+        "open_actions": len(actions),
+    }
+    return {
+        "alerts": alerts, "themes": themes, "actions": actions, "recipes": agent_recipes(),
+        "review": review[:5], "today": today,
+    }
 
 
 def decisions_list() -> dict[str, Any]:
@@ -72,22 +82,29 @@ def agent_recipes() -> list[dict[str, Any]]:
 
 
 def employees() -> list[dict[str, Any]]:
-    return query(
+    """Daftar karyawan dengan status tinjauan (ikon + teks), rencana aktif, dan periode terakhir yang dinilai."""
+    rows = query(
         """
-        select p.*, r.name as role_name,
-               (select round(avg(v.value::numeric), 2)
-                  from assessments a, jsonb_each_text(a.ratings) as v(key, value)
-                 where a.person_id = p.id) as avg_rating,
-               (select count(distinct al.id)
-                  from alerts al
-                  join evidence e on e.theme_id = al.theme_id
-                 where e.person_id = p.id and al.status = 'open') as open_alerts,
-               (select count(*) from plans pl where pl.person_id = p.id and pl.status <> 'closed') as open_plans
+        select p.id, p.name, r.name as role_name,
+               (select count(*) from plans pl where pl.person_id = p.id and pl.status <> 'closed') as open_plans,
+               (select c.label from assessments a join cycles c on c.id = a.cycle_id where a.person_id = p.id order by c.starts_on desc limit 1) as last_cycle
         from people p
         join roles r on r.id = p.role_id
         order by p.name
         """
     )
+    items = {i["person_id"]: i for i in review_people()}
+    for row in rows:
+        item = items.get(row["id"])
+        if item:
+            row["status"] = {"high": "urgent", "medium": "attention", "low": "info"}[item["severity"]]
+            row["reason_count"] = len(item["reasons"])
+            row["top_reason"] = item["reasons"][0]["indicator"] if item["reasons"] else None
+        else:
+            row["status"] = "ok" if row["last_cycle"] else "info"
+            row["reason_count"] = 0
+            row["top_reason"] = None
+    return rows
 
 
 def person_profile(person_id: int) -> dict[str, Any] | None:
@@ -194,7 +211,15 @@ def person_detail(person_id: int) -> dict[str, Any] | None:
         if key not in seen:
             seen.add(key)
             steps.append({**f, "step": NEXT_STEP[f["kind"]]})
+    groups: dict[str, dict[str, Any]] = {}
+    for st in steps:
+        name = "Umpan balik tertulis" if (st["kind"] == "informasi_terbatas" and "umpan balik" in st["reason"].lower()) else st["indicator"]
+        g = groups.setdefault(name, {"indicator": name, "severity": st["severity"], "reasons": [], "steps": []})
+        g["reasons"].append({"label": st["label"], "reason": st["reason"], "rule": st["rule"], "severity": st["severity"]})
+        if st["step"] not in g["steps"]:
+            g["steps"].append(st["step"])
     return {
+        "step_groups": list(groups.values()),
         "next_steps": steps,
         "person": person, "assessments": assessments, "plans": plans, "themes": themes, "evidence": evidence,
         "profile": person_profile(person_id), "flags": flags, "flag_labels": KIND_LABEL,

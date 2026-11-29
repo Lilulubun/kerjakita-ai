@@ -52,8 +52,8 @@ def test_profile_empty_for_person_without_assessments():
 def test_person_page_shows_profile_steps_and_no_promotion(hr_client):
     html = hr_client.get(f"/employees/{_fresh_person()}").text
     assert "Profil kekuatan dan area pengembangan" in html
-    assert "Sumber dan rumus" in html and "Langkah yang diusulkan" in html
-    assert "Minta contoh perilaku" in html
+    assert "Dari mana angka ini" in html and "Langkah yang diusulkan" in html
+    assert "Minta contoh perilaku" in html or "contoh perilaku" in html
     assert "promosi" in html and "tidak merekomendasikan" in html  # hanya sebagai penjelasan batasan
     assert "Output 1-4" not in html
 

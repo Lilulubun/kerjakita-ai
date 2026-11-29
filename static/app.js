@@ -75,3 +75,24 @@
     });
   });
 })();
+
+// Filter daftar karyawan (pencarian + hanya yang perlu ditinjau).
+(function () {
+  var box = document.querySelector("[data-filter-rows]");
+  if (!box) return;
+  var rows = Array.prototype.slice.call(document.querySelectorAll(box.dataset.filterRows));
+  var only = document.querySelector("[data-filter-review]");
+  var none = document.getElementById("tak-ada");
+  function apply() {
+    var q = box.value.trim().toLowerCase(), n = 0;
+    rows.forEach(function (r) {
+      var ok = (!q || r.dataset.text.indexOf(q) > -1) && (!only || !only.checked || r.dataset.review === "1");
+      r.hidden = !ok; if (ok) n++;
+    });
+    if (none) none.hidden = n > 0;
+  }
+  box.addEventListener("input", apply); if (only) only.addEventListener("change", apply);
+  document.querySelectorAll("tr.row-link").forEach(function (r) {
+    r.addEventListener("click", function (e) { if (!e.target.closest("a")) { var a = r.querySelector("a"); if (a) location.href = a.href; } });
+  });
+})();

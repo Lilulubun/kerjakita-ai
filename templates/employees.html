@@ -1,19 +1,26 @@
 {% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, status_badge, empty with context %}
 {% block title %}Karyawan · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Karyawan</h1>
-<p class="muted">Rating rata-rata, alert terbuka, dan rencana pengembangan per karyawan.</p>
+{% call page_header("Karyawan", "Pilih nama untuk melihat profil, bukti, dan langkah yang diusulkan.") %}
+  <a class="btn" href="/imports">{{ icon('upload', 18) }}Unggah hasil 360</a>
+{% endcall %}
 {% if people %}
-<section class="card"><table>
-  <thead><tr><th>Nama</th><th>Jabatan</th><th>Rating</th><th>Alert</th><th>Aksi</th></tr></thead>
-  <tbody>{% for p in people %}<tr>
-    <td><a href="/employees/{{ p.id }}">{{ p.name }}</a></td>
-    <td>{{ p.role_name }}</td>
-    <td>{{ p.avg_rating|rating }}</td>
-    <td><span class="badge {{ 'danger' if p.open_alerts else '' }}">{{ p.open_alerts }}</span></td>
-    <td>{{ p.open_plans }}</td>
-  </tr>{% endfor %}</tbody></table></section>
+<div class="row" style="margin-bottom:var(--sp-4)">
+  <label style="flex:1 1 240px"><span class="sr-only">Cari nama</span><input type="search" id="cari" placeholder="Cari nama atau jabatan" autocomplete="off" data-filter-rows="#daftar tbody tr"></label>
+  <label class="row" style="flex-direction:row;gap:var(--sp-2);font-weight:400"><input type="checkbox" id="hanya-tinjau" data-filter-review> Hanya yang perlu ditinjau</label>
+</div>
+<div class="card flush table-wrap"><table id="daftar" class="table-cards">
+  <thead><tr><th>Nama</th><th>Jabatan</th><th>Status</th><th>Periode terakhir</th><th class="num">Rencana aktif</th></tr></thead>
+  <tbody>{% for p in people %}<tr class="row-link" data-review="{{ 1 if p.reason_count else 0 }}" data-text="{{ (p.name ~ ' ' ~ p.role_name)|lower }}">
+    <td data-label="Nama"><a href="/employees/{{ p.id }}"><strong>{{ p.name }}</strong></a></td>
+    <td data-label="Jabatan">{{ p.role_name }}</td>
+    <td data-label="Status">{{ status_badge(p.status, "Belum ada data" if (p.status == 'info' and not p.last_cycle) else None) }}{% if p.top_reason %}<br><span class="muted small">{{ p.top_reason }}{% if p.reason_count > 1 %} dan {{ p.reason_count - 1 }} lainnya{% endif %}</span>{% endif %}</td>
+    <td data-label="Periode terakhir">{{ p.last_cycle|period }}</td>
+    <td class="num" data-label="Rencana aktif">{{ p.open_plans }}</td>
+  </tr>{% endfor %}</tbody></table></div>
+<p class="empty" id="tak-ada" hidden>Tidak ada nama yang cocok.</p>
 {% else %}
-<section class="card"><p class="empty">Belum ada data karyawan.</p></section>
+{{ empty("Belum ada karyawan", "Karyawan masuk lewat unggahan hasil 360 dari Excel Anda. Tidak perlu menyiapkan apa pun dulu.", "/imports", "Unggah hasil 360", "users") }}
 {% endif %}
 {% endblock %}

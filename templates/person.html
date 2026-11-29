@@ -1,91 +1,103 @@
 {% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, status_badge, severity_badge, badge, infotip, empty, banner with context %}
 {% block title %}{{ person.name }} · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>{{ person.name }}</h1>
-<p class="muted">{{ person.role_name }}{% if person.manager_name %} · Atasan: {{ person.manager_name }}{% endif %}</p>
+{% set worst = (step_groups|map(attribute='severity')|list) %}
+{% set overall = 'urgent' if 'high' in worst else ('attention' if 'medium' in worst else ('ok' if profile and profile.rows else 'info')) %}
+{% call page_header(person.name, person.role_name ~ ((" · Atasan: " ~ person.manager_name) if person.manager_name else ""), [("Karyawan", "/employees"), (person.name, None)]) %}
+  {{ status_badge(overall, "Belum ada data" if not (profile and profile.rows) else None) }}
+  <a class="btn primary" href="/reports/print?kind=individual&person_id={{ person.id }}">{{ icon('print', 18) }}Siapkan bahan diskusi</a>
+{% endcall %}
+<p class="guard">Ini bahan diskusi pengembangan, bukan dasar promosi atau sanksi.</p>
+
 <nav class="tabs" aria-label="Bagian halaman karyawan">
-  <a href="#output">Profil</a>
-  <a href="#langkah">Langkah</a>
-  <a href="#progres">Progres</a>
-  <a href="#bukti">Jejak bukti</a>
-  <a href="/employees/{{ person.id }}/plan">Rencana pengembangan</a>
-  <a href="/employees/{{ person.id }}/history">Riwayat penilaian</a>
+  <a href="#profil">Profil</a><a href="#langkah">Langkah yang diusulkan</a><a href="#bukti">Bukti</a>
+  <a href="/employees/{{ person.id }}/plan">Rencana pengembangan</a><a href="/employees/{{ person.id }}/history">Riwayat</a>
 </nav>
-<section class="card" id="output">
-  <h2>Profil kekuatan dan area pengembangan</h2>
+
+<div class="two-col">
+<div>
+<section class="card" id="profil" aria-labelledby="h-profil">
+  <h2 id="h-profil">Profil kekuatan dan area pengembangan</h2>
   {% if profile and profile.rows %}
-  <p class="muted">Periode {{ profile.cycle }}{% if profile.previous_cycle %} dibanding {{ profile.previous_cycle }}{% endif %}. Angka dihitung dari penilaian 360 yang masuk; tiap angka menyebut sumber dan rumusnya.</p>
-  <table><thead><tr><th>Indikator</th><th>Nilai</th><th>Standar</th><th>Selisih</th><th>Perubahan</th></tr></thead>
-  <tbody>{% for r in profile.rows %}<tr>
-    <td>{{ r.indicator }}<br><span class="muted">skala {{ '%g' % r.scale[0] }}–{{ '%g' % r.scale[1] }}</span></td>
-    <td>{% if r.split %}<span class="badge">Penilai berselisih</span><br><span class="muted">{% for role, v in r.by_role.items() %}{{ role|label("rater") }} {{ '%g' % v }}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% else %}<strong>{{ r.value|rating }}</strong>{% endif %}
-      <details><summary class="muted">Sumber dan rumus</summary><span class="muted">{{ r.source }}. Rumus: {{ r.formula }}.</span></details></td>
-    <td>{% if r.target is none %}<span class="muted">standar belum tersedia</span>{% else %}{{ r.target|rating }}{% endif %}</td>
-    <td>{% if r.gap is none %}-{% else %}<span class="badge {{ 'success' if r.gap >= 0 else 'danger' }}">{{ '%+.1f' % r.gap }}</span>{% endif %}</td>
-    <td>{% if r.change is none %}-{% else %}{{ '%+.1f' % r.change }}{% endif %}</td>
-  </tr>{% endfor %}</tbody></table>
-  <div class="grid cols-3">
-    <div><h3>Kekuatan</h3>{% if profile.strengths %}<ul class="list">{% for r in profile.strengths %}<li>{{ r.indicator }} <span class="muted">({{ r.value|rating }} ≥ standar {{ r.target|rating }})</span></li>{% endfor %}</ul>{% else %}<p class="empty">Belum ada indikator yang mencapai standar.</p>{% endif %}</div>
-    <div><h3>Area pengembangan</h3>{% if profile.gaps %}<ul class="list">{% for r in profile.gaps %}<li>{{ r.indicator }} <span class="muted">({{ r.value|rating }} &lt; standar {{ r.target|rating }})</span></li>{% endfor %}</ul>{% else %}<p class="empty">Tidak ada gap terhadap standar.</p>{% endif %}</div>
-    <div><h3>Perlu diklarifikasi</h3><ul class="list">{% for r in profile.split %}<li>{{ r.indicator }} <span class="muted">(penilai berselisih)</span></li>{% endfor %}{% for r in profile.no_standard %}<li>{{ r.indicator }} <span class="muted">(standar belum tersedia)</span></li>{% endfor %}{% if not profile.split and not profile.no_standard %}<li class="muted">Tidak ada.</li>{% endif %}</ul></div>
-  </div>
-  {% else %}<p class="empty">Belum ada penilaian untuk dibuat profil.</p>{% endif %}
+  <p class="muted">{{ profile.cycle|period }}{% if profile.previous_cycle %}, dibandingkan dengan {{ profile.previous_cycle|period }}{% endif %}. Klik ikon ⓘ untuk melihat dari mana angka berasal.</p>
+  <div class="table-wrap"><table class="table-cards">
+    <thead><tr><th>Indikator</th><th class="num">Nilai</th><th class="num">Standar</th><th class="num">Selisih</th><th class="num">Perubahan</th></tr></thead>
+    <tbody>{% for r in profile.rows %}<tr>
+      <td data-label="Indikator"><strong>{{ r.indicator }}</strong><br><span class="muted small">Skala {{ r.scale[0]|plain }}–{{ r.scale[1]|plain }}</span></td>
+      <td class="num" data-label="Nilai">
+        {% if r.split %}<span class="badge tone-warning">{{ icon('alert-triangle', 14) }}Penilai berbeda pendapat</span>
+          <div class="score-split">{% for role, v in r.by_role.items() %}<span>{{ role|label("rater") }} {{ v|plain }}</span>{% endfor %}</div>
+        {% else %}<strong>{{ r.value|num }}</strong>{% endif %}
+        {{ infotip(r.source|ptext ~ ". Cara hitung: " ~ r.formula ~ ".", "Dari mana angka ini") }}
+      </td>
+      <td class="num" data-label="Standar">{% if r.target is none %}<span class="muted">belum ditetapkan</span>{% else %}{{ r.target|num }}{% endif %}</td>
+      <td class="num" data-label="Selisih">{% if r.gap is none %}-{% else %}<span class="{{ 'gap-pos' if r.gap >= 0 else 'gap-neg' }}">{{ r.gap|signed }}</span>{% endif %}</td>
+      <td class="num" data-label="Perubahan">{% if r.change is none %}-{% else %}{{ r.change|signed }}{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Belum ada penilaian", "Profil muncul setelah hasil 360 untuk " ~ person.name ~ " diunggah dan disetujui.", "/imports", "Unggah hasil 360", "upload") }}{% endif %}
 </section>
-<section class="card" id="langkah">
-  <h2>Langkah yang diusulkan</h2>
-  <p class="muted">Usulan untuk HR dan atasan, bukan keputusan. Sistem tidak merekomendasikan pelatihan, promosi, reward, atau sanksi secara otomatis.</p>
-  {% if next_steps %}
-  <ul class="list">{% for f in next_steps %}
-    <li><span class="badge {{ f.severity }}">{{ f.label }}</span> <strong>{{ f.indicator }}</strong>
-      <p class="muted">{{ f.reason }}</p>
-      <p>{{ f.step }}</p></li>
-  {% endfor %}</ul>
-  <a class="btn" href="/employees/{{ person.id }}/plan">Buka rencana pengembangan</a>
-  {% else %}<p class="empty">Tidak ada temuan yang perlu ditindaklanjuti.</p>{% endif %}
+
+<section class="card" id="langkah" aria-labelledby="h-langkah">
+  <h2 id="h-langkah">Langkah yang diusulkan</h2>
+  <p class="muted">Usulan untuk HR dan atasan. Sistem tidak merekomendasikan pelatihan, promosi, hadiah, atau sanksi secara otomatis.</p>
+  {% if step_groups %}
+  <ul class="list">{% for g in step_groups %}
+    <li class="review-item">
+      <div class="review-head"><strong>{{ g.indicator }}</strong>{{ severity_badge(g.severity) }}</div>
+      <ul class="reason-list">{% for r in g.reasons %}<li>{{ r.reason|ptext }} {{ infotip(r.rule, "Aturan yang dipakai") }}</li>{% endfor %}</ul>
+      <p style="margin:0"><strong>Langkah:</strong> {{ g.steps|join(" ") }}</p>
+    </li>{% endfor %}</ul>
+  <p style="margin-top:var(--sp-4)"><a class="btn" href="/employees/{{ person.id }}/plan">{{ icon('plan', 18) }}Buka rencana pengembangan</a></p>
+  {% else %}{{ empty("Tidak ada yang perlu ditindaklanjuti", "Semua indikator sesuai standar atau belum ada data yang cukup.", None, None, "check") }}{% endif %}
 </section>
-<details class="card" id="data-mentah">
-  <summary><strong>Data penilaian mentah</strong></summary>
-  {% if assessments %}
-  <table><thead><tr><th>Siklus</th><th>Peran penilai</th><th>Rating</th><th>Umpan balik</th></tr></thead>
-  <tbody>{% for a in assessments %}<tr>
-    <td>{{ a.cycle_label }}</td>
-    <td>{{ a.assessor_role|label("rater") }}</td>
-    <td>{% if a.ratings %}<ul class="ratings">{% for name, val in a.ratings.items() %}<li>{{ name }}: {{ val|rating }}</li>{% endfor %}</ul>{% else %}-{% endif %}</td>
-    <td>{{ a.feedback_text or "-" }}</td>
-  </tr>{% endfor %}</tbody></table>
-  {% else %}<p class="empty">Belum ada assessment.</p>{% endif %}
-</details>
-<section class="card" id="progres">
-  <h2>Progres pengembangan</h2>
-  {% if plans %}
-  <table><thead><tr><th>Rencana</th><th>Indikator</th><th>Nilai awal</th><th>Nilai kini</th><th>Status</th><th>Jatuh tempo</th></tr></thead>
-  <tbody>{% for p in plans %}<tr>
-    <td>{{ p.item }}</td>
-    <td>{{ p.indicator_name or "-" }}{% if p.unit %} ({{ p.unit }}){% endif %}</td>
-    <td>{{ p.value_prev|rating }}</td>
-    <td>{{ p.value_now|rating }}</td>
-    <td><span class="badge {{ p.status }}">{{ p.status|status_label }}</span></td>
-    <td>{{ p.due_on or "-" }}</td>
-  </tr>{% endfor %}</tbody></table>
-  {% else %}<p class="empty">Belum ada rencana pengembangan.</p>{% endif %}
-</section>
-<section class="card" id="bukti">
-  <h2>Jejak bukti</h2>
-  <div class="row">
-    <button class="btn" data-graph-toggle="#graph" data-src="/employees/{{ person.id }}/graph">Lihat sebagai graf</button>
-    <a class="btn" href="/evidence?person_id={{ person.id }}">Semua bukti</a>
-  </div>
+
+<section class="card" id="bukti" aria-labelledby="h-bukti">
+  <div class="section-head"><h2 id="h-bukti">Bukti dari umpan balik</h2>
+    <span class="row"><button class="btn sm" type="button" data-graph-toggle="#graph" data-src="/employees/{{ person.id }}/graph">Lihat sebagai graf</button><a class="btn sm" href="/evidence?person_id={{ person.id }}">Semua bukti</a></span></div>
   <div id="graph" hidden></div>
   {% if evidence %}
-  <ul class="list">{% for e in evidence %}
+  <p class="muted small">Peran penilai ditampilkan, identitasnya tidak.</p>
+  <ul class="list">{% for e in evidence[:4] %}
     <li><blockquote class="quote">{{ e.quote }}</blockquote>
-      <p class="muted">Peran penilai: {{ (e.assessor_role|label("rater")) if e.assessor_role else "-" }}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}{% if e.theme_label %} · Tema: <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
+      <p class="muted small" style="margin:0">{{ (e.assessor_role|label("rater")) if e.assessor_role else "Penilai" }}{% if e.cycle_label %} · {{ e.cycle_label|period }}{% endif %}{% if e.theme_label %} · <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
   {% endfor %}</ul>
-  {% else %}<p class="empty">Belum ada bukti.</p>{% endif %}
+  {% if evidence|length > 4 %}<details style="margin-top:var(--sp-4)"><summary>Tampilkan {{ evidence|length - 4 }} kutipan lainnya</summary>
+    <ul class="list" style="margin-top:var(--sp-3)">{% for e in evidence[4:] %}
+    <li><blockquote class="quote">{{ e.quote }}</blockquote>
+      <p class="muted small" style="margin:0">{{ (e.assessor_role|label("rater")) if e.assessor_role else "Penilai" }}{% if e.cycle_label %} · {{ e.cycle_label|period }}{% endif %}{% if e.theme_label %} · <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
+    {% endfor %}</ul></details>{% endif %}
+  {% else %}<p class="empty">Belum ada kutipan untuk {{ person.name }}.</p>{% endif %}
 </section>
-{% if themes %}
-<section class="card"><h2>Tema terkait</h2>
-  <ul class="list">{% for t in themes %}<li><a href="/themes/{{ t.id }}">{{ t.label }}</a> <span class="muted">· {{ t.evidence_count }} bukti</span></li>{% endfor %}</ul>
-</section>
-{% endif %}
+
+<details class="card" id="data-mentah">
+  <summary>Data penilaian mentah</summary>
+  {% if assessments %}
+  <div class="table-wrap" style="margin-top:var(--sp-3)"><table>
+    <thead><tr><th>Periode</th><th>Penilai</th><th>Nilai</th><th>Umpan balik</th></tr></thead>
+    <tbody>{% for a in assessments %}<tr>
+      <td>{{ a.cycle_label|period }}</td><td>{{ a.assessor_role|label("rater") }}</td>
+      <td>{% if a.ratings %}<ul class="ratings">{% for name, val in a.ratings.items() %}<li>{{ name }}: {{ val|num }}</li>{% endfor %}</ul>{% else %}-{% endif %}</td>
+      <td>{{ a.feedback_text or "-" }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">Belum ada penilaian.</p>{% endif %}
+</details>
+</div>
+
+<aside aria-label="Ringkasan">
+  {% if profile and profile.rows %}
+  <div class="card">
+    <h2>Ringkasan</h2>
+    <h3 class="small muted" style="margin:var(--sp-2) 0">Kekuatan</h3>
+    {% if profile.strengths %}<ul class="reason-list">{% for r in profile.strengths %}<li>{{ r.indicator }} <span class="muted small">({{ r.value|num }} dari standar {{ r.target|num }})</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Belum ada indikator yang mencapai standar.</p>{% endif %}
+    <h3 class="small muted" style="margin:var(--sp-4) 0 var(--sp-2)">Area pengembangan</h3>
+    {% if profile.gaps %}<ul class="reason-list">{% for r in profile.gaps %}<li>{{ r.indicator }} <span class="muted small">({{ r.value|num }} dari standar {{ r.target|num }})</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Tidak ada yang di bawah standar.</p>{% endif %}
+    {% if profile.split or profile.no_standard %}
+    <h3 class="small muted" style="margin:var(--sp-4) 0 var(--sp-2)">Perlu diklarifikasi</h3>
+    <ul class="reason-list">{% for r in profile.split %}<li>{{ r.indicator }} <span class="muted small">(penilai berbeda pendapat)</span></li>{% endfor %}{% for r in profile.no_standard %}<li>{{ r.indicator }} <span class="muted small">(standar belum ditetapkan)</span></li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+  {% if themes %}<div class="card"><h2>Tema terkait</h2><ul class="reason-list">{% for t in themes %}<li><a href="/themes/{{ t.id }}">{{ t.label }}</a> <span class="muted small">{{ t.evidence_count }} kutipan</span></li>{% endfor %}</ul></div>{% endif %}
+  {% if plans %}<div class="card"><h2>Rencana berjalan</h2><ul class="reason-list">{% for p in plans[:4] %}<li>{{ p.item }}</li>{% endfor %}</ul><a href="/employees/{{ person.id }}/plan">Lihat semua</a></div>{% endif %}
+</aside>
+</div>
 {% endblock %}

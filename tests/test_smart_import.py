@@ -199,6 +199,6 @@ def test_decision_log_page_create_and_pending(hr_client):
 
 def test_dashboard_shows_agent_recipes(hr_client):
     html = hr_client.get("/").text
-    assert "Resep agen terpandu" in html
+    assert "Tugas otomatis" in html
     title = one("select title from agent_recipes order by sort, id limit 1")["title"]
     assert title in html
