@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .. import csrf
 from ..db import connect, query
 from ..services import repository
-from ..templating import templates
+from ..templating import flash, templates
 from .auth import hr_required
 
 router = APIRouter()
@@ -52,6 +52,7 @@ def create_role(request: Request, name: str = Form(...), csrf_token: str = Form(
         conn.execute("insert into roles (name) values (%s)", (name,))
         conn.commit()
     repository.log_audit(request.session.get("hr", "hr"), "jabatan_dibuat", "role", None, {"name": name})
+    flash(request, f"Jabatan {name} ditambahkan.")
     return RedirectResponse("/setup", status_code=303)
 
 
@@ -102,4 +103,5 @@ def save_indicator(
             ).fetchone()[0]
         conn.commit()
     repository.log_audit(actor, "indikator_disimpan", "indicator", entity, {"target": tgt, "skala": [lo, hi], "arah": direction})
+    flash(request, "Standar dan skala disimpan.")
     return RedirectResponse("/setup", status_code=303)

@@ -115,8 +115,8 @@ def test_redirect_next_is_internal_only(hr_client, target):
 
     plan = db_one("select id from plans order by id limit 1")["id"]
     response = form_post(
-        hr_client, f"/plans/{plan}/activity", page="/monitoring",
+        hr_client, f"/plans/{plan}/activity", page="/plans",
         data={"activity_status": "berjalan", "next": target},
     )
     assert response.status_code == 303
-    assert response.headers["location"] == "/monitoring", f"redirect terbuka ke {response.headers['location']!r}"
+    assert response.headers["location"] == "/plans", f"redirect terbuka ke {response.headers['location']!r}"

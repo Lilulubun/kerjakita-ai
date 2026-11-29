@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import csrf
 from ..services import programs, repository
-from ..templating import templates
+from ..templating import flash, templates
 from .auth import hr_required
 
 router = APIRouter()
@@ -30,7 +30,7 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
-def _safe_next(value: str | None, default: str = "/monitoring") -> str:
+def _safe_next(value: str | None, default: str = "/plans") -> str:
     """Tujuan redirect hanya path internal ('/x'), bukan URL lain ('//evil', 'http://...', '/\\evil')."""
     value = (value or "").strip()
     if value.startswith("/") and not value.startswith(("//", "/\\")) and "\n" not in value and "\r" not in value:
@@ -79,7 +79,7 @@ def program_create(
     success_indicator: str = Form(""),
     cycle_id: str = Form(""),
     participant_ids: list[int] = Form([]),
-    next: str = Form("/monitoring"),
+    next: str = Form("/plans"),
     csrf_token: str = Form(""),
 ):
     if not hr_required(request):
@@ -111,6 +111,7 @@ def program_create(
         return templates.TemplateResponse(
             request, "monitoring.html", {**repository.monitoring(), "error": str(exc)}, status_code=400
         )
+    flash(request, "Program pengembangan dibuat sebagai draf.")
     return RedirectResponse(f"/programs/{program_id}" if next == "detail" else _safe_next(next), status_code=303)
 
 
@@ -120,7 +121,7 @@ def plan_activity(
     plan_id: int,
     activity_status: str = Form(...),
     note: str = Form(""),
-    next: str = Form("/monitoring"),
+    next: str = Form("/plans"),
     csrf_token: str = Form(""),
 ):
     if not hr_required(request):
@@ -134,6 +135,7 @@ def plan_activity(
         return templates.TemplateResponse(
             request, "not_found.html", {"what": f"rencana ({exc})"}, status_code=400
         )
+    flash(request, "Status aktivitas disimpan.")
     return RedirectResponse(_safe_next(next), status_code=303)
 
 
@@ -151,7 +153,7 @@ def person_history(request: Request, person_id: int):
 
 # --- Layar 3: Pola Hasil Penilaian -------------------------------------------
 
-@router.get("/patterns", response_class=HTMLResponse)
+@router.get("/reports/patterns", response_class=HTMLResponse)
 def patterns(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
@@ -160,7 +162,7 @@ def patterns(request: Request):
 
 # --- Layar 4: Temuan Prioritas ------------------------------------------------
 
-@router.get("/findings", response_class=HTMLResponse)
+@router.get("/review", response_class=HTMLResponse)
 def findings(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
@@ -168,7 +170,7 @@ def findings(request: Request):
     return templates.TemplateResponse(request, "findings.html", repository.review_queue())
 
 
-@router.post("/findings/{alert_id}/priority")
+@router.post("/review/{alert_id}/priority")
 def finding_priority(
     request: Request,
     alert_id: int,
@@ -194,12 +196,13 @@ def finding_priority(
         return templates.TemplateResponse(
             request, "findings.html", {**repository.review_queue(), "error": str(exc)}, status_code=400
         )
-    return RedirectResponse("/findings", status_code=303)
+    flash(request, "Penilaian prioritas disimpan.")
+    return RedirectResponse("/review", status_code=303)
 
 
 # --- Layar 5: Monitoring Pengembangan -----------------------------------------
 
-@router.get("/monitoring", response_class=HTMLResponse)
+@router.get("/plans", response_class=HTMLResponse)
 def monitoring(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
@@ -234,7 +237,7 @@ def analysis_basis(request: Request):
 
 # --- Layar 9: Lampiran Rencana Pengembangan Tim --------------------------------
 
-@router.get("/team-plan", response_class=HTMLResponse)
+@router.get("/plans/team", response_class=HTMLResponse)
 def team_plan(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
@@ -273,3 +276,8 @@ def report_print(request: Request, kind: str = "individual", person_id: int | No
     else:
         data["overview"] = repository.report_overview()
     return templates.TemplateResponse(request, "report_print.html", data)
+
+
+# --- Alamat lama diarahkan ke alamat baru (tautan tersimpan tetap jalan) ---------------------------
+for _old, _new in (("/patterns", "/reports/patterns"), ("/findings", "/review"), ("/monitoring", "/plans"), ("/team-plan", "/plans/team")):
+    router.add_api_route(_old, (lambda target: (lambda: RedirectResponse(target, status_code=308)))(_new), methods=["GET"], include_in_schema=False)

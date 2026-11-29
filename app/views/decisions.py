@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from .. import csrf
 from ..db import execute_returning
 from ..services import repository
-from ..templating import templates
+from ..templating import flash, templates
 from .auth import hr_required
 
 router = APIRouter()
@@ -48,4 +48,5 @@ def create_decision(
         (_int_or_none(person_id), _int_or_none(theme_id), title, rationale.strip() or None, actor),
     )
     repository.log_audit(actor, "keputusan_dicatat", "decision", row["id"], {"title": title})
+    flash(request, "Keputusan dicatat.")
     return RedirectResponse("/decisions", status_code=303)

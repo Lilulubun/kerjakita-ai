@@ -56,13 +56,13 @@ def test_nine_screens_return_200(hr_client, seeded):
     for path in (
         f"/employees/{ana}/plan",
         f"/employees/{ana}/history",
-        "/patterns",
-        "/findings",
-        "/monitoring",
+        "/reports/patterns",
+        "/review",
+        "/plans",
         "/reports",
         "/reports/outputs",
         "/reports/basis",
-        "/team-plan",
+        "/plans/team",
         "/reports/print?kind=priority",
         "/reports/print?kind=org",
         f"/reports/print?kind=individual&person_id={ana}",
@@ -82,7 +82,7 @@ def test_person_screens_404_for_unknown_person(hr_client, seeded):
 
 
 def test_screens_require_hr_session(client, seeded):
-    for path in ("/patterns", "/findings", "/monitoring", "/reports", "/team-plan"):
+    for path in ("/reports/patterns", "/review", "/plans", "/reports", "/plans/team"):
         resp = client.get(path)
         assert resp.status_code == 303
         assert resp.headers["location"] == "/login"
@@ -122,8 +122,8 @@ def test_priority_assessment_saved_with_reason(hr_client, seeded):
     assert alert is not None
     resp = form_post(
         hr_client,
-        f"/findings/{alert['id']}/priority",
-        page="/findings",
+        f"/review/{alert['id']}/priority",
+        page="/review",
         data={"impact": "tinggi", "readiness": "sedang", "priority": "tinggi",
               "reason": "Gap persisten dua periode, dampak ke klien langsung."},
     )
@@ -133,7 +133,7 @@ def test_priority_assessment_saved_with_reason(hr_client, seeded):
     assert row["readiness"] == "sedang"
     assert row["priority"] == "tinggi"
     assert "Gap persisten" in (row["priority_reason"] or "")
-    page = hr_client.get("/findings")
+    page = hr_client.get("/review")
     assert "Dampak tinggi" in page.text
     assert "Gap persisten dua periode" in page.text
     execute(
@@ -181,3 +181,9 @@ def test_create_program_rejects_empty_participants(hr_client, seeded):
         data={"title": "Tanpa peserta", "participant_ids": [], "next": f"/employees/{ana}/plan"},
     )
     assert resp.status_code == 400
+
+
+def test_old_urls_redirect_permanently(hr_client):
+    for old, new in (("/patterns", "/reports/patterns"), ("/findings", "/review"), ("/monitoring", "/plans"), ("/team-plan", "/plans/team")):
+        response = hr_client.get(old)
+        assert response.status_code == 308 and response.headers["location"] == new

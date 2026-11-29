@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import csrf
 from ..services import repository
-from ..templating import templates
+from ..templating import flash, templates
 from .auth import hr_required
 
 router = APIRouter()
@@ -86,6 +86,7 @@ def approve(request: Request, import_id: int, csrf_token: str = Form("")):
 
     try:
         review(import_id, approve=True, reviewer=request.session.get("hr", "hr"))
+        flash(request, "Hasil 360 disetujui dan masuk ke analisis.")
     except ValueError as exc:
         return templates.TemplateResponse(
             request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400
@@ -102,6 +103,7 @@ def reject(request: Request, import_id: int, csrf_token: str = Form("")):
 
     try:
         review(import_id, approve=False, reviewer=request.session.get("hr", "hr"))
+        flash(request, "Unggahan ditolak. Data tidak dimasukkan.")
     except ValueError as exc:
         return templates.TemplateResponse(
             request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400
@@ -140,6 +142,7 @@ async def mapping(request: Request, import_id: int):
                 indicators.setdefault(key[len(prefix):], {})[field] = number
     try:
         remap(import_id, columns, indicators)
+        flash(request, "Pemetaan kolom diterapkan.")
     except ValueError as exc:
         return templates.TemplateResponse(request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400)
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
