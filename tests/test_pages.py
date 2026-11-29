@@ -120,3 +120,16 @@ def test_approve_import_with_unknown_person_returns_400(hr_client):
     response = form_post(hr_client, f"/imports/{head['id']}/approve", page="/imports")
     assert response.status_code == 400, response.text
     assert one("select status from imports where id = %s", (head["id"],))["status"] == "staging"
+
+
+def test_template_download_requires_login_and_returns_xlsx(client, hr_client):
+    anon = client.__class__(client.app, follow_redirects=False)
+    assert anon.get("/imports/template").status_code == 303
+    response = hr_client.get("/imports/template")
+    assert response.status_code == 200
+    assert response.content[:2] == b"PK"
+
+
+def test_login_page_has_no_nav(client):
+    html = client.get("/login").text
+    assert "Keluar" not in html and 'href="/employees"' not in html

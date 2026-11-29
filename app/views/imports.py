@@ -1,5 +1,5 @@
 from fastapi import APIRouter, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import csrf
 from ..services import repository
@@ -14,6 +14,19 @@ def index(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
     return templates.TemplateResponse(request, "imports.html", {"imports": repository.imports_list()})
+
+
+@router.get("/imports/template")
+def download_template(request: Request):
+    if not hr_required(request):
+        return RedirectResponse("/login", status_code=303)
+    from ..services.imports import build_template
+
+    return Response(
+        build_template(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="template-penilaian-360.xlsx"'},
+    )
 
 
 @router.post("/imports")

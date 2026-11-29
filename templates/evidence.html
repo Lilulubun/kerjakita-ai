@@ -13,7 +13,7 @@
   {% if evidence %}
   <ul class="list">{% for e in evidence %}
     <li><blockquote class="quote">{{ e.quote }}</blockquote>
-      <p class="muted">{% if e.person_name %}<a href="/employees/{{ e.person_id }}">{{ e.person_name }}</a> · {% endif %}Peran penilai: {{ e.assessor_role or "-" }}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}{% if e.theme_label %} · Tema: <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
+      <p class="muted">{% if e.person_name %}<a href="/employees/{{ e.person_id }}">{{ e.person_name }}</a> · {% endif %}Peran penilai: {{ (e.assessor_role|label("rater")) if e.assessor_role else "-" }}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}{% if e.theme_label %} · Tema: <a href="/themes/{{ e.theme_id }}">{{ e.theme_label }}</a>{% endif %}</p></li>
   {% endfor %}</ul>
   {% else %}<p class="empty">Belum ada jejak bukti.</p>{% endif %}
 </section>

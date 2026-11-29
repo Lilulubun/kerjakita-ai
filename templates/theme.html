@@ -10,7 +10,7 @@
   {% if evidence %}
   <ul class="list">{% for e in evidence %}
     <li><blockquote class="quote">{{ e.quote }}</blockquote>
-      <p class="muted">Peran penilai: {{ e.assessor_role or "-" }}{% if e.person_name %} · <a href="/employees/{{ e.person_id }}">{{ e.person_name }}</a>{% endif %}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}</p></li>
+      <p class="muted">Peran penilai: {{ (e.assessor_role|label("rater")) if e.assessor_role else "-" }}{% if e.person_name %} · <a href="/employees/{{ e.person_id }}">{{ e.person_name }}</a>{% endif %}{% if e.cycle_label %} · {{ e.cycle_label }}{% endif %}</p></li>
   {% endfor %}</ul>
   {% else %}<p class="empty">Belum ada kutipan untuk tema ini.</p>{% endif %}
 </section>

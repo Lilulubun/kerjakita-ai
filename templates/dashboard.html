@@ -24,8 +24,8 @@
   <h2>Alert</h2>
   {% if alerts %}
   <ul class="list">{% for a in alerts %}
-    <li><span class="badge {{ a.severity }}">{{ a.severity }}</span>
-        <span class="badge">{{ a.kind }}</span>
+    <li><span class="badge {{ a.severity }}">{{ a.severity|label("severity") }}</span>
+        <span class="badge">{{ a.kind|label("alert_kind") }}</span>
         <a href="/themes/{{ a.theme_id }}">{{ a.theme_label }}</a>
         <span class="muted">· {{ a.cycle_label }}</span>
         <p class="muted">{{ a.action }}</p></li>
@@ -38,14 +38,13 @@
   <table><thead><tr><th>Tema</th><th>Jenis</th><th>Bukti</th></tr></thead>
   <tbody>{% for t in themes %}<tr>
     <td><a href="/themes/{{ t.id }}">{{ t.label }}</a></td>
-    <td><span class="badge {{ 'success' if t.kind == 'strength' else ('danger' if t.kind == 'risk' else '') }}">{{ t.kind }}</span></td>
+    <td><span class="badge {{ 'success' if t.kind == 'strength' else ('danger' if t.kind == 'risk' else '') }}">{{ t.kind|label("theme_kind") }}</span></td>
     <td>{{ t.evidence_count }}</td>
   </tr>{% endfor %}</tbody></table>
   {% else %}<p class="empty">Belum ada tema.</p>{% endif %}
 </section>
 <section class="card">
   <h2>Analisis dan laporan</h2>
-  <p class="muted">Layar mockup baru — dicapai dari dashboard, bukan nav utama.</p>
   <div class="row">
     <a class="btn" href="/patterns">Pola hasil penilaian</a>
     <a class="btn" href="/findings">Temuan prioritas</a>

@@ -13,6 +13,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="/">KerjaKitaAI</a>
+  {% if request.session.get("hr") %}
   <nav class="nav">
     <a href="/">Dashboard</a>
     <a href="/employees">Karyawan</a>
@@ -24,6 +25,7 @@
     <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
     <button class="btn ghost" type="submit">Keluar</button>
   </form>
+  {% endif %}
 </header>
 <main class="page">
 {% block content %}{% endblock %}

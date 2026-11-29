@@ -15,7 +15,7 @@
 <p class="muted">{{ detail.person.role_name }} · Data per {{ detail.assessments|length }} assessment.</p>
 <table><thead><tr><th>Siklus</th><th>Peran penilai</th><th>Rating</th><th>Umpan balik</th></tr></thead>
 <tbody>{% for a in detail.assessments %}<tr>
-  <td>{{ a.cycle_label }}</td><td>{{ a.assessor_role }}</td>
+  <td>{{ a.cycle_label }}</td><td>{{ a.assessor_role|label("rater") }}</td>
   <td>{% if a.ratings %}<ul class="ratings">{% for name, val in a.ratings.items() %}<li>{{ name }}: {{ val|rating }}</li>{% endfor %}</ul>{% else %}-{% endif %}</td>
   <td>{{ a.feedback_text or "-" }}</td>
 </tr>{% endfor %}</tbody></table>
