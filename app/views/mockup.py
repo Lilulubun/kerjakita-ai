@@ -109,7 +109,7 @@ def program_create(
                 request, "plan_detail.html", {**data, "error": str(exc)}, status_code=400
             )
         return templates.TemplateResponse(
-            request, "monitoring.html", {**repository.monitoring(), "error": str(exc)}, status_code=400
+            request, "plans.html", {**repository.monitoring(), "error": str(exc)}, status_code=400
         )
     flash(request, "Program pengembangan dibuat sebagai draf.")
     return RedirectResponse(f"/programs/{program_id}" if next == "detail" else _safe_next(next), status_code=303)
@@ -207,7 +207,7 @@ def monitoring(request: Request):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
     csrf.token(request)
-    return templates.TemplateResponse(request, "monitoring.html", repository.monitoring())
+    return templates.TemplateResponse(request, "plans.html", repository.monitoring())
 
 
 # --- Layar 6-7: Pusat Laporan -------------------------------------------------

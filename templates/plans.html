@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, badge, progress, empty, banner, tabs with context %}
+{% block title %}Rencana pengembangan · KerjaKitaAI{% endblock %}
+{% block content %}
+{% call page_header("Rencana pengembangan", "Apakah rencana berjalan dan apakah nilainya bergerak? Progres dihitung dari aktivitas yang sudah diverifikasi.") %}{% endcall %}
+{{ tabs([("Ringkasan tim", "/plans", True), ("Rencana tim", "/plans/team", False)]) }}
+{% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
+
+<div class="grid cols-3">
+  <div class="card stat-card"><span class="stat-label">Progres pelaksanaan</span><span class="stat">{{ team_progress|percent }}</span><span class="muted small">{{ team_verified }} dari {{ team_denominator }} aktivitas selesai dan terverifikasi</span></div>
+  <div class="card stat-card"><span class="stat-label">Program</span><span class="stat">{{ programs|length }}</span><span class="muted small">program pengembangan</span></div>
+</div>
+<p class="guard">Aktivitas selesai belum berarti tujuan tercapai. Keberhasilan dinilai terpisah dari progres.</p>
+
+<section class="section" aria-labelledby="h-tren">
+  <div class="section-head"><h2 id="h-tren">Perkembangan nilai tiap kompetensi</h2><p>Garis putus-putus menunjukkan standar bila ada.</p></div>
+  <div class="card">{% include "partials/line_chart.svg.html" %}</div>
+</section>
+
+<section class="section" aria-labelledby="h-ubah">
+  <div class="section-head"><h2 id="h-ubah">Perubahan nilai</h2></div>
+  <div class="card flush table-wrap"><table class="table-cards">
+    <thead><tr><th>Kompetensi</th><th class="num">Standar</th><th class="num">Awal</th><th class="num">Terbaru</th><th class="num">Perubahan</th></tr></thead>
+    <tbody>{% for c in changes %}<tr>
+      <td data-label="Kompetensi">{{ c.indicator }}</td>
+      <td class="num" data-label="Standar">{% if c.target is none %}<span class="muted">belum ditetapkan</span>{% else %}{{ c.target|num }}{% endif %}</td>
+      <td class="num" data-label="Awal">{{ c.first[1]|num if c.first[1] is not none else "-" }} <span class="muted small">{{ c.first[0]|period if c.first[0] else "" }}</span></td>
+      <td class="num" data-label="Terbaru">{{ c.latest[1]|num if c.latest[1] is not none else "-" }} <span class="muted small">{{ c.latest[0]|period if c.latest[0] else "" }}</span></td>
+      <td class="num" data-label="Perubahan">{% if c.change is not none %}{{ c.change|signed }}{% else %}<span class="muted">belum ada pengukuran lanjutan</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="section" aria-labelledby="h-prog">
+  <div class="section-head"><h2 id="h-prog">Program berjalan</h2></div>
+  {% if programs %}
+  <div class="card flush table-wrap"><table class="table-cards">
+    <thead><tr><th>Program</th><th>Peserta</th><th>Metode</th><th>Periode</th><th>Status</th></tr></thead>
+    <tbody>{% for pr in programs %}<tr>
+      <td data-label="Program"><a href="/programs/{{ pr.id }}"><strong>{{ pr.title }}</strong></a></td>
+      <td data-label="Peserta">{% for p in pr.participants_list %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td data-label="Metode">{{ pr.method or "-" }}</td>
+      <td data-label="Periode">{{ pr.cycle_label|period if pr.cycle_label else "-" }}</td>
+      <td data-label="Status">{{ badge(pr.status|status_label, 'success' if pr.status == 'selesai' else 'neutral') }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Belum ada program pengembangan", "Buka profil karyawan lalu pilih Rencana pengembangan untuk membuat program.", "/employees", "Pilih karyawan", "plan") }}{% endif %}
+</section>
+{% endblock %}

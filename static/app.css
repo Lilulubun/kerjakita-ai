@@ -311,3 +311,7 @@ fieldset input { width: auto; }
   .card { break-inside: avoid; }
 }
 
+
+/* ---- Dialog (panel tambah) ---- */
+dialog.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-container, 12px); background: var(--color-background-card); color: var(--color-text-primary); padding: var(--sp-5); box-shadow: var(--shadow-high); }
+dialog.dialog::backdrop { background: var(--color-overlay, rgba(0, 0, 0, 0.45)); }

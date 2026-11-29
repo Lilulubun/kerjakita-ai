@@ -1,36 +1,29 @@
 {% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, badge, progress as progress_bar, empty with context %}
 {% block title %}{{ program.title }} · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>{{ program.title }}</h1>
-<p class="muted">Status: <span class="badge">{{ program.status|status_label }}</span>
-  {% if program.method %} · Metode: {{ program.method }}{% endif %}
-  {% if program.cycle_label %} · Periode: {{ program.cycle_label }}{% endif %}
-  {% if program.starts_on %} · {{ program.starts_on }} s.d. {{ program.ends_on or "-" }}{% endif %}</p>
-<p>{{ program.goal or "" }}</p>
-{% if program.success_indicator %}<p><strong>Indikator keberhasilan:</strong> {{ program.success_indicator }}</p>{% endif %}
+{% call page_header(program.title, (program.goal or "Program pengembangan."), [("Rencana pengembangan", "/plans"), (program.title, None)]) %}
+  {{ badge(program.status|status_label) }}
+{% endcall %}
+<p class="muted">{% if program.method %}{{ program.method }}{% endif %}{% if program.cycle_label %} · {{ program.cycle_label|period }}{% endif %}{% if program.starts_on %} · {{ program.starts_on|date }} sampai {{ program.ends_on|date }}{% endif %}</p>
+{% if program.success_indicator %}<p><strong>Tanda berhasil:</strong> {{ program.success_indicator }}</p>{% endif %}
 <div class="grid cols-3">
-  <div class="card stat-card"><span class="stat-label">Progres Pelaksanaan Aktivitas</span><span class="stat">{{ progress|percent }}</span><span class="muted">hanya aktivitas selesai terverifikasi</span></div>
-  <div class="card stat-card"><span class="stat-label">Peserta</span><span class="stat">{{ participants|length }}</span><span class="muted">orang</span></div>
-  <div class="card stat-card"><span class="stat-label">Aktivitas</span><span class="stat">{{ activities|length }}</span><span class="muted">dalam program ini</span></div>
+  <div class="card stat-card"><span class="stat-label">Progres pelaksanaan</span><span class="stat">{{ progress|percent }}</span><span class="muted small">hanya aktivitas yang sudah diverifikasi</span></div>
+  <div class="card stat-card"><span class="stat-label">Peserta</span><span class="stat">{{ participants|length }}</span><span class="muted small">orang</span></div>
+  <div class="card stat-card"><span class="stat-label">Aktivitas</span><span class="stat">{{ activities|length }}</span><span class="muted small">dalam program ini</span></div>
 </div>
-<section class="card">
-  <h2>Peserta</h2>
-  {% if participants %}<ul class="list">{% for p in participants %}<li><a href="/employees/{{ p.id }}">{{ p.name }}</a> <span class="muted">· {{ p.role_name }}</span></li>{% endfor %}</ul>
-  {% else %}<p class="empty">Belum ada peserta.</p>{% endif %}
+<section class="section"><div class="section-head"><h2>Peserta</h2></div>
+  {% if participants %}<div class="card"><ul class="list">{% for p in participants %}<li><a href="/employees/{{ p.id }}">{{ p.name }}</a> <span class="muted">· {{ p.role_name }}</span></li>{% endfor %}</ul></div>
+  {% else %}{{ empty("Belum ada peserta", None, None, None, "users") }}{% endif %}
 </section>
-<section class="card">
-  <h2>Aktivitas</h2>
+<section class="section"><div class="section-head"><h2>Aktivitas</h2></div>
   {% if activities %}
-  <table><thead><tr><th>Aktivitas</th><th>Orang</th><th>Indikator</th><th>Status aktivitas</th><th>Terverifikasi</th><th>Jatuh tempo</th></tr></thead>
-  <tbody>{% for a in activities %}<tr>
-    <td>{{ a.item }}</td>
-    <td><a href="/employees/{{ a.person_id }}">{{ a.person_name }}</a></td>
-    <td>{{ a.indicator_name or "-" }}</td>
-    <td><span class="badge {{ 'success' if a.activity_status == 'selesai terverifikasi' else ('danger' if a.activity_status == 'dibatalkan' else '') }}">{{ a.activity_status|status_label }}</span></td>
-    <td>{{ a.verified_by or "-" }}</td>
-    <td>{{ a.due_on or "-" }}</td>
-  </tr>{% endfor %}</tbody></table>
-  {% else %}<p class="empty">Belum ada aktivitas dalam program ini.</p>{% endif %}
+  <div class="card flush table-wrap"><table class="table-cards">
+    <thead><tr><th>Aktivitas</th><th>Karyawan</th><th>Status</th><th>Tenggat</th></tr></thead>
+    <tbody>{% for a in activities %}<tr>
+      <td data-label="Aktivitas">{{ a.item }}</td><td data-label="Karyawan"><a href="/employees/{{ a.person_id }}">{{ a.person_name }}</a></td>
+      <td data-label="Status">{{ badge(a.activity_status|status_label, 'success' if a.activity_status == 'selesai terverifikasi' else 'neutral') }}</td>
+      <td data-label="Tenggat">{{ a.due_on|date }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ empty("Belum ada aktivitas dalam program ini", None, None, None, "plan") }}{% endif %}
 </section>
-<p><a class="btn" href="/monitoring">← Monitoring pengembangan</a></p>
 {% endblock %}

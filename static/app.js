@@ -96,3 +96,10 @@
     r.addEventListener("click", function (e) { if (!e.target.closest("a")) { var a = r.querySelector("a"); if (a) location.href = a.href; } });
   });
 })();
+
+// Dialog sederhana (tombol buka/tutup).
+document.addEventListener("click", function (e) {
+  var open = e.target.closest("[data-open-dialog]");
+  if (open) { var d = document.querySelector(open.dataset.openDialog); if (d && d.showModal) d.showModal(); return; }
+  if (e.target.closest("[data-close-dialog]")) { var dd = e.target.closest("dialog"); if (dd) dd.close(); }
+});
