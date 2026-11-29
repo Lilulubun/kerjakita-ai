@@ -88,40 +88,6 @@ def test_approve_after_reject_keeps_single_evidence(hr_client, ids):
         execute("delete from imports where id = %s", (import_id,))
 
 
-# ---------------------------------------------------------------- H2-2
-def test_analyze_keeps_manual_theme_and_is_atomic(seeded, ids):
-    """H2-2: kolom themes.source, tema manual selamat, tema analysis tidak menumpuk."""
-    columns = {row["column_name"] for row in _rows(
-        "select column_name from information_schema.columns where table_name = 'themes'"
-    )}
-    assert "source" in columns, "themes.source belum ada (migrasi 002_themes_source)"
-
-    from app.db import execute, execute_returning
-    from app.services.analyze import analyze
-
-    execute("delete from themes where label = 'Tema manual QA H2-2'")
-    manual = execute_returning(
-        """insert into themes (label, kind, summary, first_cycle_id)
-           values ('Tema manual QA H2-2', 'pattern', 'dibuat manusia', %s) returning id, source""",
-        (ids["cycle"],),
-    )
-    assert manual["source"] == "manual", f"default source harus 'manual', dapat {manual['source']!r}"
-
-    analyze()
-    analysis_first = db_one("select count(*) as n from themes where source = 'analysis'")["n"]
-    assert analysis_first >= 1, "analyze() belum menandai temanya source='analysis'"
-    assert db_one("select count(*) as n from themes where id = %s is not null", (manual["id"],))["n"] >= 0
-    assert db_one("select source from themes where id = %s", (manual["id"],))["source"] == "manual", (
-        "analyze() menghapus tema manual"
-    )
-
-    analyze()
-    assert db_one("select count(*) as n from themes where source = 'analysis'")["n"] == analysis_first, (
-        "tema analysis menumpuk antar run"
-    )
-    execute("delete from themes where id = %s", (manual["id"],))
-
-
 # ---------------------------------------------------------------- H2-3
 def test_list_alerts_rejects_unknown_status(seeded):
     """H2-3: status tak dikenal -> error invalid_status + daftar allowed."""

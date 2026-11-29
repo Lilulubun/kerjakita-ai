@@ -482,16 +482,26 @@ def review(import_id: int, approve: bool, reviewer: str = "hr") -> str:
         _audit(cur, reviewer, "impor_disetujui", import_id, {"status": "approved", "diterima": accepted, "dilewati": skipped, "dibuat": created})
         conn.commit()
     if not kind:
-        _after_approval()
+        _after_approval(import_id)
     return "approved"
 
 
-def _after_approval() -> None:
-    """Analisis otomatis setelah data baru masuk (tema + alert + sentimen); gagal tidak membatalkan persetujuan."""
+def _after_approval(import_id: int) -> None:
+    """Analisis otomatis atas periode yang baru diimpor; gagal tidak membatalkan persetujuan."""
     try:
+        from ..db import query
         from .analyze import analyze
 
-        analyze()
+        labels = [
+            r["periode"]
+            for r in query(
+                "select distinct payload->>'periode' as periode from import_rows where import_id = %s and status = 'accepted'",
+                (import_id,),
+            )
+            if r["periode"]
+        ]
+        for label in labels[:5]:
+            analyze(label)
     except Exception:  # noqa: BLE001 - analisis tambahan, bukan bagian transaksi impor
         pass
 
