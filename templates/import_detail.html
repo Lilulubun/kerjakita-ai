@@ -79,7 +79,7 @@
     <td>{{ p.nama or p.person_id or "-" }}{% if p.jabatan %}<br><span class="muted">{{ p.jabatan }}</span>{% endif %}</td>
     <td>{{ p.periode or "-" }}</td>
     <td>{{ (p.peran_penilai|label("rater")) if p.peran_penilai else "-" }}</td>
-    <td>{% if p.ratings %}{% for k, v in p.ratings.items() %}{{ k }}: {{ "-" if v is none else ('%g' % v) }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% elif p.quote %}{{ p.quote }}{% else %}-{% endif %}</td>
+    <td>{% if p.ratings %}{% for k, v in p.ratings.items() %}{{ k }}: {{ "-" if v is none else ('%g' % v) }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% elif p.quote %}{{ p.quote }}{% elif p.title %}{{ p.title }}{% else %}-{% endif %}</td>
     <td><span class="badge {{ 'success' if r.status == 'accepted' else ('danger' if r.status == 'rejected' or r.error else '') }}">{{ {'pending': 'Menunggu', 'accepted': 'Diterima', 'rejected': 'Ditolak'}.get(r.status, r.status) }}</span></td>
     <td>{{ r.error or "-" }}</td>
   </tr>{% endfor %}</tbody></table>

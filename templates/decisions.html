@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Catatan keputusan · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Catatan keputusan</h1>
+<p class="muted">Keputusan HR beserta alasannya, supaya bisa ditelusuri nanti. Agen hanya boleh mengusulkan; keputusan baru berlaku setelah HR menyetujui.</p>
+{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
+{% if pending %}
+<section class="card">
+  <h2>Usulan dari agen menunggu persetujuan</h2>
+  <ul class="list">{% for p in pending %}
+    <li><strong>{{ p.payload.title or "(tanpa judul)" }}</strong>{% if p.payload.rationale %}<p class="muted">{{ p.payload.rationale }}</p>{% endif %}
+      <a class="btn" href="/imports/{{ p.import_id }}">Tinjau dan setujui</a></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+<section class="card">
+  <h2>Catat keputusan baru</h2>
+  <form method="post" action="/decisions" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <label>Keputusan <input name="title" required placeholder="Mis. Tinjau alokasi waktu inspeksi dokumen"></label>
+    <label>Alasan <textarea name="rationale" rows="2" placeholder="Dasar keputusan (bukti, diskusi dengan atasan)"></textarea></label>
+    <label>Terkait karyawan <select name="person_id"><option value="">—</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+    <label>Terkait tema <select name="theme_id"><option value="">—</option>{% for t in themes %}<option value="{{ t.id }}">{{ t.label }}</option>{% endfor %}</select></label>
+    <button class="btn primary" type="submit">Simpan</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Riwayat keputusan</h2>
+  {% if decisions %}
+  <table><thead><tr><th>Waktu</th><th>Keputusan</th><th>Terkait</th><th>Oleh</th></tr></thead>
+  <tbody>{% for d in decisions %}<tr>
+    <td>{{ d.decided_at.strftime("%Y-%m-%d") }}</td>
+    <td><strong>{{ d.title }}</strong>{% if d.rationale %}<br><span class="muted">{{ d.rationale }}</span>{% endif %}</td>
+    <td>{% if d.person_id %}<a href="/employees/{{ d.person_id }}">{{ d.person_name }}</a>{% endif %}{% if d.person_id and d.theme_id %} · {% endif %}{% if d.theme_id %}<a href="/themes/{{ d.theme_id }}">{{ d.theme_label }}</a>{% endif %}{% if not d.person_id and not d.theme_id %}-{% endif %}</td>
+    <td>{{ d.decided_by }}</td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada keputusan tercatat.</p>{% endif %}
+</section>
+{% endblock %}

@@ -175,3 +175,30 @@ def test_setup_page_edit_and_validation(hr_client):
     assert new_role.status_code == 303
     dup = form_post(hr_client, "/setup/roles", page="/setup", data={"name": "jabatan setup uji"})
     assert dup.status_code == 400
+
+
+def test_decision_log_page_create_and_pending(hr_client):
+    from psycopg.types.json import Jsonb
+
+    from app.db import execute_returning
+
+    props = execute_returning(
+        "insert into imports (filename, status, mapping, row_count) values ('decision-proposal','staging',%s,1) returning id",
+        (Jsonb({"kind": "decision_proposal"}),),
+    )
+    execute_returning("insert into import_rows (import_id, payload) values (%s,%s) returning id",
+                      (props["id"], Jsonb({"title": "Usulan agen uji tampil", "rationale": "alasan"})))
+    html = hr_client.get("/decisions").text
+    assert "Usulan agen uji tampil" in html and f"/imports/{props['id']}" in html
+    assert form_post(hr_client, "/decisions", page="/decisions", data={"title": "  "}).status_code == 400
+    ok = form_post(hr_client, "/decisions", page="/decisions", data={"title": "Keputusan HR uji", "rationale": "dasar"})
+    assert ok.status_code == 303
+    assert "Keputusan HR uji" in hr_client.get("/decisions").text
+    assert one("select count(*) as n from audit_log where action = 'keputusan_dicatat'")["n"] >= 1
+
+
+def test_dashboard_shows_agent_recipes(hr_client):
+    html = hr_client.get("/").text
+    assert "Resep agen terpandu" in html
+    title = one("select title from agent_recipes order by sort, id limit 1")["title"]
+    assert title in html

@@ -44,6 +44,12 @@
   {% else %}<p class="empty">Belum ada tema.</p>{% endif %}
 </section>
 <section class="card">
+  <h2>Resep agen terpandu</h2>
+  <p class="muted">Langkah baku yang dapat dijalankan agen HR Anda pada data. Agen hanya bekerja pada data, tidak pernah pada orang; semua tindakan keluar tetap lewat manusia.</p>
+  {% if recipes %}{% for r in recipes %}<details><summary><strong>{{ r.title }}</strong></summary><p class="muted">{{ r.body }}</p></details>{% endfor %}
+  {% else %}<p class="empty">Belum ada resep.</p>{% endif %}
+</section>
+<section class="card">
   <h2>Analisis dan laporan</h2>
   <div class="row">
     <a class="btn" href="/patterns">Pola hasil penilaian</a>
@@ -52,6 +58,7 @@
     <a class="btn" href="/reports">Pusat laporan</a>
     <a class="btn" href="/team-plan">Rencana pengembangan tim</a>
     <a class="btn" href="/reports/basis">Dasar hasil analisis</a>
+    <a class="btn" href="/decisions">Catatan keputusan</a>
   </div>
 </section>
 {% endblock %}

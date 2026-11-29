@@ -36,7 +36,39 @@ def dashboard() -> dict[str, list[dict[str, Any]]]:
         limit 20
         """
     )
-    return {"alerts": alerts, "themes": themes, "actions": actions}
+    return {"alerts": alerts, "themes": themes, "actions": actions, "recipes": agent_recipes()}
+
+
+def decisions_list() -> dict[str, Any]:
+    """Decision log (output 8) + usulan keputusan dari agen (MCP) yang menunggu persetujuan HR."""
+    decisions = query(
+        """
+        select d.*, p.name as person_name, t.label as theme_label
+        from decisions d
+        left join people p on p.id = d.person_id
+        left join themes t on t.id = d.theme_id
+        order by d.decided_at desc, d.id desc
+        """
+    )
+    pending = query(
+        """
+        select i.id as import_id, i.created_at, r.payload
+        from imports i join import_rows r on r.import_id = i.id
+        where i.status = 'staging' and i.mapping->>'kind' = 'decision_proposal'
+        order by i.created_at desc
+        """
+    )
+    return {
+        "decisions": decisions,
+        "pending": pending,
+        "people": people_options(),
+        "themes": query("select id, label from themes order by label"),
+    }
+
+
+def agent_recipes() -> list[dict[str, Any]]:
+    """Resep agent terpandu (output 9)."""
+    return query("select id, title, body from agent_recipes order by sort, id")
 
 
 def employees() -> list[dict[str, Any]]:
