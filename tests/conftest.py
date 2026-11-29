@@ -42,6 +42,10 @@ def _use_test_database() -> None:
         if not exists:
             conn.execute(f'create database "{name}"')
     os.environ["DATABASE_URL"] = url
+    # DB tes selalu mulai bersih supaya tes deterministik (aman: nama sudah dipastikan *_test).
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("drop schema public cascade")
+        conn.execute("create schema public")
     from migrations import migrate
 
     migrate.main()

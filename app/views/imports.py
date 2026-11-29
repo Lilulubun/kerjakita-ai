@@ -48,13 +48,32 @@ async def upload(request: Request, file: UploadFile = File(...), csrf_token: str
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
 
 
+def _detail(import_id: int) -> dict | None:
+    from ..services.imports import preview
+
+    data = repository.import_detail(import_id)
+    if data is None:
+        return None
+    data["plan"] = preview(import_id)
+    data["fields"] = FIELD_CHOICES
+    return data
+
+
+FIELD_CHOICES = [
+    ("nama", "Nama karyawan"), ("jabatan", "Jabatan"), ("periode", "Periode"),
+    ("peran_penilai", "Peran penilai"), ("feedback", "Umpan balik tertulis"),
+    ("indicator", "Indikator (angka)"), ("extra", "Info tambahan"), ("ignore", "Abaikan"),
+]
+
+
 @router.get("/imports/{import_id}", response_class=HTMLResponse)
 def detail(request: Request, import_id: int):
     if not hr_required(request):
         return RedirectResponse("/login", status_code=303)
-    data = repository.import_detail(import_id)
+    data = _detail(import_id)
     if data is None:
         return templates.TemplateResponse(request, "not_found.html", {"what": "impor"}, status_code=404)
+    csrf.token(request)
     return templates.TemplateResponse(request, "import_detail.html", data)
 
 
@@ -69,7 +88,7 @@ def approve(request: Request, import_id: int, csrf_token: str = Form("")):
         review(import_id, approve=True, reviewer=request.session.get("hr", "hr"))
     except ValueError as exc:
         return templates.TemplateResponse(
-            request, "import_detail.html", {**repository.import_detail(import_id), "error": str(exc)}, status_code=400
+            request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400
         )
     return RedirectResponse(f"/imports/{import_id}", status_code=303)
 
@@ -85,6 +104,42 @@ def reject(request: Request, import_id: int, csrf_token: str = Form("")):
         review(import_id, approve=False, reviewer=request.session.get("hr", "hr"))
     except ValueError as exc:
         return templates.TemplateResponse(
-            request, "import_detail.html", {**repository.import_detail(import_id), "error": str(exc)}, status_code=400
+            request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400
         )
+    return RedirectResponse(f"/imports/{import_id}", status_code=303)
+
+
+def _float(value: str | None) -> float | None:
+    value = (value or "").strip().replace(",", ".")
+    if not value:
+        return None
+    return float(value)
+
+
+@router.post("/imports/{import_id}/mapping")
+async def mapping(request: Request, import_id: int):
+    if not hr_required(request):
+        return RedirectResponse("/login", status_code=303)
+    form = await request.form()
+    csrf.check(request, str(form.get("csrf_token", "")))
+    from ..services.imports import remap
+
+    columns = {int(k[4:]): str(v) for k, v in form.items() if k.startswith("col_") and k[4:].isdigit()}
+    indicators: dict[str, dict] = {}
+    for key, value in form.items():
+        for prefix, field in (("tgt_", "target"), ("min_", "scale_min"), ("max_", "scale_max")):
+            if key.startswith(prefix):
+                try:
+                    number = _float(str(value))
+                except ValueError:
+                    return templates.TemplateResponse(
+                        request, "import_detail.html", {**_detail(import_id), "error": f"Angka tidak valid: {value!r}"}, status_code=400
+                    )
+                if field != "target" and number is None:
+                    continue
+                indicators.setdefault(key[len(prefix):], {})[field] = number
+    try:
+        remap(import_id, columns, indicators)
+    except ValueError as exc:
+        return templates.TemplateResponse(request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400)
     return RedirectResponse(f"/imports/{import_id}", status_code=303)

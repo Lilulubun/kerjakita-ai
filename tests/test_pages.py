@@ -104,8 +104,8 @@ def test_upload_valid_xlsx_goes_to_staging(hr_client, ids):
     assert one("select count(*) as n from assessments")["n"] == before_graph, "staging tidak boleh menulis graph"
 
 
-def test_approve_import_with_unknown_person_returns_400(hr_client):
-    """Baris staging dengan nama tak dikenal tidak boleh jadi 500 saat approve."""
+def test_approve_import_with_unknown_person_without_role_skips_row(hr_client):
+    """Baris tanpa jabatan untuk orang tak dikenal tidak boleh jadi 500: baris dilewati, impor tetap selesai."""
     from psycopg.types.json import Jsonb
 
     from app.db import execute_returning, one
@@ -115,11 +115,13 @@ def test_approve_import_with_unknown_person_returns_400(hr_client):
     )
     execute_returning(
         "insert into import_rows (import_id, payload) values (%s,%s) returning id",
-        (head["id"], Jsonb({"nama": "Orang Tidak Ada", "jabatan": "Backend Engineer", "periode": "2026-H1", "peran_penilai": "peer", "ratings": {"Kualitas kode": 4}})),
+        (head["id"], Jsonb({"nama": "Orang Tidak Ada", "periode": "2026-H1", "peran_penilai": "peer", "ratings": {"Ketelitian dokumen": 4}})),
     )
     response = form_post(hr_client, f"/imports/{head['id']}/approve", page="/imports")
-    assert response.status_code == 400, response.text
-    assert one("select status from imports where id = %s", (head["id"],))["status"] == "staging"
+    assert response.status_code == 303, response.text
+    row = one("select status, error from import_rows where import_id = %s", (head["id"],))
+    assert row["status"] == "rejected" and "tidak ada di graph" in row["error"]
+    assert one("select count(*) as n from people where name = 'Orang Tidak Ada'")["n"] == 0
 
 
 def test_template_download_requires_login_and_returns_xlsx(client, hr_client):
