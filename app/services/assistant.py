@@ -85,9 +85,9 @@ def _strength_answer(subject: dict, catalog: dict) -> dict:
     if not rows:
         return _scope_answer(subject, catalog)
     lines = [f"Penilaian 360 {subject['name']} (rata-rata semua peran):"]
-    lines += [f"- {r['indicator']}: {r['avg_rating']}/5 ({r['ratings']} penilaian)" for r in rows]
+    lines += [f"- {r['indicator']}: {r['avg_rating']}/{r['scale_max']:g} ({r['ratings']} penilaian)" for r in rows]
     best, worst = rows[0], rows[-1]
-    lines.append(f"Tertinggi: {best['indicator']} ({best['avg_rating']}/5). Terendah: {worst['indicator']} ({worst['avg_rating']}/5).")
+    lines.append(f"Tertinggi: {best['indicator']} ({best['avg_rating']}/{best['scale_max']:g}). Terendah: {worst['indicator']} ({worst['avg_rating']}/{worst['scale_max']:g}).")
     text = "\n".join(lines)
     suggestions = [
         f"Bukti apa yang mendukung {best['indicator']} {subject['name']}?",

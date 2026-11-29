@@ -335,7 +335,7 @@ def _cycles() -> list[dict[str, Any]]:
 
 def _indicators(role_id: int | None = None) -> list[dict[str, Any]]:
     where, params = ("where role_id = %s", (role_id,)) if role_id is not None else ("", ())
-    return query(f"select id, role_id, name, target from indicators {where} order by id", params)
+    return query(f"select id, role_id, name, target, scale_min, scale_max from indicators {where} order by id", params)
 
 
 def _scale_change_indicators(person_id: int, cycle_id: int) -> set[str]:
@@ -458,7 +458,8 @@ def org_averages() -> dict[str, Any]:
                     per_person.append(avg)
             points.append((c["label"], round(sum(per_person) / len(per_person), 2) if per_person else None))
         series.append({"label": ind["name"], "points": points})
-        table.append({"indicator": ind["name"], "target": ind["target"], "points": points, "excluded_splits": excluded})
+        table.append({"indicator": ind["name"], "target": ind["target"], "points": points, "excluded_splits": excluded,
+                      "scale_min": float(ind["scale_min"]), "scale_max": float(ind["scale_max"])})
     return {"cycles": labels, "series": series, "table": table}
 
 
@@ -476,7 +477,7 @@ def org_patterns() -> dict[str, Any]:
         values = []
         for row in avgs["table"]:
             v = next((val for lab, val in row["points"] if lab == cycle), None)
-            values.append(v if v is not None else 0)
+            values.append(v / row["scale_max"] * 5 if v is not None else 0)
         radar["polygons"].append(
             {"label": cycle, "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"}
         )
@@ -721,7 +722,7 @@ def report_overview() -> dict[str, Any]:
                             role_values[a["assessor_role"]] = float(ratings[ind["name"]])
                 avg = agreed_average(role_values)
                 if avg is not None:
-                    vals[ind["name"]] = avg
+                    vals[ind["name"]] = avg / float(ind["scale_max"]) * 5  # setara skala 1-5 untuk pita
             if vals:
                 mean = sum(vals.values()) / len(vals)
                 if mean < 2:
@@ -742,7 +743,7 @@ def report_overview() -> dict[str, Any]:
         values = []
         for row in avgs["table"]:
             v = next((val for lab, val in row["points"] if lab == cycle), None)
-            values.append(v if v is not None else 0)
+            values.append(v / row["scale_max"] * 5 if v is not None else 0)
         radar["polygons"].append({"label": cycle, "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"})
     return {
         "people_count": people_count,
@@ -837,11 +838,12 @@ def log_audit(actor: str, action: str, entity_type: str, entity_id: int | None, 
 
 def progress(person_id: int) -> dict[str, Any] | None:
     person = one(
-        "select p.id, p.name, r.name as role_name from people p join roles r on r.id = p.role_id where p.id = %s",
+        "select p.id, p.name, p.role_id, r.name as role_name from people p join roles r on r.id = p.role_id where p.id = %s",
         (person_id,),
     )
     if person is None:
         return None
+    scales = {i["name"]: float(i["scale_max"]) for i in _indicators(person["role_id"])}
     averages = query(
         """
         select v.key as indicator, round(avg(v.value::numeric), 2) as avg_rating, count(*) as ratings
@@ -852,4 +854,6 @@ def progress(person_id: int) -> dict[str, Any] | None:
         """,
         (person_id,),
     )
+    for row in averages:
+        row["scale_max"] = scales.get(row["indicator"], 5.0)
     return {"person": person, "averages": averages, "plans": plans(person_id)}
