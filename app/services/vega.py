@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ..copy import period_label
+from ..copy import month_label, period_label
 
 VL = "https://vega.github.io/schema/vega-lite/v6.json"
 VEGA = "https://vega.github.io/schema/vega/v6.json"
@@ -26,6 +26,8 @@ def _axis_top(values: list[float], scale: tuple[float, float] | None) -> tuple[f
     if scale:
         return float(scale[0]), float(scale[1])
     top = max(values or [5.0])
+    if top <= 5 and values and min(values) >= 1:
+        return 1.0, 5.0  # skala 1-5: sumbu mulai dari 1 supaya perbedaan kecil tetap terlihat
     return 0.0, (5.0 if top <= 5 else (10.0 if top <= 10 else (100.0 if top <= 100 else float(math.ceil(top)))))
 
 
@@ -50,7 +52,7 @@ def trend_line(series: list[dict], *, target: float | None = None, scale: tuple[
     }
     layers: list[dict] = []
     if len(periods) > 1:
-        layers.append({"mark": {"type": "line"}, "encoding": {**base, "strokeDash": {"field": "indikator", "type": "nominal"}}})
+        layers.append({"mark": {"type": "line"}, "encoding": {**base, "strokeDash": {"field": "indikator", "type": "nominal", "legend": None}}})
     layers.append({"mark": {"type": "point", "filled": True, "size": 70}, "encoding": base})
     if target is not None:
         layers.append({"mark": {"type": "rule", "strokeDash": [4, 4], "color": SECONDARY},
@@ -76,7 +78,7 @@ def radar(table: list[dict], cycles: list[str]) -> dict | None:
         return None
     colors = [RADAR_COLORS[i % len(RADAR_COLORS)] for i in range(len(cycles))]
     return {
-        "$schema": VEGA, "width": 360, "height": 360, "padding": 56, "autosize": {"type": "none", "contains": "padding"},
+        "$schema": VEGA, "width": 360, "height": 360, "padding": {"left": 140, "right": 140, "top": 40, "bottom": 70}, "autosize": {"type": "none", "contains": "content"},
         "signals": [{"name": "radius", "update": "width / 2"}],
         "data": [
             {"name": "table", "values": rows},
@@ -171,10 +173,10 @@ def stacked_share(sentiment: dict[str, dict[str, int]]) -> dict | None:
 
 def cumulative(monthly: list[dict]) -> dict | None:
     """Penyelesaian aktivitas terverifikasi per bulan (persen kumulatif)."""
-    rows = [{"bulan": m["label"], "urut": i, "persen": round(float(m["percent"]), 1)} for i, m in enumerate(monthly) if m.get("percent") is not None]
+    rows = [{"bulan": month_label(m["label"]), "urut": i, "persen": round(float(m["percent"]), 1)} for i, m in enumerate(monthly) if m.get("percent") is not None]
     if not rows:
         return None
-    x = {"field": "bulan", "type": "ordinal", "sort": {"field": "urut"}, "axis": {"labelAngle": 0}}
+    x = {"field": "bulan", "type": "ordinal", "sort": {"field": "urut"}, "axis": {"labelAngle": -40}}
     y = {"field": "persen", "type": "quantitative", "scale": {"domain": [0, 100]}, "axis": {"format": "d", "labelExpr": "datum.label + '%'"}}
     return {"$schema": VL, "width": "container", "height": 240, "autosize": {"type": "fit", "contains": "padding"},
             "data": {"values": rows},

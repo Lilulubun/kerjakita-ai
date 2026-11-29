@@ -54,7 +54,7 @@
       try { spec = resolve(JSON.parse(el.getAttribute("data-chart"))); } catch (e) { return; }
       var isVega = (spec.$schema || "").indexOf("/vega/") > -1;
       var opts = { actions: false, renderer: "svg", formatLocale: locale, tooltip: { theme: "custom" } };
-      if (!isVega) opts.config = astryxConfig();
+      if (!isVega) opts.config = astryxConfig(); else { el.style.display = "flex"; el.style.justifyContent = "center"; }
       window.vegaEmbed(el, spec, opts)
         .then(function () { var f = el.closest("figure"); if (f) f.classList.add("is-ready"); })
         .catch(function (e) { console.error("grafik gagal", e); });

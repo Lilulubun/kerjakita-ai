@@ -35,3 +35,4 @@ reset-demo:
 	python -c "import os,psycopg; c=psycopg.connect(os.environ['DATABASE_URL'],autocommit=True); c.execute('drop schema public cascade'); c.execute('create schema public')"
 	python -m migrations.migrate
 	python -m app.services.seed
+	python -m app.services.analyze >/dev/null

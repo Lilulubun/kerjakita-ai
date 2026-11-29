@@ -113,3 +113,4 @@ templates.env.filters["signed"] = ui.signed
 templates.env.filters["date"] = ui.long_date
 templates.env.globals["STATUS"] = ui.STATUS
 templates.env.globals["SEVERITY_STATUS"] = ui.SEVERITY_STATUS
+templates.env.filters["month"] = ui.month_label

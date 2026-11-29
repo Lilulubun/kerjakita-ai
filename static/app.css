@@ -342,3 +342,4 @@ a.card-link.stat-card { display: flex; }
 .chart-figure figcaption { color: var(--color-text-secondary); font-size: var(--text-supporting-size, 0.85rem); margin-top: var(--sp-2); }
 .chart-figure details { margin-top: var(--sp-3); }
 .chart-bullet [data-chart] { min-height: 0; max-width: 200px; }
+

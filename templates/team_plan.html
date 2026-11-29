@@ -14,7 +14,7 @@
   <div class="card flush table-wrap"><table class="table-cards">
     <thead><tr><th>Bulan</th><th class="num">Selesai terverifikasi</th><th class="num">Total</th><th>Progres</th></tr></thead>
     <tbody>{% for m in monthly %}<tr>
-      <td data-label="Bulan">{{ m.label }}</td><td class="num" data-label="Selesai">{{ m.done }}</td><td class="num" data-label="Total">{{ m.total }}</td>
+      <td data-label="Bulan">{{ m.label|month }}</td><td class="num" data-label="Selesai">{{ m.done }}</td><td class="num" data-label="Total">{{ m.total }}</td>
       <td data-label="Progres" style="min-width:160px">{{ progress(m.percent, "Progres " ~ m.label) }}<span class="small muted">{{ m.percent|percent }}</span></td>
     </tr>{% endfor %}</tbody></table></div>
 </section>

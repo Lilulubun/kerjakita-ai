@@ -80,3 +80,11 @@ def test_bullet_color_depends_on_target():
     ok = vega.bullet(4.5, 4.0, 1, 5)["layer"][1]["mark"]["color"]
     assert below != ok
     assert len(vega.bullet(3.0, None, 1, 5)["layer"]) == 2, "tanpa standar tidak ada tick"
+
+
+def test_month_labels_friendly():
+    from app.copy import month_label
+
+    assert month_label("2026-07") == "Jul 2026" and month_label("x") == "x"
+    spec = vega.cumulative([{"label": "2026-07", "percent": 25.0}])
+    assert "Jul 2026" in json.dumps(spec)

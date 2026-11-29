@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Any
 
 from ..copy import period_label
-from . import vega
 from ..db import one, query
+from . import vega
 
 
 def dashboard() -> dict[str, list[dict[str, Any]]]:

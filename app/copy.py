@@ -101,3 +101,11 @@ def long_date(value) -> str:
     if isinstance(value, date):
         return f"{value.day} {MONTHS[value.month - 1]} {value.year}"
     return str(value)
+
+
+def month_label(value: str | None) -> str:
+    """'2026-07' -> 'Jul 2026'; lainnya apa adanya."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})", str(value or "").strip())
+    if m and 1 <= int(m.group(2)) <= 12:
+        return f"{MONTHS[int(m.group(2)) - 1]} {m.group(1)}"
+    return str(value) if value else "-"
