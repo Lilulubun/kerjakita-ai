@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan · KerjaKitaAI</title>
+<link rel="stylesheet" href="/static/astryx/theme.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main class="page print-page">
+<button class="btn primary no-print" type="button" onclick="window.print()">Cetak / Simpan sebagai PDF</button>
+<p class="muted no-print">Export PDF native belum tersedia (butuh dependensi baru). Gunakan cetak browser → "Save as PDF".</p>
+{% if kind == "individual" and detail %}
+<h1>Individual Performance Report — {{ detail.person.name }}</h1>
+<p class="muted">{{ detail.person.role_name }} · Data per {{ detail.assessments|length }} assessment.</p>
+<table><thead><tr><th>Siklus</th><th>Peran penilai</th><th>Rating</th><th>Umpan balik</th></tr></thead>
+<tbody>{% for a in detail.assessments %}<tr>
+  <td>{{ a.cycle_label }}</td><td>{{ a.assessor_role }}</td>
+  <td>{% if a.ratings %}<ul class="ratings">{% for name, val in a.ratings.items() %}<li>{{ name }}: {{ val|rating }}</li>{% endfor %}</ul>{% else %}-{% endif %}</td>
+  <td>{{ a.feedback_text or "-" }}</td>
+</tr>{% endfor %}</tbody></table>
+<h2>Rencana pengembangan</h2>
+{% if detail.plans %}<table><thead><tr><th>Rencana</th><th>Status</th><th>Nilai awal</th><th>Nilai kini</th></tr></thead>
+<tbody>{% for p in detail.plans %}<tr><td>{{ p.item }}</td><td>{{ p.status|status_label }}</td><td>{{ p.value_prev|rating }}</td><td>{{ p.value_now|rating }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p>Belum ada rencana pengembangan.</p>{% endif %}
+{% elif kind == "priority" and queue %}
+<h1>Development Priority Report</h1>
+<p class="muted">{{ queue.needs_review }} dari {{ queue.people_count }} karyawan perlu ditinjau.</p>
+<table><thead><tr><th>Temuan</th><th>Orang terdampak</th><th>Alasan</th><th>Dampak</th><th>Prioritas</th><th>Rekomendasi</th></tr></thead>
+<tbody>{% for a in queue.alerts %}<tr>
+  <td>{{ a.theme_label }} ({{ a.cycle_label }})</td>
+  <td>{% for p in a.people %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+  <td>{% for f in a.flags %}{{ f.label }} ({{ f.indicator }}): {{ f.reason }}; {% endfor %}</td>
+  <td>{{ a.impact|status_label if a.impact else "belum dinilai" }}</td>
+  <td>{{ a.priority|status_label if a.priority else "belum dinilai" }}</td>
+  <td>{{ a.action }}</td>
+</tr>{% endfor %}</tbody></table>
+{% elif kind == "idp" and plan %}
+<h1>Individual Development Plan (IDP) — {{ plan.person.name }}</h1>
+<p class="muted">{{ plan.person.role_name }} · Progres Pelaksanaan Aktivitas: {{ plan.progress|percent }}.</p>
+<table><thead><tr><th>Aktivitas</th><th>Indikator</th><th>Status aktivitas</th><th>Jatuh tempo</th></tr></thead>
+<tbody>{% for a in plan.activities %}<tr>
+  <td>{{ a.item }}</td><td>{{ a.indicator_name or "-" }}</td>
+  <td>{{ a.activity_status|status_label }}</td><td>{{ a.due_on or "-" }}</td>
+</tr>{% endfor %}</tbody></table>
+<p class="muted">Draf ini menjadi sah setelah persetujuan manusia. Progres mengukur penyelesaian aktivitas, bukan tercapainya tujuan.</p>
+{% elif kind == "progress" and monitoring %}
+<h1>Development Progress Report</h1>
+<p class="muted">Progres tim: {{ monitoring.team_progress|percent }} ({{ monitoring.team_verified }} dari {{ monitoring.team_denominator }} aktivitas terverifikasi).</p>
+<table><thead><tr><th>Kompetensi</th><th>Standar</th><th>Skor awal</th><th>Skor terbaru</th><th>Perubahan</th></tr></thead>
+<tbody>{% for c in monitoring.changes %}<tr>
+  <td>{{ c.indicator }}</td><td>{{ c.target|rating }}</td>
+  <td>{{ c.first[1]|rating if c.first[1] is not none else "—" }}</td>
+  <td>{{ c.latest[1]|rating if c.latest[1] is not none else "—" }}</td>
+  <td>{% if c.change is not none %}{{ "%+.1f"|format(c.change) }}{% else %}belum tersedia{% endif %}</td>
+</tr>{% endfor %}</tbody></table>
+{% if history %}
+<h2>Riwayat {{ history.person.name }}</h2>
+<table><thead><tr><th>Kompetensi</th><th>Standar</th>{% for c in history.cycles %}<th>{{ c }}</th>{% endfor %}<th>Perubahan</th></tr></thead>
+<tbody>{% for row in history.table %}<tr>
+  <td>{{ row.indicator }}</td><td>{{ row.target|rating }}</td>
+  {% for lab, val in row.points %}<td>{{ val|rating if val is not none else "—" }}</td>{% endfor %}
+  <td>{% if row.change is not none %}{{ "%+.1f"|format(row.change) }}{% else %}belum tersedia{% endif %}</td>
+</tr>{% endfor %}</tbody></table>
+{% endif %}
+{% elif kind == "org" and overview %}
+<h1>Organizational Development Report</h1>
+<p class="muted">{{ overview.people_count }} karyawan; {{ overview.needs_review }} perlu ditinjau.</p>
+<table><thead><tr><th>Pita kinerja</th><th>Orang</th></tr></thead>
+<tbody>{% for label, count in overview.bands.items() %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}</tbody></table>
+<h2>Tren organisasi</h2>
+<table><thead><tr><th>Kompetensi</th><th>Standar</th>{% for c in overview.cycles %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in overview.trend_table %}<tr>
+  <td>{{ row.indicator }}</td><td>{{ row.target|rating }}</td>
+  {% for lab, val in row.points %}<td>{{ val|rating if val is not none else "—" }}</td>{% endfor %}
+</tr>{% endfor %}</tbody></table>
+{% endif %}
+<p class="muted">Laporan ini dibuat dari data yang ada; tanpa komentar, tidak ada narasi. Bukan keputusan promosi, reward, atau sanksi.</p>
+</main>
+</body>
+</html>

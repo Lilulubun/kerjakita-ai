@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Pola hasil penilaian · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Pola Hasil Penilaian</h1>
+<p class="muted">Pola level organisasi per kompetensi ({{ total_feedback }} feedback relevan). Jangan samakan jumlah komentar dengan jumlah orang atau kejadian.</p>
+<section class="card">
+  <h2>Radar per kompetensi</h2>
+  {% include "partials/radar.svg.html" %}
+  <p class="muted">Nilai = rata-rata per indikator per periode. Orang yang peran penilainya berselisih ≥ 2 poin dikeluarkan dari rata-rata indikator itu.</p>
+</section>
+<section class="card">
+  <h2>Distribusi Feedback per peran penilai</h2>
+  {% if sentiment %}
+  <table><thead><tr><th>Peran penilai</th><th>Positif</th><th>Netral</th><th>Perlu perhatian</th><th>Total</th></tr></thead>
+  <tbody>{% for role, d in sentiment.items() %}<tr>
+    <td>{{ role }}</td>
+    {% set total = d["positif"] + d["netral"] + d["perlu perhatian"] %}
+    <td>{{ d["positif"] }} ({{ "%.0f"|format(d["positif"] / total * 100) if total else 0 }}%)</td>
+    <td>{{ d["netral"] }} ({{ "%.0f"|format(d["netral"] / total * 100) if total else 0 }}%)</td>
+    <td>{{ d["perlu perhatian"] }} ({{ "%.0f"|format(d["perlu perhatian"] / total * 100) if total else 0 }}%)</td>
+    <td>{{ total }}</td>
+  </tr>{% endfor %}</tbody></table>
+  <p class="muted">Sentimen diklasifikasi aturan deterministik (kata kunci Bahasa Indonesia). Distribusi ini agregat organisasi — kelompok kecil tidak dibuka identitasnya.</p>
+  {% else %}<p class="empty">Belum ada sentimen terklasifikasi. Jalankan analisis (<code>make analyze</code>) untuk mengisi sentimen dari feedback.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Tren Skor Tim</h2>
+  {% set chart = trend_chart %}
+  {% include "partials/line_chart.svg.html" %}
+</section>
+<section class="card">
+  <h2>Tema Temuan Utama</h2>
+  {% if themes %}
+  <table><thead><tr><th>Tema</th><th>Jenis</th><th>Bukti</th><th>Frekuensi</th></tr></thead>
+  <tbody>{% for t in themes %}<tr>
+    <td><a href="/themes/{{ t.id }}">{{ t.label }}</a></td>
+    <td><span class="badge {{ 'success' if t.kind == 'strength' else ('danger' if t.kind == 'risk' else '') }}">{{ t.kind }}</span></td>
+    <td>{{ t.evidence_count }}</td>
+    <td>{% if total_feedback %}{{ "%.0f"|format(t.evidence_count / total_feedback * 100) }}%{% else %}—{% endif %}</td>
+  </tr>{% endfor %}</tbody></table>
+  <p class="muted">Frekuensi tema = feedback unik terkait tema / total feedback relevan. Multi-label bisa membuat total lintas tema &gt; 100%.</p>
+  {% else %}<p class="empty">Belum ada tema.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Rangkuman AI &amp; Rekomendasi Tindak Lanjut</h2>
+  <p>Tema paling sering muncul: {% if themes %}<strong>{{ themes[0].label }}</strong> ({{ themes[0].evidence_count }} bukti).{% else %}belum ada tema.{% endif %}</p>
+  <p class="muted">Ringkasan ini memakai tema dan bukti yang sudah ada; tanpa komentar, tidak ada narasi. Tindak lanjut diputuskan manusia — sistem tidak memberi rekomendasi otomatis tanpa penyebab yang memadai.</p>
+</section>
+{% endblock %}

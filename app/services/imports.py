@@ -16,9 +16,9 @@ ASSESSOR_ROLES = ("self", "peer", "manager", "report")
 def build_template() -> bytes:
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.append(CORE_COLUMNS + ["rating_Kualitas kode", "rating_Dokumentasi API", "rating_Kolaborasi tim"])
-    ws.append(["Andi Pratama", "Backend Engineer", "2026-H2", "manager", "Dokumentasi membaik di H2, RFC sekarang rutin.", 4, 3, 5])
-    ws.append(["Budi Santoso", "Backend Engineer", "2026-H2", "peer", "Review PR cepat, catatan keputusan perlu lebih rapi.", 4, 3, 4])
+    ws.append(CORE_COLUMNS + ["rating_Ketelitian dokumen", "rating_Komunikasi klien", "rating_Pengelolaan peluang", "rating_Kolaborasi lintas tim"])
+    ws.append(["Ana", "Business Development", "2026-H2", "manager", "Dokumen keputusan mulai lengkap setelah template diterapkan.", 3, 4, 3, 4])
+    ws.append(["Budi Santoso", "Business Development", "2026-H2", "peer", "Komunikasi ke klien cepat, tindak lanjut peluang perlu lebih rapi.", 3, 4, 3, 4])
     bio = io.BytesIO()
     wb.save(bio)
     return bio.getvalue()
@@ -101,6 +101,10 @@ def review(import_id: int, approve: bool, reviewer: str = "hr") -> str:
         if not approve:
             cur.execute("update imports set status = 'rejected', reviewed_at = now() where id = %s", (import_id,))
             cur.execute("update import_rows set status = 'rejected' where import_id = %s and status = 'pending'", (import_id,))
+            cur.execute(
+                "insert into audit_log (actor, action, entity_type, entity_id, detail) values (%s, %s, %s, %s, %s::jsonb)",
+                (reviewer, "impor_ditolak", "import", import_id, '{"status": "rejected"}'),
+            )
             conn.commit()
             return "rejected"
         cur.execute("select payload from import_rows where import_id = %s order by id", (import_id,))
@@ -139,6 +143,10 @@ def review(import_id: int, approve: bool, reviewer: str = "hr") -> str:
                 )
         cur.execute("update import_rows set status = 'accepted' where import_id = %s", (import_id,))
         cur.execute("update imports set status = 'approved', reviewed_at = now() where id = %s", (import_id,))
+        cur.execute(
+            "insert into audit_log (actor, action, entity_type, entity_id, detail) values (%s, %s, %s, %s, %s::jsonb)",
+            (reviewer, "impor_disetujui", "import", import_id, '{"status": "approved"}'),
+        )
         conn.commit()
     return "approved"
 

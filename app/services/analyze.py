@@ -5,6 +5,7 @@ from collections import Counter
 
 from .. import ai, config
 from ..db import connect, query
+from .sentiment import classify
 
 SCHEMA = {"type": "object", "properties": {"themes": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "kind": {"type": "string"}, "summary": {"type": "string"}}, "required": ["label", "kind", "summary"], "additionalProperties": False}}}, "required": ["themes"], "additionalProperties": False}
 
@@ -78,7 +79,34 @@ def analyze(cycle_label: str | None = None) -> dict:
                 (theme_id, cycle["id"], t["summary"], theme_id, cycle["id"]),
             )
         conn.commit()
-    return {"cycle": label, "themes": themes, "source": source}
+    classified = analyze_sentiments()
+    return {"cycle": label, "themes": themes, "source": source, "sentiments_classified": classified}
+
+
+def analyze_sentiments() -> int:
+    """Klasifikasikan sentimen semua assessment ber-feedback yang belum punya
+    sentimen, memakai aturan deterministik (sentiment_source='aturan').
+
+    Mengembalikan jumlah baris yang diklasifikasi. Teks kosong tidak punya
+    sentimen (tetap NULL), bukan netral.
+    """
+    rows = query(
+        "select id, feedback_text from assessments where sentiment is null "
+        "and feedback_text is not null and feedback_text <> ''"
+    )
+    done = 0
+    with connect() as conn, conn.cursor() as cur:
+        for r in rows:
+            sentiment = classify(r["feedback_text"])
+            if sentiment is None:
+                continue
+            cur.execute(
+                "update assessments set sentiment = %s, sentiment_source = 'aturan' where id = %s",
+                (sentiment, r["id"]),
+            )
+            done += 1
+        conn.commit()
+    return done
 
 
 if __name__ == "__main__":
