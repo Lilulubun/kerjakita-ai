@@ -1,16 +1,32 @@
 {% extends "base.html" %}
+{% from "partials/ui.html" import icon, page_header, empty, csrf with context %}
 {% block title %}Asisten · KerjaKitaAI{% endblock %}
 {% block content %}
-<h1>Asisten</h1>
-<p class="muted">Tanya data karyawan, tema, atau bukti. Jawaban selalu disertai kutipan dari graph.</p>
-<section class="card">
-  <form hx-post="/assistant/ask" hx-target="#answer" hx-swap="innerHTML" class="stack">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <label>Pertanyaan <textarea name="question" rows="2" required placeholder="Contoh: bagaimana perkembangan dokumentasi Budi?">{{ question }}</textarea></label>
-    <button class="btn primary" type="submit">Tanya</button>
-  </form>
-</section>
-<section id="answer" aria-live="polite">
-  {% if answer %}{% include "partials/answer.html" %}{% endif %}
-</section>
+{% call page_header("Asisten", "Tanyakan apa saja tentang karyawan, tema, atau bukti. Jawaban hanya berasal dari data yang sudah masuk dan selalu menyertakan kutipan.") %}{% endcall %}
+
+<div id="chat" class="chat" aria-live="polite">
+  {% for m in messages if m.role in ("user", "assistant") %}
+    {% if m.role == "user" %}<div class="bubble user">{{ m.content.text }}</div>
+    {% else %}<div class="bubble bot answer"><p class="answer-text">{{ m.content.text }}</p>
+      {% if m.content.citations %}<ul class="list">{% for s in m.content.citations %}<li><blockquote class="quote">{{ s.quote }}</blockquote><span class="chips">{% for part in [s.person_name, s.theme_label, s.assessor_role] if part %}<span class="cite">{{ part }}</span>{% endfor %}</span></li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+  {% endfor %}
+  {% if not messages %}
+  <div class="card" id="mulai">
+    <h2>Mulai dari salah satu pertanyaan ini</h2>
+    <div class="chips" style="margin-top:var(--sp-3)">
+      {% for q in ["Siapa saja karyawan?", "Ana bagus di aspek apa?", "Bagaimana komunikasi klien Budi Santoso?", "Bagaimana dokumentasi keputusan di tim?"] %}
+      <button class="chip" type="button" hx-post="/assistant/ask" hx-vals='{"question": "{{ q }}"}' hx-include="[name=csrf_token]" hx-target="#chat" hx-swap="beforeend" hx-indicator="#mencari">{{ q }}</button>
+      {% endfor %}
+    </div>
+    <p class="muted small" style="margin-top:var(--sp-3)">Asisten tidak menebak. Bila datanya tidak ada, ia akan mengatakannya.</p>
+  </div>
+  {% endif %}
+</div>
+<p id="mencari" class="htmx-indicator muted" role="status">{{ icon('search', 16) }} Sedang mencari di data Anda…</p>
+
+<form class="card composer stack" hx-post="/assistant/ask" hx-target="#chat" hx-swap="beforeend" hx-indicator="#mencari" hx-on::after-request="if(event.detail.successful){this.reset(); var m=document.getElementById('mulai'); if(m) m.remove(); window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});}">
+  {{ csrf() }}
+  <label><span class="sr-only">Pertanyaan Anda</span><textarea name="question" rows="2" required placeholder="Tulis pertanyaan, mis. “Bagaimana komunikasi klien Budi Santoso?”">{{ question }}</textarea></label>
+  <div class="row" style="justify-content:space-between"><span class="guard">Bahan diskusi pengembangan, bukan dasar promosi atau sanksi.</span><button class="btn primary" type="submit">{{ icon('chat', 18) }}Tanya</button></div>
+</form>
 {% endblock %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Tidak ditemukan{% endblock %}
+{% from "partials/ui.html" import empty with context %}
+{% block title %}Tidak ditemukan · KerjaKitaAI{% endblock %}
 {% block content %}
-<section class="card"><h1>Tidak ditemukan</h1><p class="muted">Data {{ what }} yang kamu cari tidak ada.</p><a class="btn" href="/">Kembali ke dashboard</a></section>
+{{ empty("Data tidak ditemukan", "Data " ~ what ~ " yang Anda cari tidak ada atau sudah dihapus.", "/", "Kembali ke Beranda", "search") }}
 {% endblock %}
