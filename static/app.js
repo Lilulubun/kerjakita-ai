@@ -18,6 +18,7 @@
       root.setAttribute("data-theme", next);
       try { localStorage.setItem("kk-theme", next); } catch (e) {}
       syncThemeIcons();
+      document.dispatchEvent(new Event("kk:theme"));
       return;
     }
     if (t.closest("[data-menu-toggle]")) { document.body.classList.toggle("nav-open"); return; }
