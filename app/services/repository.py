@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..copy import period_label
 from ..db import one, query
 
 
@@ -604,7 +605,7 @@ def org_patterns() -> dict[str, Any]:
             v = next((val for lab, val in row["points"] if lab == cycle), None)
             values.append(v / row["scale_max"] * 5 if v is not None else 0)
         radar["polygons"].append(
-            {"label": cycle, "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"}
+            {"label": period_label(cycle), "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"}
         )
     sentiment_rows = query("select assessor_role, sentiment from assessments where sentiment is not null")
     themes = query(
@@ -902,7 +903,7 @@ def report_overview() -> dict[str, Any]:
         for row in avgs["table"]:
             v = next((val for lab, val in row["points"] if lab == cycle), None)
             values.append(v / row["scale_max"] * 5 if v is not None else 0)
-        radar["polygons"].append({"label": cycle, "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"})
+        radar["polygons"].append({"label": period_label(cycle), "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"})
     return {
         "people_count": people_count,
         "needs_review": needs_review,

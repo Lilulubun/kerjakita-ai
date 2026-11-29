@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 
+from ..copy import period_label
+
 SERIES_CLASSES = ["series-0", "series-1", "series-2", "series-3", "series-4"]
 
 
@@ -51,7 +53,7 @@ def line_chart(
                 "points": " ".join(pts),
                 "class": SERIES_CLASSES[idx % len(SERIES_CLASSES)],
                 "dots": [
-                    {"cx": round(x(i), 1), "cy": round(y(v), 1), "label": labels[i]}
+                    {"cx": round(x(i), 1), "cy": round(y(v), 1), "label": period_label(labels[i])}
                     for i, (_, v) in enumerate(s["points"])
                     if v is not None
                 ],
@@ -62,7 +64,7 @@ def line_chart(
         "width": width,
         "height": height,
         "series": out_series,
-        "x_labels": [{"x": round(x(i), 1), "label": lab} for i, lab in enumerate(labels)],
+        "x_labels": [{"x": round(x(i), 1), "label": period_label(lab)} for i, lab in enumerate(labels)],
         "y_ticks": [{"y": round(y(t), 1), "label": f"{t:g}"} for t in ticks],
         "x_axis_y": pad_t + inner_h,
     }
