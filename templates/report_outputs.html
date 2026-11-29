@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Pilihan output laporan · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Pusat Laporan — Pilihan Output</h1>
+<p class="muted">Pilih satu dari 5 jenis laporan dan lihat pratinjaunya. Setiap laporan menyebut periode dan cakupan datanya.</p>
+<nav class="tabs" aria-label="Tab laporan">
+  <a href="/reports">Gambaran Organisasi</a>
+  <a href="/reports/outputs">Pilihan Output</a>
+  <a href="/reports/basis">Dasar Hasil Analisis</a>
+</nav>
+<div class="grid">
+{% for rt in report_types %}
+  <section class="card">
+    <h2>{{ rt.title }}</h2>
+    <p>{{ rt.desc }}</p>
+    {% if rt.key == "individual" %}
+      <p class="muted">Pratinjau: {{ people|length }} karyawan. Pilih orang untuk melihat laporannya.</p>
+      <ul class="ratings">{% for p in people[:4] %}<li><a href="/reports/print?kind=individual&person_id={{ p.id }}">{{ p.name }}</a> — {{ p.role_name }}</li>{% endfor %}</ul>
+    {% elif rt.key == "priority" %}
+      <p class="muted">Pratinjau: {{ queue.needs_review }} dari {{ queue.people_count }} karyawan perlu ditinjau; {{ queue.alerts|length }} temuan terbuka.</p>
+      <a class="btn" href="/reports/print?kind=priority">Lihat Laporan</a>
+    {% elif rt.key == "idp" %}
+      <p class="muted">Pratinjau: pilih orang untuk melihat rencana pengembangannya.</p>
+      <ul class="ratings">{% for p in people[:4] %}<li><a href="/reports/print?kind=idp&person_id={{ p.id }}">{{ p.name }}</a></li>{% endfor %}</ul>
+    {% elif rt.key == "progress" %}
+      <p class="muted">Pratinjau: progres tim {{ monitoring.team_progress|percent }} ({{ monitoring.team_verified }} dari {{ monitoring.team_denominator }} aktivitas terverifikasi).</p>
+      <a class="btn" href="/reports/print?kind=progress">Lihat Laporan</a>
+    {% elif rt.key == "org" %}
+      <p class="muted">Pratinjau: {{ queue.people_count }} karyawan; {{ queue.needs_review }} perlu ditinjau.</p>
+      <a class="btn" href="/reports/print?kind=org">Lihat Laporan</a>
+    {% endif %}
+  </section>
+{% endfor %}
+</div>
+<p class="muted">Laporan tidak dibuat tanpa data: tanpa komentar, tidak ada narasi.</p>
+{% endblock %}

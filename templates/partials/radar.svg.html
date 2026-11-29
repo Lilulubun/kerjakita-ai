@@ -1,0 +1,15 @@
+{# Radar per kompetensi (data dari app/services/charts.py: radar_polygon/radar_axes). #}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340" class="graph-svg chart-radar" role="img" aria-label="Radar per kompetensi">
+  {% for a in radar.axes %}
+  <line x1="{{ radar.cx }}" y1="{{ radar.cy }}" x2="{{ a.x2 }}" y2="{{ a.y2 }}" class="grid-line"></line>
+  <text x="{{ a.lx }}" y="{{ a.ly }}" class="node-label" text-anchor="middle">{{ radar.labels[loop.index0] }}</text>
+  {% endfor %}
+  <circle cx="{{ radar.cx }}" cy="{{ radar.cy }}" r="{{ radar.r * 0.5 }}" fill="none" class="radar-ring"></circle>
+  <circle cx="{{ radar.cx }}" cy="{{ radar.cy }}" r="{{ radar.r }}" fill="none" class="radar-ring"></circle>
+  {% for p in radar.polygons %}
+  <polygon points="{{ p.points }}" class="radar-poly {{ p.class }}"></polygon>
+  {% endfor %}
+</svg>
+<div class="legend">
+  {% for p in radar.polygons %}<span class="legend-item"><span class="swatch {{ p.class }}"></span>{{ p.label }}</span>{% endfor %}
+</div>

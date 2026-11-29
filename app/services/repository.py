@@ -283,15 +283,539 @@ def plans(person_id: int | None = None) -> list[dict[str, Any]]:
     return query(
         f"""
         select p.id, p.person_id, pe.name as person_name, p.item, i.name as indicator_name,
-               p.status, p.value_prev, p.value_now, p.due_on, c.label as cycle_label
+               p.status, p.activity_status, p.verified_by, p.verified_at,
+               p.program_id, pr.title as program_title,
+               p.value_prev, p.value_now, p.due_on, c.label as cycle_label
         from plans p
         join people pe on pe.id = p.person_id
         join cycles c on c.id = p.cycle_id
         left join indicators i on i.id = p.indicator_id
+        left join programs pr on pr.id = p.program_id
         {where}
         order by p.due_on nulls last, p.id
         """,
         params,
+    )
+
+
+def _assessments(person_id: int | None = None) -> list[dict[str, Any]]:
+    where, params = ("where a.person_id = %s", (person_id,)) if person_id is not None else ("", ())
+    return query(
+        f"""
+        select a.person_id, a.cycle_id, c.label as cycle, a.assessor_role, a.ratings,
+               a.feedback_text, a.sentiment
+        from assessments a
+        join cycles c on c.id = a.cycle_id
+        {where}
+        order by c.starts_on, a.assessor_role
+        """,
+        params,
+    )
+
+
+def _cycles() -> list[dict[str, Any]]:
+    return query("select id, label from cycles order by starts_on")
+
+
+def _indicators(role_id: int | None = None) -> list[dict[str, Any]]:
+    where, params = ("where role_id = %s", (role_id,)) if role_id is not None else ("", ())
+    return query(f"select id, role_id, name, target from indicators {where} order by id", params)
+
+
+def _scale_change_indicators(person_id: int, cycle_id: int) -> set[str]:
+    """Indikator yang skalanya berubah untuk satu orang pada satu periode.
+
+    Diturunkan dari bukti pada tema 'Perubahan skala penilaian': kutipan yang
+    menyebut nama indikator. Heuristik yang jujur — tidak ada kolom khusus di
+    skema 001 untuk perubahan skala (lihat docstring seed).
+    """
+    rows = query(
+        """
+        select e.quote
+        from evidence e
+        join themes t on t.id = e.theme_id
+        where e.person_id = %s and e.cycle_id = %s and t.label ilike %s
+        """,
+        (person_id, cycle_id, "perubahan skala%"),
+    )
+    found: set[str] = set()
+    names = [r["name"] for r in query("select name from indicators")]
+    for row in rows:
+        quote = (row["quote"] or "").lower()
+        for name in names:
+            if name.lower() in quote:
+                found.add(name)
+    return found
+
+
+def person_history(person_id: int) -> dict[str, Any] | None:
+    """Tren skor satu orang lintas periode (layar 2 Riwayat Penilaian)."""
+    from .charts import line_chart
+    from .flags import score_change
+
+    person = one(
+        "select p.*, r.name as role_name from people p join roles r on r.id = p.role_id where p.id = %s",
+        (person_id,),
+    )
+    if person is None:
+        return None
+    cycles = _cycles()
+    labels = [c["label"] for c in cycles]
+    indicators = _indicators(person["role_id"])
+    assessments = _assessments(person_id)
+    series = []
+    table = []
+    for ind in indicators:
+        points = []
+        blocked_cycles = []
+        for c in cycles:
+            values = {}
+            for a in assessments:
+                if a["cycle_id"] == c["id"]:
+                    ratings = a.get("ratings") or {}
+                    if ind["name"] in ratings and ratings[ind["name"]] is not None:
+                        values[a["assessor_role"]] = float(ratings[ind["name"]])
+            avg = None
+            if values and max(values.values()) - min(values.values()) < 2:
+                avg = round(sum(values.values()) / len(values), 2)
+            blocked = ind["name"] in _scale_change_indicators(person_id, c["id"])
+            if blocked:
+                blocked_cycles.append(c["label"])
+            points.append((c["label"], None if blocked else avg))
+        series.append({"label": ind["name"], "points": points})
+        change = score_change([(lab, v) for lab, v in points])
+        table.append(
+            {
+                "indicator": ind["name"],
+                "target": ind["target"],
+                "points": points,
+                "change": change,
+                "blocked": blocked_cycles,
+            }
+        )
+    return {
+        "person": person,
+        "cycles": labels,
+        "chart": line_chart(series),
+        "table": table,
+        "plans": plans(person_id),
+    }
+
+
+def org_averages() -> dict[str, Any]:
+    """Rata-rata organisasi per indikator per periode (dipakai layar 3, 5, 6).
+
+    Rata-rata dihitung dari rata-rata sepakat per orang; orang-indikator yang
+    peran penilainya berselisih >= 2 poin dikeluarkan dari rata-rata itu dan
+    dicatat jumlahnya.
+    """
+    from .flags import agreed_average
+
+    cycles = _cycles()
+    labels = [c["label"] for c in cycles]
+    indicators = _indicators()
+    by_role: dict[int, list[str]] = {}
+    for ind in indicators:
+        by_role.setdefault(ind["role_id"], []).append(ind["name"])
+    assessments = _assessments()
+    people = query("select id, role_id from people")
+    series = []
+    table = []
+    for ind in indicators:
+        points = []
+        excluded = 0
+        for c in cycles:
+            per_person = []
+            for p in people:
+                if p["role_id"] != ind["role_id"]:
+                    continue
+                values = {}
+                for a in assessments:
+                    if a["person_id"] == p["id"] and a["cycle_id"] == c["id"]:
+                        ratings = a.get("ratings") or {}
+                        if ind["name"] in ratings and ratings[ind["name"]] is not None:
+                            values[a["assessor_role"]] = float(ratings[ind["name"]])
+                avg = agreed_average(values)
+                if values and avg is None:
+                    excluded += 1
+                elif avg is not None:
+                    per_person.append(avg)
+            points.append((c["label"], round(sum(per_person) / len(per_person), 2) if per_person else None))
+        series.append({"label": ind["name"], "points": points})
+        table.append({"indicator": ind["name"], "target": ind["target"], "points": points, "excluded_splits": excluded})
+    return {"cycles": labels, "series": series, "table": table}
+
+
+def org_patterns() -> dict[str, Any]:
+    """Pola hasil penilaian level organisasi (layar 3)."""
+    from .charts import line_chart, radar_axes, radar_polygon
+    from .sentiment import distribution
+
+    avgs = org_averages()
+    indicators = _indicators()
+    names = [i["name"] for i in indicators]
+    # Radar: satu poligon per periode atas rata-rata indikator.
+    radar = {"cx": 200, "cy": 170, "r": 130, "axes": radar_axes(len(names), 200, 170, 130), "labels": names, "polygons": []}
+    for idx, cycle in enumerate(avgs["cycles"]):
+        values = []
+        for row in avgs["table"]:
+            v = next((val for lab, val in row["points"] if lab == cycle), None)
+            values.append(v if v is not None else 0)
+        radar["polygons"].append(
+            {"label": cycle, "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"}
+        )
+    sentiment_rows = query("select assessor_role, sentiment from assessments where sentiment is not null")
+    themes = query(
+        """
+        select t.id, t.label, t.kind, t.summary,
+               (select count(*) from theme_evidence te where te.theme_id = t.id) as evidence_count
+        from themes t order by evidence_count desc, t.label
+        """
+    )
+    total_feedback = one("select count(*) as n from assessments where feedback_text is not null and feedback_text <> ''")["n"]
+    return {
+        "cycles": avgs["cycles"],
+        "radar": radar,
+        "trend_chart": line_chart(avgs["series"]),
+        "trend_table": avgs["table"],
+        "sentiment": distribution(sentiment_rows),
+        "themes": themes,
+        "total_feedback": total_feedback,
+    }
+
+
+def all_review_flags() -> list[dict[str, Any]]:
+    """Semua flag review V4 §7 untuk semua orang (dipakai layar 4 dan 6)."""
+    from .flags import review_flags
+
+    cycles = _cycles()
+    labels = [c["label"] for c in cycles]
+    people = query("select id, role_id from people order by id")
+    assessments = _assessments()
+    out: list[dict[str, Any]] = []
+    for p in people:
+        indicators = {i["name"]: (float(i["target"]) if i["target"] is not None else None) for i in _indicators(p["role_id"])}
+        scale_changes = set()
+        for c in cycles:
+            for name in _scale_change_indicators(p["id"], c["id"]):
+                scale_changes.add((p["id"], name, c["label"]))
+        out.extend(review_flags(p["id"], labels, assessments, indicators, scale_changes))
+    return out
+
+
+def review_queue() -> dict[str, Any]:
+    """Antrean review: alert terbuka + flag yang menjelaskan tiap alert (layar 4)."""
+    flags = all_review_flags()
+    alerts = query(
+        """
+        select a.*, t.label as theme_label, t.kind as theme_kind, c.label as cycle_label
+        from alerts a
+        join themes t on t.id = a.theme_id
+        join cycles c on c.id = a.cycle_id
+        where a.status = 'open'
+        order by case a.severity when 'high' then 0 when 'medium' then 1 else 2 end, a.created_at desc
+        """
+    )
+    for alert in alerts:
+        affected = query(
+            """
+            select distinct p.id, p.name
+            from evidence e
+            join people p on p.id = e.person_id
+            where e.theme_id = %s and e.cycle_id = %s
+            order by p.name
+            """,
+            (alert["theme_id"], alert["cycle_id"]),
+        )
+        alert["people"] = affected
+        alert["flags"] = [
+            f for f in flags if f["person_id"] in {p["id"] for p in affected} and f["kind"] != "perkembangan_positif"
+        ][:3]
+    people_count = one("select count(*) as n from people")["n"]
+    from collections import Counter
+
+    top = Counter(f["kind"] for f in flags).most_common(1)
+    return {
+        "alerts": alerts,
+        "flags": flags,
+        "needs_review": len({f["person_id"] for f in flags if f["kind"] != "perkembangan_positif"}),
+        "people_count": people_count,
+        "top_flag_kind": top[0][0] if top else None,
+        "top_flag_count": top[0][1] if top else 0,
+    }
+
+
+def programs_list() -> list[dict[str, Any]]:
+    return query(
+        """
+        select pr.*, c.label as cycle_label,
+               (select count(*) from program_participants pp where pp.program_id = pr.id) as participants,
+               (select count(*) from plans p where p.program_id = pr.id) as activities
+        from programs pr
+        left join cycles c on c.id = pr.cycle_id
+        order by pr.created_at desc
+        """
+    )
+
+
+def program_detail(program_id: int) -> dict[str, Any] | None:
+    from .progress import activity_progress
+
+    program = one(
+        """
+        select pr.*, c.label as cycle_label
+        from programs pr
+        left join cycles c on c.id = pr.cycle_id
+        where pr.id = %s
+        """,
+        (program_id,),
+    )
+    if program is None:
+        return None
+    participants = query(
+        """
+        select p.id, p.name, r.name as role_name
+        from program_participants pp
+        join people p on p.id = pp.person_id
+        join roles r on r.id = p.role_id
+        where pp.program_id = %s order by p.name
+        """,
+        (program_id,),
+    )
+    activities = query(
+        """
+        select p.*, pe.name as person_name, i.name as indicator_name, c.label as cycle_label
+        from plans p
+        join people pe on pe.id = p.person_id
+        join cycles c on c.id = p.cycle_id
+        left join indicators i on i.id = p.indicator_id
+        where p.program_id = %s
+        order by p.due_on nulls last, p.id
+        """,
+        (program_id,),
+    )
+    for a in activities:
+        a["evidence_notes"] = query(
+            "select * from plan_activity_evidence where plan_id = %s order by created_at", (a["id"],)
+        )
+    progress = activity_progress([{"status": a["activity_status"]} for a in activities])
+    return {"program": program, "participants": participants, "activities": activities, "progress": progress}
+
+
+def person_plan_detail(person_id: int) -> dict[str, Any] | None:
+    """Rencana pengembangan satu orang (layar 1): program + aktivitasnya."""
+    from .progress import activity_progress
+
+    person = one(
+        "select p.*, r.name as role_name from people p join roles r on r.id = p.role_id where p.id = %s",
+        (person_id,),
+    )
+    if person is None:
+        return None
+    acts = plans(person_id)
+    for a in acts:
+        a["evidence_notes"] = query(
+            "select * from plan_activity_evidence where plan_id = %s order by created_at", (a["id"],)
+        )
+    linked_programs = query(
+        """
+        select distinct pr.*, c.label as cycle_label
+        from programs pr
+        left join cycles c on c.id = pr.cycle_id
+        join program_participants pp on pp.program_id = pr.id
+        where pp.person_id = %s
+        """,
+        (person_id,),
+    )
+    for pr in linked_programs:
+        rows = query(
+            "select activity_status from plans where program_id = %s", (pr["id"],)
+        )
+        pr["progress"] = activity_progress([{"status": r["activity_status"]} for r in rows])
+        pr["activity_count"] = len(rows)
+    all_programs = programs_list()
+    return {
+        "person": person,
+        "activities": acts,
+        "progress": activity_progress([{"status": a["activity_status"]} for a in acts]),
+        "programs": linked_programs,
+        "all_programs": all_programs,
+        "people_options": people_options(),
+        "cycles": _cycles(),
+    }
+
+
+def monitoring() -> dict[str, Any]:
+    """Monitoring pengembangan level organisasi (layar 5)."""
+    from .charts import line_chart
+    from .progress import team_progress
+
+    avgs = org_averages()
+    acts = query("select id, activity_status, verified_at from plans")
+    programs = programs_list()
+    for pr in programs:
+        pr["participants_list"] = query(
+            """
+            select p.name from program_participants pp
+            join people p on p.id = pp.person_id
+            where pp.program_id = %s order by p.name
+            """,
+            (pr["id"],),
+        )
+    changes = []
+    for row in avgs["table"]:
+        pts = row["points"]
+        measured = [(lab, v) for lab, v in pts if v is not None]
+        change = round(measured[-1][1] - measured[0][1], 2) if len(measured) >= 2 else None
+        changes.append({"indicator": row["indicator"], "target": row["target"], "first": measured[0] if measured else (None, None), "latest": measured[-1] if measured else (None, None), "change": change})
+    return {
+        "cycles": avgs["cycles"],
+        "chart": line_chart(avgs["series"]),
+        "changes": changes,
+        "programs": programs,
+        "team_progress": team_progress([{"id": a["id"], "status": a["activity_status"]} for a in acts]),
+        "team_denominator": len([a for a in acts if a["activity_status"] != "dibatalkan"]),
+        "team_verified": len([a for a in acts if a["activity_status"] == "selesai terverifikasi"]),
+    }
+
+
+def report_overview() -> dict[str, Any]:
+    """Gambaran organisasi untuk Pusat Laporan (layar 6)."""
+    from .charts import donut_segments, line_chart, radar_axes, radar_polygon
+    from .flags import agreed_average
+
+    avgs = org_averages()
+    flags = all_review_flags()
+    people_count = one("select count(*) as n from people")["n"]
+    needs_review = len({f["person_id"] for f in flags if f["kind"] != "perkembangan_positif"})
+    # Distribusi kinerja 5 pita dari rata-rata sepakat terakhir per orang.
+    bands = {"< 2": 0, "2–< 3": 0, "3–< 3,5": 0, "3,5–< 4": 0, "≥ 4": 0}
+    cycles = _cycles()
+    latest = cycles[-1] if cycles else None
+    if latest:
+        assessments = _assessments()
+        for p in query("select id, role_id from people"):
+            vals = {}
+            for ind in _indicators(p["role_id"]):
+                role_values = {}
+                for a in assessments:
+                    if a["person_id"] == p["id"] and a["cycle_id"] == latest["id"]:
+                        ratings = a.get("ratings") or {}
+                        if ind["name"] in ratings and ratings[ind["name"]] is not None:
+                            role_values[a["assessor_role"]] = float(ratings[ind["name"]])
+                avg = agreed_average(role_values)
+                if avg is not None:
+                    vals[ind["name"]] = avg
+            if vals:
+                mean = sum(vals.values()) / len(vals)
+                if mean < 2:
+                    bands["< 2"] += 1
+                elif mean < 3:
+                    bands["2–< 3"] += 1
+                elif mean < 3.5:
+                    bands["3–< 3,5"] += 1
+                elif mean < 4:
+                    bands["3,5–< 4"] += 1
+                else:
+                    bands["≥ 4"] += 1
+    total = sum(bands.values()) or 1
+    fractions = [bands[k] / total for k in bands]
+    names = [i["name"] for i in _indicators()]
+    radar = {"cx": 200, "cy": 170, "r": 130, "axes": radar_axes(len(names), 200, 170, 130), "labels": names, "polygons": []}
+    for idx, cycle in enumerate(avgs["cycles"]):
+        values = []
+        for row in avgs["table"]:
+            v = next((val for lab, val in row["points"] if lab == cycle), None)
+            values.append(v if v is not None else 0)
+        radar["polygons"].append({"label": cycle, "points": radar_polygon(values, 5.0, 200, 170, 130), "class": f"series-{idx}"})
+    return {
+        "people_count": people_count,
+        "needs_review": needs_review,
+        "bands": bands,
+        "donut": donut_segments(fractions),
+        "radar": radar,
+        "trend_chart": line_chart(avgs["series"]),
+        "trend_table": avgs["table"],
+        "cycles": avgs["cycles"],
+        "flags": flags,
+    }
+
+
+def report_outputs() -> dict[str, Any]:
+    """Pilihan output: 5 jenis laporan dengan pratinjau (layar 7)."""
+    queue = review_queue()
+    mon = monitoring()
+    people = employees()
+    return {
+        "people": people,
+        "queue": queue,
+        "monitoring": mon,
+        "programs": programs_list(),
+        "report_types": [
+            {"key": "individual", "title": "Individual Performance Report", "desc": "Profil kinerja terintegrasi satu orang (output 1)."},
+            {"key": "priority", "title": "Development Priority Report", "desc": "Daftar prioritas review dengan alasan (output 2)."},
+            {"key": "idp", "title": "Individual Development Plan (IDP)", "desc": "Draf tindakan pengembangan untuk persetujuan manusia (output 4)."},
+            {"key": "progress", "title": "Development Progress Report", "desc": "Riwayat tindakan dan evaluasi (output 5). Nama ini diusulkan diganti 'Laporan Evaluasi Pengembangan' — belum diputuskan."},
+            {"key": "org", "title": "Organizational Development Report", "desc": "Agregat organisasi. Diusulkan opsional untuk MVP — belum diputuskan."},
+        ],
+    }
+
+
+def team_plan() -> dict[str, Any]:
+    """Lampiran rencana pengembangan tim (layar 9)."""
+    from .progress import monthly_cumulative
+
+    acts = query(
+        "select id, activity_status, verified_at from plans order by verified_at nulls last"
+    )
+    verified_dates = [a["verified_at"].date() for a in acts if a["activity_status"] == "selesai terverifikasi" and a["verified_at"]]
+    baseline = len([a for a in acts if a["activity_status"] != "dibatalkan"])
+    months = [(2026, 7), (2026, 8), (2026, 9), (2026, 10), (2026, 11), (2026, 12)]
+    themes = query(
+        """
+        select t.label, count(te.evidence_id) as n
+        from themes t
+        left join theme_evidence te on te.theme_id = t.id
+        group by t.id, t.label order by n desc, t.label
+        """
+    )
+    total_feedback = one("select count(*) as n from evidence")["n"]
+    programs = programs_list()
+    for pr in programs:
+        pr["participants_list"] = query(
+            "select p.name from program_participants pp join people p on p.id = pp.person_id where pp.program_id = %s order by p.name",
+            (pr["id"],),
+        )
+    evaluated = query(
+        """
+        select p.item, pe.name as person_name, p.value_prev, p.value_now, p.status, p.activity_status
+        from plans p
+        join people pe on pe.id = p.person_id
+        where p.value_prev is not null or p.value_now is not null
+        order by p.id
+        """
+    )
+    return {
+        "monthly": monthly_cumulative(verified_dates, baseline, months),
+        "baseline": baseline,
+        "themes": themes,
+        "total_feedback": total_feedback,
+        "programs": programs,
+        "evaluated": evaluated,
+    }
+
+
+def audit_log_list(limit: int = 50) -> list[dict[str, Any]]:
+    return query("select * from audit_log order by created_at desc limit %s", (limit,))
+
+
+def log_audit(actor: str, action: str, entity_type: str, entity_id: int | None, detail: dict | None = None) -> None:
+    """Tulis satu baris jejak audit. Dipakai jalur tulis (program, aktivitas, prioritas, impor)."""
+    from ..db import execute_returning
+
+    execute_returning(
+        "insert into audit_log (actor, action, entity_type, entity_id, detail) values (%s, %s, %s, %s, %s::jsonb) returning id",
+        (actor, action, entity_type, entity_id, __import__("json").dumps(detail or {}, ensure_ascii=False)),
     )
 
 

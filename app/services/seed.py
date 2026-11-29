@@ -402,8 +402,8 @@ def seed() -> None:
             row = cur.fetchone()
             if row is None:
                 cur.execute(
-                    "insert into people (name, role_id) values (%s, %s) returning id",
-                    (name, role_id),
+                    "insert into people (name, role_id, team) values (%s, %s, %s) returning id",
+                    (name, role_id, "Business Development"),
                 )
                 row = cur.fetchone()
             person_id[name] = row["id"]
@@ -491,6 +491,39 @@ def seed() -> None:
                     person_id["Ana"], cycle_id["2026-H2"], item,
                 ),
             )
+
+        # Program IDP Ana (migrasi 004): 4 aktivitas plans di atas adalah
+        # aktivitas program ini. Status 'disetujui' — rencana sudah disepakati.
+        program_id = _insert(
+            cur,
+            """
+            insert into programs (title, goal, method, starts_on, ends_on, status,
+                                  success_indicator, cycle_id, created_by)
+            select %s, %s, %s, %s, %s, 'disetujui', %s, %s, 'hr'
+            where not exists (select 1 from programs where title = %s) returning id
+            """,
+            (
+                "Dokumentasi keputusan yang konsisten",
+                "Dokumen keputusan Ana lengkap dan mudah ditemukan tim.",
+                "Coaching",
+                "2026-12-01",
+                "2027-01-28",
+                ">= 8 dari 10 keputusan wajib terdokumentasi per checklist",
+                cycle_id["2026-H2"],
+                "Dokumentasi keputusan yang konsisten",
+            ),
+        )
+        if program_id is None:
+            cur.execute("select id from programs where title = %s", ("Dokumentasi keputusan yang konsisten",))
+            program_id = cur.fetchone()["id"]
+        cur.execute(
+            "insert into program_participants (program_id, person_id) values (%s, %s) on conflict do nothing",
+            (program_id, person_id["Ana"]),
+        )
+        cur.execute(
+            "update plans set program_id = %s where person_id = %s and cycle_id = %s and program_id is null",
+            (program_id, person_id["Ana"], cycle_id["2026-H2"]),
+        )
 
         for person, theme_label, title, rationale in DECISIONS:
             cur.execute(

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Rencana pengembangan · {{ person.name }} · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Rencana pengembangan — {{ person.name }}</h1>
+<p class="muted">{{ person.role_name }} · Progres Pelaksanaan Aktivitas: <strong>{{ progress|percent }}</strong> (hanya aktivitas selesai terverifikasi yang dihitung).</p>
+{% if error %}<p class="badge danger" role="alert">{{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Program</h2>
+  {% if programs %}
+  <table><thead><tr><th>Program</th><th>Tujuan</th><th>Metode</th><th>Waktu</th><th>Indikator keberhasilan</th><th>Progres</th></tr></thead>
+  <tbody>{% for pr in programs %}<tr>
+    <td><a href="/programs/{{ pr.id }}">{{ pr.title }}</a><br><span class="badge">{{ pr.status|status_label }}</span></td>
+    <td>{{ pr.goal or "-" }}</td>
+    <td>{{ pr.method or "-" }}</td>
+    <td>{{ pr.starts_on or "-" }} s.d. {{ pr.ends_on or "-" }}</td>
+    <td>{{ pr.success_indicator or "-" }}</td>
+    <td><div class="bar"><span style="width: {{ pr.progress or 0 }}%"></span></div>{{ pr.progress|percent }} <span class="muted">({{ pr.activity_count }} aktivitas)</span></td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada program untuk {{ person.name }}.</p>{% endif %}
+  <p class="muted">Progres dibedakan dari keberhasilan: 100% aktivitas selesai tidak sama dengan tujuan tercapai. Evaluasi keberhasilan terpisah dari progres aktivitas.</p>
+</section>
+<section class="card">
+  <h2>Aktivitas</h2>
+  {% if activities %}
+  <table><thead><tr><th>Aktivitas</th><th>Indikator</th><th>Status aktivitas</th><th>Terverifikasi</th><th>Jatuh tempo</th><th>Ubah status</th></tr></thead>
+  <tbody>{% for a in activities %}<tr>
+    <td>{{ a.item }}{% if a.program_title %}<br><span class="muted">Program: {{ a.program_title }}</span>{% endif %}
+      {% for n in a.evidence_notes %}<br><span class="muted">Bukti: {{ n.note }} ({{ n.created_by }})</span>{% endfor %}</td>
+    <td>{{ a.indicator_name or "-" }}</td>
+    <td><span class="badge {{ 'success' if a.activity_status == 'selesai terverifikasi' else ('danger' if a.activity_status == 'dibatalkan' else '') }}">{{ a.activity_status|status_label }}</span></td>
+    <td>{{ a.verified_by or "-" }}{% if a.verified_at %}<br><span class="muted">{{ a.verified_at }}</span>{% endif %}</td>
+    <td>{{ a.due_on or "-" }}</td>
+    <td><form method="post" action="/plans/{{ a.id }}/activity" class="row">
+      <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+      <input type="hidden" name="next" value="/employees/{{ person.id }}/plan">
+      <select name="activity_status" aria-label="Status aktivitas">
+        {% for s in ["belum dimulai", "berjalan", "selesai menunggu verifikasi", "selesai terverifikasi", "dibatalkan"] %}
+        <option value="{{ s }}" {% if s == a.activity_status %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="note" placeholder="Catatan/bukti verifikasi" size="20">
+      <button class="btn" type="submit">Simpan</button>
+    </form></td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada aktivitas pengembangan.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>+ Tambah Program</h2>
+  <p class="muted">Program baru berstatus Draf sampai disetujui. Draf tidak dihitung sebagai sedang berjalan.</p>
+  <form method="post" action="/programs" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <input type="hidden" name="next" value="/employees/{{ person.id }}/plan">
+    <label>Judul program <input type="text" name="title" required></label>
+    <label>Tujuan <input type="text" name="goal"></label>
+    <label>Metode <select name="method"><option value="">—</option><option>Pelatihan</option><option>Project</option><option>Coaching</option></select></label>
+    <label>Mulai <input type="date" name="starts_on"></label>
+    <label>Selesai <input type="date" name="ends_on"></label>
+    <label>Indikator keberhasilan <input type="text" name="success_indicator" placeholder="mis. >= 8 dari 10 keputusan terdokumentasi"></label>
+    <label>Periode <select name="cycle_id"><option value="">—</option>{% for c in cycles %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}</select></label>
+    <fieldset><legend>Peserta</legend>
+      {% for p in people_options %}<label><input type="checkbox" name="participant_ids" value="{{ p.id }}" {% if p.id == person.id %}checked{% endif %}> {{ p.name }}</label>{% endfor %}
+    </fieldset>
+    <button class="btn primary" type="submit">Buat program</button>
+  </form>
+</section>
+<p><a class="btn" href="/employees/{{ person.id }}">← Kembali ke profil {{ person.name }}</a></p>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Rencana pengembangan tim · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Rencana Pengembangan Tim</h1>
+<p class="muted">Lampiran rencana pengembangan tim — varian Monitoring di level tim. Baseline: {{ baseline }} aktivitas yang disetujui.</p>
+<section class="card">
+  <h2>Grafik Penyelesaian Aktivitas Pengembangan</h2>
+  <table><thead><tr><th>Bulan</th><th>Selesai terverifikasi (kumulatif)</th><th>Baseline</th><th>Progres</th></tr></thead>
+  <tbody>{% for m in monthly %}<tr>
+    <td>{{ m.label }}</td>
+    <td>{{ m.done }}</td>
+    <td>{{ m.total }}</td>
+    <td><div class="bar"><span style="width: {{ m.percent or 0 }}%"></span></div>{{ m.percent|percent }}</td>
+  </tr>{% endfor %}</tbody></table>
+  <p class="muted">Akumulasi aktivitas selesai terverifikasi sampai akhir bulan / total baseline periode. Baseline dibekukan; revisi lewat persetujuan + versi baru. Contoh mockup Jul–Des (25% → 75% dari 100 aktivitas) hanya ilustrasi cara baca grafik — bukan data seed: seed hanya punya {{ baseline }} aktivitas (IDP Ana), jadi angka di atas memakai data itu apa adanya.</p>
+</section>
+<section class="card">
+  <h2>Kebutuhan Pengembangan Utama</h2>
+  {% if themes %}
+  <table><thead><tr><th>Tema</th><th>Bukti</th><th>Frekuensi</th></tr></thead>
+  <tbody>{% for t in themes %}<tr>
+    <td>{{ t.label }}</td>
+    <td>{{ t.n }}</td>
+    <td>{% if total_feedback %}{{ "%.0f"|format(t.n / total_feedback * 100) }}%{% else %}—{% endif %}</td>
+  </tr>{% endfor %}</tbody></table>
+  <p class="muted">Frekuensi tema = feedback terkait tema / total feedback. Multi-label bisa membuat total lintas tema &gt; 100%.</p>
+  {% else %}<p class="empty">Belum ada tema.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Program Pengembangan Aktif</h2>
+  {% if programs %}
+  <table><thead><tr><th>Program</th><th>Peserta</th><th>Metode</th><th>Periode</th><th>Status</th></tr></thead>
+  <tbody>{% for pr in programs %}<tr>
+    <td><a href="/programs/{{ pr.id }}">{{ pr.title }}</a></td>
+    <td>{% for p in pr.participants_list %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+    <td>{{ pr.method or "-" }}</td>
+    <td>{{ pr.cycle_label or "-" }}</td>
+    <td><span class="badge">{{ pr.status|status_label }}</span></td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada program pengembangan.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Hasil Evaluasi Pengembangan</h2>
+  {% if evaluated %}
+  <table><thead><tr><th>Rencana</th><th>Orang</th><th>Nilai awal</th><th>Nilai kini</th><th>Status</th><th>Status aktivitas</th></tr></thead>
+  <tbody>{% for e in evaluated %}<tr>
+    <td>{{ e.item }}</td>
+    <td>{{ e.person_name }}</td>
+    <td>{{ e.value_prev|rating }}</td>
+    <td>{{ e.value_now|rating }}</td>
+    <td><span class="badge">{{ e.status|status_label }}</span></td>
+    <td><span class="badge">{{ e.activity_status|status_label }}</span></td>
+  </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">Belum ada rencana yang dievaluasi.</p>{% endif %}
+  <p class="muted">Evaluasi terpisah dari progres aktivitas: progres mengukur penyelesaian aktivitas, evaluasi mengukur tercapainya tujuan.</p>
+</section>
+{% endblock %}

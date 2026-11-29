@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dasar hasil analisis · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Dasar Hasil Analisis</h1>
+<p class="muted">Bagaimana analisis bekerja — supaya HR bisa menjawab "dari mana kesimpulan ini?"</p>
+<nav class="tabs" aria-label="Tab laporan">
+  <a href="/reports">Gambaran Organisasi</a>
+  <a href="/reports/outputs">Pilihan Output</a>
+  <a href="/reports/basis">Dasar Hasil Analisis</a>
+</nav>
+<section class="card">
+  <h2>Alur analisis (V4 §6)</h2>
+  <ol>
+    <li><strong>Impor</strong> — data penilaian masuk lewat file Excel/CSV atau konektor, masuk staging dulu.</li>
+    <li><strong>Validasi</strong> — format, kelengkapan penilai, skala, dan indikator diperiksa; baris bermasalah ditolak dengan alasan.</li>
+    <li><strong>Profil</strong> — skor dan umpan balik dirangkai per orang (output 1).</li>
+    <li><strong>Prioritas review</strong> — flag V4 §7 menentukan apa yang perlu ditinjau dan kenapa (output 2).</li>
+    <li><strong>Ringkasan bukti + pertanyaan klarifikasi</strong> — klaim ditautkan ke kutipan dan sumbernya (output 3).</li>
+    <li><strong>Diskusi manusia</strong> — manajer dan karyawan mengonfirmasi/mengoreksi; sistem tidak memutuskan sendiri.</li>
+    <li><strong>Rencana pengembangan</strong> — tindakan disepakati dengan PIC, dukungan, dan indikator keberhasilan (output 4).</li>
+    <li><strong>Monitoring</strong> — rencana dipantau; periode berikutnya diimpor dan dibandingkan (output 5).</li>
+  </ol>
+  <p class="muted">Alur ini memuat klarifikasi dan diskusi manusia yang tidak ada di alur 5 langkah mockup.</p>
+</section>
+<section class="card">
+  <h2>Sumber Data</h2>
+  <ul>
+    <li>Penilaian 360° (atasan, sejawat, diri sendiri, bawahan — bila perusahaan memakainya)</li>
+    <li>Indikator Perilaku BARS</li>
+    <li>Riwayat Kinerja</li>
+    <li>Data Pengembangan (rencana, aktivitas, evaluasi)</li>
+  </ul>
+</section>
+<section class="card">
+  <h2>Metode dan Acuan</h2>
+  <ul>
+    <li><strong>BARS</strong> — skala perilaku berjangkar, bukan kesan umum.</li>
+    <li><strong>Performance Appraisal (Armstrong)</strong> — pengelolaan kinerja berkelanjutan; analisis dan rating; perencanaan pengembangan pribadi.</li>
+    <li><strong>Analisis Kesenjangan</strong> — aktual vs standar; gap bukan diagnosis kebutuhan pelatihan.</li>
+  </ul>
+  <p class="muted">STAR dan CIT tidak dipakai sebagai metode sistem (diputuskan 29 Nov 2026).</p>
+</section>
+<section class="card">
+  <h2>Bagaimana AI Bekerja?</h2>
+  <ol>
+    <li><strong>Aturan deterministik dulu</strong> — validasi, perhitungan, dan flag mengikuti aturan tertulis.</li>
+    <li><strong>AI memproses teks</strong> — meringkas umpan balik menjadi tema dan menyusun draf pertanyaan klarifikasi.</li>
+    <li><strong>Memori/graph menautkan sumber</strong> — setiap klaim tertaut ke kutipan, peran penilai, dan periode.</li>
+    <li><strong>Manusia memutuskan</strong> — persetujuan, koreksi, dan tindak lanjut selalu lewat HR/manajer.</li>
+  </ol>
+</section>
+<section class="card">
+  <h2>Contoh Logika Rekomendasi</h2>
+  <p><strong>Kasus Ana:</strong> ketelitian dokumen di bawah standar 2 periode (gap persisten), penyebab belum diketahui. Sistem <em>tidak</em> langsung merekomendasikan pelatihan — ia mengusulkan klarifikasi dulu (apakah format dokumentasi sudah baku? apakah waktu pemeriksaan cukup?). Setelah manajer dan Ana mengonfirmasi waktu pemeriksaan kurang, sistem mengusulkan peninjauan alokasi waktu + checklist — bukan pelatihan otomatis.</p>
+</section>
+<section class="card">
+  <h2>Batasan Analisis</h2>
+  <ul>
+    <li>AI tidak memberi rating baru dan tidak menyimpulkan penyebab dari skor saja.</li>
+    <li>Tidak ada inferensi kepribadian atau psikologis dari komentar.</li>
+    <li>Kekuatan juga target pengembangan — bukan hanya kelemahan.</li>
+    <li>Perbedaan antar penilai dipertahankan sebagai konteks, bukan langsung disebut bias.</li>
+    <li>Kolom kosong bukan bukti; riwayat hanya dibandingkan bila indikator, skala, standar, dan konteksnya sebanding.</li>
+    <li>Kualitas analisis tergantung kualitas dan kejujuran data.</li>
+  </ul>
+</section>
+{% endblock %}

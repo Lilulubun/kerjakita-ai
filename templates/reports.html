@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Pusat laporan · KerjaKitaAI{% endblock %}
+{% block content %}
+<h1>Pusat Laporan — Gambaran Organisasi</h1>
+<p class="muted">Gambaran organisasi, bukan keputusan. Data demo: {{ people_count }} karyawan Business Development, 2 periode sebanding.</p>
+<nav class="tabs" aria-label="Tab laporan">
+  <a href="/reports">Gambaran Organisasi</a>
+  <a href="/reports/outputs">Pilihan Output</a>
+  <a href="/reports/basis">Dasar Hasil Analisis</a>
+</nav>
+<div class="grid cols-3">
+  <div class="card stat-card"><span class="stat-label">Karyawan</span><span class="stat">{{ people_count }}</span><span class="muted">dalam cakupan</span></div>
+  <div class="card stat-card"><span class="stat-label">Perlu ditinjau</span><span class="stat">{{ needs_review }}</span><span class="muted">karyawan unik dengan flag terbuka</span></div>
+  <div class="card stat-card"><span class="stat-label">Periode</span><span class="stat">{{ cycles|length }}</span><span class="muted">{{ cycles|join(", ") }}</span></div>
+</div>
+<section class="card">
+  <h2>Radar organisasi</h2>
+  {% include "partials/radar.svg.html" %}
+</section>
+<section class="card">
+  <h2>Distribusi Kinerja (5 pita)</h2>
+  <div class="row">
+  {% include "partials/donut.svg.html" %}
+  </div>
+  <p class="muted">Pita dihitung dari rata-rata sepakat terakhir per orang. Tanpa standar, tidak ada klaim gap.</p>
+</section>
+<section class="card">
+  <h2>Tren organisasi</h2>
+  {% set chart = trend_chart %}
+  {% include "partials/line_chart.svg.html" %}
+</section>
+<section class="card">
+  <h2>Insight AI &amp; Rekomendasi Strategis</h2>
+  <p>{{ needs_review }} dari {{ people_count }} karyawan punya flag review terbuka. Lihat <a href="/findings">Temuan Prioritas</a> untuk daftar beserta alasannya.</p>
+  <p class="muted">Agregat organisasi tunduk pada batas akses dan batas kelompok kecil: agregat yang membuka identitas seseorang tidak ditampilkan.</p>
+</section>
+<section class="card">
+  <h2>Unduh Laporan</h2>
+  <p class="muted">Export PDF native belum tersedia (butuh dependensi baru — keputusan tertunda). Sementara: buka pratinjau laporan lalu cetak / simpan sebagai PDF dari browser.</p>
+  <div class="row">
+    <a class="btn" href="/reports/print?kind=org">Cetak gambaran organisasi</a>
+    <a class="btn" href="/reports/print?kind=priority">Cetak laporan prioritas</a>
+    <a class="btn" href="/reports/outputs">Semua jenis laporan</a>
+  </div>
+</section>
+{% endblock %}
