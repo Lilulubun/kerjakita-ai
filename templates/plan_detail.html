@@ -2,10 +2,762 @@
 {% from "partials/ui.html" import icon, page_header, badge, progress as progress_bar, empty, banner, csrf with context %}
 {% block title %}Rencana pengembangan · {{ person.name }} · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header("Rencana pengembangan " ~ person.name, person.role_name ~ ". Progres pelaksanaan " ~ (progress|percent) ~ ", dihitung dari aktivitas yang sudah diverifikasi.", [("Karyawan", "/employees"), (person.name, "/employees/" ~ person.id), ("Rencana pengembangan", None)]) %}
-  <button class="btn primary" type="button" data-open-dialog="#dlg-program">{{ icon('plus', 18) }}Tambah program</button>
-{% endcall %}
+
+<div class="row"
+     style="justify-content:flex-end;margin:12px 0">
+
+  <a class="btn primary"
+     href="/monitoring-center">
+
+    {{ icon('bar-chart',18) }}
+    Monitoring &amp; evaluasi
+
+  </a>
+
+</div>
+
+
+
+<style>
+
+.kk-idp-hero {
+  background:linear-gradient(115deg,#065B46,#08785E);
+  color:white;
+  border-radius:18px;
+  padding:28px;
+  margin:16px 0 22px;
+}
+
+.kk-idp-hero h1 {
+  color:white;
+  font-size:1.9rem;
+  letter-spacing:-.5px;
+  margin:12px 0;
+}
+
+.kk-idp-hero p {
+  color:#DDF2E8;
+}
+
+.kk-idp-hero .btn {
+  background:white;
+  color:#065B46;
+  border-color:white;
+}
+
+.kk-idp-stats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin:20px 0;
+}
+
+.kk-idp-stats .card {
+  padding:18px;
+  margin:0;
+}
+
+.kk-idp-stats strong {
+  display:block;
+  font-size:1.8rem;
+  margin:9px 0;
+}
+
+.kk-idp-stats .icon {
+  color:var(--color-text-accent);
+}
+
+.kk-idp-context {
+  margin:24px 0;
+}
+
+.kk-idp-rec {
+  border:1px solid var(--color-border);
+  border-radius:12px;
+  padding:18px;
+  margin:14px 0;
+}
+
+.kk-idp-rec h3 {
+  margin:0 0 12px;
+}
+
+.kk-idp-rec details {
+  border-top:1px solid var(--color-border);
+  margin-top:14px;
+  padding-top:12px;
+}
+
+.kk-idp-rec summary {
+  cursor:pointer;
+  color:var(--color-text-accent);
+  font-weight:600;
+}
+
+@media screen and (max-width:1100px) {
+  .kk-idp-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+@media print {
+  .kk-idp-hero {
+    background:white;
+    color:black;
+  }
+
+  .kk-idp-hero h1,
+  .kk-idp-hero p {
+    color:black;
+  }
+
+  .kk-idp-hero .row {
+    display:none;
+  }
+}
+
+</style>
+
+<nav class="crumbs">
+
+  <a href="/employees">Karyawan</a>
+
+  {{ icon('chevron-right',14) }}
+
+  <a href="/employees/{{ person.id }}">
+    {{ person.name }}
+  </a>
+
+  {{ icon('chevron-right',14) }}
+
+  Rencana pengembangan
+
+</nav>
+
+<header class="kk-idp-hero">
+
+  <p class="small">
+    KERJAKITAAI · INDIVIDUAL DEVELOPMENT PLAN
+  </p>
+
+  <h1>Rencana pengembangan individu</h1>
+
+  <p>
+    {{ person.name }} · {{ person.role_name }}
+  </p>
+
+  <p>
+    Susun tindakan pengembangan berdasarkan
+    kebutuhan yang telah ditinjau bersama.
+  </p>
+
+  <div class="row" style="margin-top:20px">
+
+    <button class="btn"
+            type="button"
+            data-open-dialog="#dlg-program">
+
+      {{ icon('plus',18) }}
+      Tambah program
+
+    </button>
+
+    <a class="btn"
+       href="/employees/{{ person.id }}">
+
+      {{ icon('users',18) }}
+      Profil karyawan
+
+    </a>
+
+    <a class="btn"
+       href="/reports/print?kind=idp&person_id={{ person.id }}">
+
+      {{ icon('print',18) }}
+      Cetak rencana
+
+    </a>
+
+  </div>
+
+</header>
+
+{% set stats = namespace(
+  verified=0,
+  active=0
+) %}
+
+{% for a in activities %}
+
+  {% if a.activity_status == 'selesai terverifikasi' %}
+    {% set stats.verified = stats.verified + 1 %}
+  {% elif a.activity_status == 'berjalan' %}
+    {% set stats.active = stats.active + 1 %}
+  {% endif %}
+
+{% endfor %}
+
+<div class="kk-idp-stats">
+
+  <div class="card">
+    {{ icon('plan',24) }}
+    <strong>{{ programs|length }}</strong>
+    <span class="muted small">Jumlah program</span>
+  </div>
+
+  <div class="card">
+    {{ icon('bar-chart',24) }}
+    <strong>{{ stats.active }}</strong>
+    <span class="muted small">Aktivitas berjalan</span>
+  </div>
+
+  <div class="card">
+    {{ icon('check',24) }}
+    <strong>{{ stats.verified }}</strong>
+    <span class="muted small">Aktivitas terverifikasi</span>
+  </div>
+
+  <div class="card">
+    {{ icon('bar-chart',24) }}
+    <strong>{{ progress|percent if progress is not none else "—" }}</strong>
+    <span class="muted small">Progres pelaksanaan</span>
+  </div>
+
+</div>
+
+<p class="muted small">
+  Progres pelaksanaan bukan ukuran langsung
+  peningkatan kinerja karyawan.
+</p>
+
+
 {% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
+
+
+
+<section class="card kk-idp-context">
+
+  <div class="section-head">
+
+    <h2>Dasar penyusunan rencana pengembangan</h2>
+
+    <a href="/employees/{{ person.id }}#area-pengembangan">
+      Tinjau profil
+    </a>
+
+  </div>
+
+  {% if development_profile and development_profile.cycle %}
+
+    <p class="muted small">
+      Periode penilaian:
+      {{ development_profile.cycle|period }}
+    </p>
+
+  {% endif %}
+
+  <p class="muted small">
+    Rekomendasi berikut menjadi bahan diskusi,
+    bukan keputusan intervensi otomatis.
+  </p>
+
+  {% if development_recommendations is defined and development_recommendations %}
+
+    {% for name,rec in development_recommendations.items() %}
+
+      {% set review = development_reviews.get(name) %}
+
+      <article class="kk-idp-rec">
+
+        <div class="row"
+             style="justify-content:space-between">
+
+          <h3>{{ name }}</h3>
+
+          {{ badge(
+            review.label if review
+            else "Belum ditinjau",
+            "success" if review
+            and review.status == "approved"
+            else "warning"
+          ) }}
+
+        </div>
+
+        <strong class="small">
+          Rekomendasi utama
+        </strong>
+
+        <p>{{ rec.primary }}</p>
+
+        {% if review and review.status == "approved" %}
+
+          <p class="muted small">
+            Langkah klarifikasi telah disetujui.
+            Penyebab dan tindakan pengembangan
+            belum otomatis terkonfirmasi.
+          </p>
+
+        {% elif review and review.status == "revision" %}
+
+          <strong class="small">Penyesuaian HR</strong>
+
+          <p>{{ review.revision }}</p>
+
+        {% endif %}
+
+        {% if review and review.note %}
+
+          <strong class="small">Pertimbangan HR</strong>
+
+          <p>{{ review.note }}</p>
+
+        {% endif %}
+
+        <details>
+
+          <summary>Dasar dan alternatif tindakan</summary>
+
+          <p>{{ rec.basis }}</p>
+
+          <p>
+            <strong>Langkah klarifikasi:</strong>
+            {{ rec.next_action }}
+          </p>
+
+          {% if rec.actions %}
+
+            <h4>Alternatif jika penyebab terkonfirmasi</h4>
+
+            {% for condition,action in rec.actions %}
+
+              <div style="
+                   padding:12px 0;
+                   border-bottom:1px solid
+                   var(--color-border)">
+
+                <span class="muted small">
+                  Jika: {{ condition }}
+                </span>
+
+                <p><strong>{{ action }}</strong></p>
+
+              </div>
+
+            {% endfor %}
+
+          {% endif %}
+
+          {% if rec.measure %}
+
+            <h4>Usulan ukuran keberhasilan</h4>
+
+            <p>{{ rec.measure }}</p>
+
+          {% endif %}
+
+        </details>
+
+{% if rec.status == "pengembangan" %}
+
+  {% set conf = development_confirmations.get(name)
+     if development_confirmations is defined else none %}
+
+  <div class="kk-confirm-need"
+       style="
+         margin-top:18px;
+         padding:18px;
+         border:1px solid var(--color-border);
+         border-radius:12px">
+
+    <h3>Konfirmasi kebutuhan pengembangan</h3>
+
+    {% if review and review.status
+       in ["approved","revision"] %}
+
+      {% if conf and conf.current %}
+
+        {{ badge(
+          "Penyebab terkonfirmasi"
+          if conf.status == "confirmed"
+          else "Klarifikasi belum selesai",
+          "success"
+          if conf.status == "confirmed"
+          else "warning"
+        ) }}
+
+        {% if conf.cause %}
+
+          <h4>Penyebab yang dikonfirmasi HR</h4>
+
+          <p>{{ conf.cause }}</p>
+
+        {% endif %}
+
+        <h4>Dasar klarifikasi</h4>
+
+        <p>{{ conf.note }}</p>
+
+        <p class="muted small">
+          {{ conf.actor }} · {{ conf.date|date }}
+        </p>
+
+      {% elif conf %}
+
+        <p class="muted small">
+          Rekomendasi atau keputusan telah berubah.
+          Konfirmasi perlu diperbarui.
+        </p>
+
+      {% endif %}
+
+      <details>
+
+        <summary>Catat hasil klarifikasi</summary>
+
+        <form method="post"
+              class="stack"
+              action="/employees/{{ person.id }}/confirm-need"
+              style="margin-top:16px">
+
+          {{ csrf() }}
+
+          <input type="hidden"
+                 name="indicator"
+                 value="{{ name }}">
+
+          <input type="hidden"
+                 name="review_id"
+                 value="{{ review.decision_id }}">
+
+          <input type="hidden"
+                 name="version"
+                 value="{{ review.version }}">
+
+          <label>
+
+            Status klarifikasi
+
+            <select name="status" required>
+
+              <option value="pending">
+                Penyebab belum terkonfirmasi
+              </option>
+
+              <option value="confirmed">
+                Penyebab telah dikonfirmasi
+              </option>
+
+            </select>
+
+          </label>
+
+          <label>
+
+            Penyebab yang ditemukan
+
+            <select name="choice">
+
+              <option value="">
+                Pilih setelah penyebab terkonfirmasi
+              </option>
+
+              {% for condition,action in rec.actions %}
+
+                <option value="{{ loop.index0 }}">
+                  {{ condition }}
+                </option>
+
+              {% endfor %}
+
+              <option value="other">
+                Penyebab lainnya
+              </option>
+
+            </select>
+
+          </label>
+
+          <label>
+
+            Penyebab lainnya, jika ada
+
+            <input name="other_cause"
+                   maxlength="1000">
+
+          </label>
+
+          <label>
+
+            Bukti dan hasil diskusi
+
+            <textarea name="note"
+                      rows="4"
+                      maxlength="4000"
+                      required
+                      placeholder="Tuliskan hasil diskusi dengan karyawan dan atasan serta bukti yang mendukung..."></textarea>
+
+          </label>
+
+          <button type="submit"
+                  class="btn primary">
+
+            Simpan hasil klarifikasi
+
+          </button>
+
+        </form>
+
+      </details>
+
+    {% else %}
+
+      <p class="muted">
+        Tinjau dan setujui atau sesuaikan
+        langkah klarifikasi pada profil
+        sebelum mencatat penyebab.
+      </p>
+
+      <a class="btn"
+         href="/employees/{{ person.id }}#area-pengembangan">
+
+        Tinjau rekomendasi
+
+      </a>
+
+    {% endif %}
+
+  </div>
+
+  {% if conf and conf.current
+     and conf.status == "confirmed" %}
+
+  <div style="
+        border:1px solid var(--color-border);
+        border-left:4px solid #08785E;
+        border-radius:12px;
+        padding:20px;
+        margin-top:16px">
+
+    <div class="row"
+         style="justify-content:space-between">
+
+      <h3>Susun draf IDP</h3>
+
+      {{ badge("Draf","neutral") }}
+
+    </div>
+
+    <p class="muted small">
+      Draf berdasarkan hasil klarifikasi HR.
+      Seluruh isinya masih dapat disesuaikan.
+    </p>
+
+    <details>
+
+      <summary>Buka formulir draf program</summary>
+
+      <form method="post"
+            class="stack"
+            action="/employees/{{ person.id }}/idp-draft"
+            style="margin-top:18px">
+
+        {{ csrf() }}
+
+        <input type="hidden"
+               name="indicator"
+               value="{{ name }}">
+
+        <input type="hidden"
+               name="confirmation_id"
+               value="{{ conf.id }}">
+
+        <label>
+
+          Program atau tindakan pengembangan
+
+          <textarea name="title"
+                    rows="2"
+                    required>{{ conf.action }}</textarea>
+
+        </label>
+
+        <label>
+
+          Tujuan pengembangan
+
+          <textarea name="goal"
+                    rows="3"
+                    required>Meningkatkan pencapaian indikator {{ name }} sesuai standar organisasi melalui tindakan yang disepakati.</textarea>
+
+        </label>
+
+        <label>
+
+          Metode pelaksanaan
+
+          <select name="method" required>
+
+            <option value="">
+              Pilih metode
+            </option>
+
+            <option value="Coaching">
+              Coaching
+            </option>
+
+            <option value="Project">
+              Project / perbaikan proses kerja
+            </option>
+
+            <option value="Pelatihan">
+              Pelatihan
+            </option>
+
+          </select>
+
+        </label>
+
+        <label>
+
+          Indikator keberhasilan
+
+          <textarea name="measure"
+                    rows="3"
+                    required>{{ rec.measure or "" }}</textarea>
+
+        </label>
+
+        <div class="grid cols-2">
+
+          <label>
+
+            Baseline
+
+            <input name="baseline"
+                   required
+                   placeholder="Hasil pengukuran awal">
+
+          </label>
+
+          <label>
+
+            Target
+
+            <input name="target"
+                   required
+                   placeholder="Target disepakati">
+
+          </label>
+
+        </div>
+
+        <div class="grid cols-2">
+
+          <label>
+
+            Tanggal mulai
+
+            <input type="date"
+                   name="starts_on"
+                   required>
+
+          </label>
+
+          <label>
+
+            Tanggal selesai
+
+            <input type="date"
+                   name="ends_on"
+                   required>
+
+          </label>
+
+        </div>
+
+        <label>
+
+          Periode pelaksanaan
+
+          <select name="cycle_id" required>
+
+            <option value="">
+              Pilih periode program
+            </option>
+
+            {% for c in cycles %}
+
+              <option value="{{ c.id }}">
+                {{ c.label|period }}
+              </option>
+
+            {% endfor %}
+
+          </select>
+
+        </label>
+
+        <label>
+
+          Dukungan organisasi
+
+          <textarea name="support"
+                    rows="3"
+                    required
+                    placeholder="Sumber daya, waktu, fasilitas atau dukungan atasan..."></textarea>
+
+        </label>
+
+        <label>
+
+          Penanggung jawab
+
+          <input name="owner"
+                 required
+                 placeholder="Pihak yang bertanggung jawab">
+
+        </label>
+
+        <p class="muted small">
+          Program disimpan sebagai draf.
+          Penyelesaian aktivitas dan pencapaian
+          kinerja akan dievaluasi secara terpisah.
+        </p>
+
+        <button type="submit"
+                class="btn primary block">
+
+          Simpan draf program
+
+        </button>
+
+      </form>
+
+    </details>
+
+  </div>
+
+  {% endif %}
+
+{% endif %}
+
+
+
+      </article>
+
+    {% endfor %}
+
+  {% else %}
+
+    <p class="muted">
+      Belum tersedia rekomendasi pengembangan.
+      Tinjau hasil penilaian karyawan terlebih dahulu.
+    </p>
+
+  {% endif %}
+
+</section>
 
 <section aria-labelledby="h-prog">
   <div class="section-head"><h2 id="h-prog">Program</h2></div>
@@ -14,7 +766,7 @@
   <article class="card review-item">
     <div class="review-head"><h3 style="margin:0"><a href="/programs/{{ pr.id }}">{{ pr.title }}</a></h3>{{ badge(pr.status|status_label, 'success' if pr.status == 'selesai' else 'neutral') }}<span class="muted small">{{ pr.method or "" }}</span></div>
     {% if pr.goal %}<p style="margin:0"><strong>Tujuan:</strong> {{ pr.goal }}</p>{% endif %}
-    {% if pr.success_indicator %}<p style="margin:0" class="muted small"><strong>Tanda berhasil:</strong> {{ pr.success_indicator }}</p>{% endif %}
+    {% if pr.success_indicator %}<p style="margin:0" class="muted small"><strong>Indikator keberhasilan:</strong> {{ pr.success_indicator }}</p>{% endif %}
     <p class="muted small" style="margin:0">{{ pr.starts_on|date }} sampai {{ pr.ends_on|date }}</p>
     <div style="max-width:420px">{{ progress_bar(pr.progress, "Progres " ~ pr.title) }}<span class="small muted">{{ pr.progress|percent }} dari {{ pr.activity_count }} aktivitas terverifikasi</span></div>
   </article>
@@ -52,7 +804,7 @@
     <label>Tujuan <input type="text" name="goal" placeholder="Apa yang ingin dicapai?"></label>
     <label>Metode <select name="method"><option value="">Pilih metode</option><option>Pelatihan</option><option>Project</option><option>Coaching</option></select></label>
     <div class="grid"><label>Mulai <input type="date" name="starts_on"></label><label>Selesai <input type="date" name="ends_on"></label></div>
-    <label>Tanda berhasil <input type="text" name="success_indicator" placeholder="Mis. 8 dari 10 keputusan terdokumentasi"></label>
+    <label>Indikator keberhasilan <input type="text" name="success_indicator" placeholder="Mis. 8 dari 10 keputusan terdokumentasi"></label>
     <label>Periode <select name="cycle_id"><option value="">Pilih periode</option>{% for c in cycles %}<option value="{{ c.id }}">{{ c.label|period }}</option>{% endfor %}</select></label>
     <fieldset><legend>Peserta</legend>{% for p in people_options %}<label><input type="checkbox" name="participant_ids" value="{{ p.id }}" {% if p.id == person.id %}checked{% endif %}> {{ p.name }}</label>{% endfor %}</fieldset>
     <div class="row"><button class="btn primary" type="submit">Buat program</button><button class="btn" type="button" data-close-dialog>Batal</button></div>

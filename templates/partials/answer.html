@@ -1,7 +1,45 @@
 {% from "partials/ui.html" import icon, badge, infotip with context %}
 {# Satu giliran percakapan: pertanyaan HR + jawaban asisten. Ditambahkan ke #chat oleh HTMX. #}
 {% if question %}<div class="bubble user">{{ question }}</div>{% endif %}
+
 <div class="bubble bot answer">
+
+  <div class="kk-assistant-source-v1"
+       style="display:flex;
+              align-items:center;
+              justify-content:space-between;
+              flex-wrap:wrap;
+              gap:8px;
+              margin-bottom:12px;">
+
+    <strong class="small"
+            style="color:#08785E">
+
+      KerjaKita AI Assistant
+
+    </strong>
+
+    {% if answer and answer is mapping %}
+
+      {% if answer.source == "llm" %}
+
+        <span class="muted small">
+          Analisis AI
+        </span>
+
+      {% elif answer.source == "fallback" %}
+
+        <span class="muted small">
+          Analisis dan pencarian data
+        </span>
+
+      {% endif %}
+
+    {% endif %}
+
+  </div>
+
+
   {% if answer %}
     {% if answer is string %}<p class="answer-text">{{ answer }}</p>
     {% elif answer.text %}

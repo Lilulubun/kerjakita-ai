@@ -1,0 +1,640 @@
+
+{% include "partials/report_styles.html" %}
+
+<style>
+
+.kk-priority-print-bar {
+  display:flex;
+  width:100%;
+  height:14px;
+  border-radius:5px;
+  overflow:hidden;
+  background:#E4EEE8;
+  margin:12px 0;
+}
+
+.kk-priority-print-person {
+  border:1px solid #DCE7E0;
+  border-radius:8px;
+  padding:16px;
+  margin:18px 0;
+}
+
+.kk-priority-print-label {
+  display:inline-block;
+  font-size:10px;
+  font-weight:700;
+  padding:4px 8px;
+  border-radius:5px;
+}
+
+.kk-priority-print-label.high {
+  color:#A32323;
+  background:#FCE8E6;
+}
+
+.kk-priority-print-label.medium {
+  color:#926710;
+  background:#FFF3DA;
+}
+
+.kk-priority-print-label.low {
+  color:#52665E;
+  background:#E8F2EC;
+}
+
+.kk-priority-print-person h3 {
+  font-size:16px;
+  margin:8px 0;
+  color:#17392F;
+}
+
+.kk-priority-print-step {
+  padding:10px 12px;
+  background:#F4F7F5;
+  border-left:3px solid #08785E;
+  margin:8px 0;
+}
+
+@media print {
+
+  .kk-priority-print-step {
+    break-inside:avoid;
+  }
+
+  .kk-priority-print-person h3,
+  .kk-priority-print-person h4 {
+    break-after:avoid;
+  }
+
+}
+
+</style>
+
+<article class="kk-print-report">
+
+  <header class="kk-print-brand">
+
+    <div class="kk-print-logo">K</div>
+
+    <strong>KerjaKitaAI</strong>
+
+    <span class="kk-print-confidential">
+      RAHASIA · INTERNAL HR
+    </span>
+
+  </header>
+
+  <div class="kk-print-kicker">
+    DEVELOPMENT PRIORITY REPORT
+  </div>
+
+  <h1>Laporan Prioritas Pengembangan</h1>
+
+  <div class="kk-print-info">
+
+    <div>
+      <small>Cakupan laporan</small>
+      <strong>Seluruh karyawan dalam sistem</strong>
+    </div>
+
+    <div>
+      <small>Tanggal penerbitan</small>
+      <strong>{{ generated_at|date }}</strong>
+    </div>
+
+    <div>
+      <small>Jumlah karyawan</small>
+      <strong>{{ queue.people_count }} karyawan</strong>
+    </div>
+
+    <div>
+      <small>Status dokumen</small>
+      <strong>Bahan peninjauan HR</strong>
+    </div>
+
+  </div>
+
+  <h2>01. Ringkasan eksekutif</h2>
+
+  <div class="kk-print-stats">
+
+    <div class="kk-print-stat">
+
+      <strong>{{ queue.needs_review }}</strong>
+
+      <span>Karyawan perlu ditinjau</span>
+
+    </div>
+
+    <div class="kk-print-stat warning">
+
+      <strong>
+        {{ queue.severity_counts.high }}
+      </strong>
+
+      <span>Perlu ditinjau segera</span>
+
+    </div>
+
+    <div class="kk-print-stat warning">
+
+      <strong>
+        {{ queue.severity_counts.medium }}
+      </strong>
+
+      <span>Perlu perhatian</span>
+
+    </div>
+
+    <div class="kk-print-stat neutral">
+
+      <strong>
+        {{ queue.severity_counts.low }}
+      </strong>
+
+      <span>Peninjauan lanjutan</span>
+
+    </div>
+
+  </div>
+
+  {% if queue.needs_review %}
+
+  <div class="kk-priority-print-bar">
+
+    {% for key,color in [
+      ("high","#BD4747"),
+      ("medium","#D5A34C"),
+      ("low","#A9C6BB")
+    ] %}
+
+      <div style="
+        width:{{ queue.severity_counts[key]
+        / queue.needs_review * 100 }}%;
+        background:{{ color }};
+      "></div>
+
+    {% endfor %}
+
+  </div>
+
+  {% endif %}
+
+  <p>
+
+    Dari {{ queue.people_count }} karyawan
+    yang tercatat, sebanyak
+    {{ queue.needs_review }} karyawan
+    memerlukan peninjauan berdasarkan
+    aturan analisis sistem.
+
+    {% if queue.severity_counts.high %}
+
+      Sebanyak {{ queue.severity_counts.high }}
+      karyawan masuk kategori
+      perlu ditinjau segera.
+
+    {% endif %}
+
+  </p>
+
+  <p class="kk-print-source">
+
+    Tingkat urgensi merupakan penanda
+    kebutuhan peninjauan.
+    Bukan keputusan bahwa karyawan
+    memiliki kinerja buruk.
+
+  </p>
+
+  <h2>02. Daftar prioritas karyawan</h2>
+
+  {% if queue.people_items %}
+
+  <table>
+
+    <thead>
+      <tr>
+        <th>Karyawan</th>
+        <th>Urgensi</th>
+        <th>Di bawah standar</th>
+        <th>Perlu klarifikasi</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      {% for p in queue.people_items %}
+
+      <tr>
+
+        <td>{{ p.name }}</td>
+
+        <td>
+
+          <span class="kk-priority-print-label
+                       {{ p.severity }}">
+
+            {{ p.severity_label }}
+
+          </span>
+
+        </td>
+
+        <td>
+
+          {{ p.below|length
+             if p.has_data else "—" }}
+
+        </td>
+
+        <td>
+
+          {{ p.unclear|length
+             if p.has_data else "—" }}
+
+        </td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  <p class="kk-print-source">
+
+    Jumlah indikator menggunakan data periode
+    terakhir masing-masing karyawan.
+    Urgensi dapat mempertimbangkan riwayat
+    dan keterbatasan informasi lainnya.
+
+  </p>
+
+  {% else %}
+
+    <p>
+      Belum terdapat karyawan
+      yang masuk daftar prioritas.
+    </p>
+
+  {% endif %}
+
+  <h2>03. Rincian prioritas individu</h2>
+
+  {% for p in queue.people_items %}
+
+  <section class="kk-priority-print-person">
+
+    <span class="kk-priority-print-label
+                 {{ p.severity }}">
+
+      {{ p.severity_label }}
+
+    </span>
+
+    <h3>{{ p.name }}</h3>
+
+    <p class="kk-print-source">
+
+      Periode terakhir:
+
+      {{ p.cycle|period
+         if p.cycle else "Belum tersedia" }}
+
+    </p>
+
+    <h4>Indikator di bawah standar</h4>
+
+    {% if p.below %}
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Indikator</th>
+            <th>Aktual</th>
+            <th>Standar</th>
+            <th>Kesenjangan</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          {% for r in p.below %}
+
+          <tr>
+
+            <td>{{ r.indicator }}</td>
+            <td>{{ r.value|num }}</td>
+            <td>{{ r.target|num }}</td>
+            <td>{{ (-r.gap)|num }}</td>
+
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    {% elif p.has_data %}
+
+      <p>
+        Tidak ditemukan indikator
+        di bawah standar pada nilai
+        yang dapat dibandingkan.
+      </p>
+
+    {% else %}
+
+      <p>Data indikator belum tersedia.</p>
+
+    {% endif %}
+
+    <h4>Indikator perlu klarifikasi</h4>
+
+    {% if p.unclear %}
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Indikator</th>
+            <th>Dasar kebutuhan klarifikasi</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          {% for r in p.unclear %}
+
+          <tr>
+
+            <td>{{ r.indicator }}</td>
+
+            <td>
+
+              {% if r.split %}
+
+                Perbedaan antarpenilai.
+
+                {% for role,v in r.by_role.items() %}
+
+                  {{ role|label("rater") }}:
+                  {{ v|num }}{% if not loop.last %}; {% endif %}
+
+                {% endfor %}
+
+              {% elif r.target is none %}
+
+                Standar organisasi belum tersedia.
+
+              {% else %}
+
+                Informasi belum memadai.
+
+              {% endif %}
+
+            </td>
+
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    {% else %}
+
+      <p>
+        Tidak ada indikator terukur
+        dalam kategori klarifikasi ini.
+      </p>
+
+    {% endif %}
+
+    <h4>Dasar penentuan urgensi</h4>
+
+    {% for r in p.reasons %}
+
+      <div class="kk-print-action">
+
+        <strong>{{ r.indicator }}</strong>
+
+        <p>{{ r.reason|ptext }}</p>
+
+      </div>
+
+    {% endfor %}
+
+    <h4>Usulan tindak lanjut</h4>
+
+    {% for step in p.steps %}
+
+      <div class="kk-priority-print-step">
+
+        {{ step }}
+
+      </div>
+
+    {% else %}
+
+      <p>
+        Tindak lanjut perlu ditentukan HR.
+      </p>
+
+    {% endfor %}
+
+  </section>
+
+  {% else %}
+
+    <p>Belum tersedia rincian prioritas.</p>
+
+  {% endfor %}
+
+  <h2>04. Pola kesenjangan lintas karyawan</h2>
+
+  {% if queue.common_below %}
+
+    <p>
+
+      Berikut indikator di bawah standar
+      yang ditemukan pada karyawan
+      dalam daftar prioritas.
+
+    </p>
+
+    {% set highest = queue.common_below[0].count %}
+
+    {% for r in queue.common_below %}
+
+      <div class="kk-print-bar-row">
+
+        <div class="kk-print-bar-head">
+
+          <strong>{{ r.indicator }}</strong>
+
+          <span>{{ r.count }} karyawan</span>
+
+        </div>
+
+        <div class="kk-print-bar-track">
+
+          <div class="kk-print-bar-fill"
+               style="width:{{ r.count / highest * 100 }}%">
+          </div>
+
+        </div>
+
+      </div>
+
+    {% endfor %}
+
+    <p class="kk-print-source">
+
+      Panjang batang relatif terhadap
+      jumlah karyawan tertinggi pada
+      indikator dalam daftar ini.
+
+      Setiap karyawan dihitung satu kali
+      untuk setiap indikator.
+
+    </p>
+
+  {% else %}
+
+    <p>
+      Belum ditemukan pola kesenjangan
+      pada nilai yang dapat dibandingkan.
+    </p>
+
+  {% endif %}
+
+  <h3>Pola kebutuhan klarifikasi</h3>
+
+  {% if queue.common_unclear %}
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>Indikator</th>
+          <th>Jumlah karyawan</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for r in queue.common_unclear %}
+
+        <tr>
+          <td>{{ r.indicator }}</td>
+          <td>{{ r.count }}</td>
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  {% else %}
+
+    <p>
+      Belum ditemukan pola klarifikasi
+      pada indikator terukur.
+    </p>
+
+  {% endif %}
+
+  <h2>05. Implikasi pengembangan organisasi</h2>
+
+  <div class="kk-print-note">
+
+    <p>
+
+      Indikator yang berulang pada beberapa
+      karyawan dapat menjadi titik awal
+      peninjauan kebutuhan pengembangan
+      bersama.
+
+    </p>
+
+    <p>
+
+      HR perlu mengidentifikasi apakah
+      kesenjangan berkaitan dengan
+      kompetensi, prosedur kerja,
+      dukungan atasan, sumber daya,
+      beban kerja, atau faktor lainnya.
+
+    </p>
+
+    <p>
+
+      Program kolektif dapat dipertimbangkan
+      apabila hasil klarifikasi menunjukkan
+      kebutuhan dan penyebab yang sejenis.
+
+    </p>
+
+  </div>
+
+  <h2>06. Dasar interpretasi dan keterbatasan</h2>
+
+  <ul>
+
+    <li>
+      Urgensi mengikuti aturan peninjauan
+      yang berlaku dalam sistem.
+    </li>
+
+    <li>
+      Kesenjangan dihitung dari standar
+      dikurangi nilai aktual apabila
+      keduanya tersedia dan dapat dibandingkan.
+    </li>
+
+    <li>
+      Perbedaan antarpenilai tidak otomatis
+      menunjukkan rendahnya kinerja.
+    </li>
+
+    <li>
+      Jumlah indikator tidak menunjukkan
+      tingkat keparahan masalah.
+    </li>
+
+    <li>
+      Frekuensi kesenjangan pada beberapa
+      karyawan bukan bukti adanya
+      penyebab yang sama.
+    </li>
+
+    <li>
+      Rekomendasi merupakan usulan awal
+      yang memerlukan peninjauan HR.
+    </li>
+
+  </ul>
+
+  <footer class="kk-print-footer">
+
+    <strong>KerjaKitaAI</strong>
+
+    <p>
+      Dokumen internal untuk mendukung
+      penentuan prioritas pengembangan.
+      Keputusan akhir berada dalam
+      kewenangan HR.
+    </p>
+
+  </footer>
+
+</article>
+

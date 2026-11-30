@@ -2,55 +2,588 @@
 {% from "partials/ui.html" import icon, page_header, badge, progress, empty, tabs with context %}
 {% from "partials/chart.html" import chart with context %}
 {% block title %}Rencana tim · KerjaKitaAI{% endblock %}
+
 {% block content %}
-{% call page_header("Rencana pengembangan tim", "Gambaran penyelesaian aktivitas, kebutuhan pengembangan terbesar, dan hasil evaluasi. Dasar perhitungan: " ~ baseline ~ " aktivitas yang disetujui.") %}
-  <a class="btn" href="/reports/print?kind=progress">{{ icon('print', 18) }}Cetak</a>
-{% endcall %}
-{{ tabs([("Ringkasan tim", "/plans", False), ("Rencana tim", "/plans/team", True)]) }}
 
-<section aria-labelledby="h-sel">
-  <div class="section-head"><h2 id="h-sel">Penyelesaian aktivitas per bulan</h2><p>Aktivitas selesai terverifikasi sampai akhir bulan, dibanding total yang disetujui.</p></div>
-  <div class="card" style="margin-bottom:var(--sp-4)">{% call chart(monthly_spec, "Penyelesaian aktivitas pengembangan per bulan", "Persen aktivitas selesai terverifikasi dibanding total yang disetujui.") %}<p class="muted small">Lihat tabel di bawah.</p>{% endcall %}</div>
-  <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>Bulan</th><th class="num">Selesai terverifikasi</th><th class="num">Total</th><th>Progres</th></tr></thead>
-    <tbody>{% for m in monthly %}<tr>
-      <td data-label="Bulan">{{ m.label|month }}</td><td class="num" data-label="Selesai">{{ m.done }}</td><td class="num" data-label="Total">{{ m.total }}</td>
-      <td data-label="Progres" style="min-width:160px">{{ progress(m.percent, "Progres " ~ m.label) }}<span class="small muted">{{ m.percent|percent }}</span></td>
-    </tr>{% endfor %}</tbody></table></div>
+<style>
+
+/* kk-team-plan-v2 */
+
+.kk-team-plan-header {
+  margin-bottom:20px;
+}
+
+.kk-team-plan-header h1 {
+  font-size:1.8rem;
+  letter-spacing:-.5px;
+  margin:0 0 8px;
+}
+
+.kk-team-plan-stats {
+  margin:20px 0;
+}
+
+.kk-team-plan-stats .stat-card {
+  padding:18px;
+  min-height:105px;
+  gap:6px;
+}
+
+.kk-team-plan-layout {
+  display:grid;
+  grid-template-columns:
+    minmax(0,1.2fr) minmax(0,1fr);
+  gap:16px;
+  margin-top:20px;
+}
+
+.kk-team-plan-panel {
+  padding:20px;
+  min-width:0;
+}
+
+.kk-team-plan-panel h2 {
+  font-size:1.1rem;
+  margin:0 0 8px;
+}
+
+.kk-theme-item {
+  padding:12px 0;
+}
+
+.kk-theme-heading {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+  font-size:.88rem;
+}
+
+.kk-theme-track {
+  height:10px;
+  background:var(--color-background-muted);
+  border-radius:20px;
+  overflow:hidden;
+}
+
+.kk-theme-fill {
+  height:100%;
+  background:#08785E;
+  border-radius:20px;
+}
+
+.kk-theme-note {
+  padding-top:12px;
+  border-top:1px solid var(--color-border);
+  margin-top:10px;
+}
+
+.kk-team-program {
+  border:1px solid var(--color-border);
+  border-radius:10px;
+  padding:14px;
+  margin-top:12px;
+}
+
+.kk-team-program h3 {
+  font-size:1rem;
+  margin:10px 0 7px;
+}
+
+.kk-team-program p {
+  margin:6px 0;
+}
+
+.kk-team-program .btn {
+  margin-top:10px;
+}
+
+.kk-team-expand {
+  margin-top:16px;
+}
+
+.kk-team-expand summary {
+  cursor:pointer;
+  color:var(--color-text-accent);
+  font-weight:600;
+  font-size:.85rem;
+  padding:10px 0;
+}
+
+@media screen and (max-width:1000px) {
+
+  .kk-team-plan-layout {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+</style>
+
+<header class="kk-team-plan-header">
+
+  <div class="section-head">
+
+    <div>
+
+      <h1>Rencana pengembangan tim</h1>
+
+      <p class="muted">
+        Identifikasi kebutuhan bersama
+        dan tinjau program pengembangan.
+      </p>
+
+    </div>
+
+    <a class="btn"
+       href="/reports/print?kind=progress">
+
+      {{ icon('print',18) }}
+      Cetak laporan progres
+
+    </a>
+
+  </div>
+
+</header>
+
+{{ tabs([
+  ("Ringkasan tim","/plans",False),
+  ("Rencana tim","/plans/team",True)
+]) }}
+
+<div class="grid cols-3 kk-team-plan-stats">
+
+  <div class="card stat-card">
+
+    {{ icon('plan',23) }}
+
+    <span class="stat">
+      {{ programs|length }}
+    </span>
+
+    <span class="stat-label">
+      Program pengembangan
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('file',23) }}
+
+    <span class="stat">
+      {{ activity_total }}
+    </span>
+
+    <span class="stat-label">
+      Aktivitas tercatat
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('check',23) }}
+
+    <span class="stat">
+      {{ verified_total }}
+    </span>
+
+    <span class="stat-label">
+      Aktivitas terverifikasi
+    </span>
+
+  </div>
+
+</div>
+
+<div class="kk-team-plan-layout">
+
+  <section class="card kk-team-plan-panel">
+
+    <h2>Pola umpan balik tim</h2>
+
+    <p class="muted small">
+      Frekuensi tema yang muncul
+      dalam umpan balik tertulis.
+    </p>
+
+    {% if themes and total_feedback %}
+
+      {% set max_count = themes[0].n or 1 %}
+
+      {% for t in themes[:5] %}
+
+      <div class="kk-theme-item">
+
+        <div class="kk-theme-heading">
+
+          <strong>{{ t.label }}</strong>
+
+          <span>{{ t.n }} kutipan</span>
+
+        </div>
+
+        <div class="kk-theme-track">
+
+          <div class="kk-theme-fill"
+               style="width:{{ t.n / max_count * 100 }}%">
+          </div>
+
+        </div>
+
+      </div>
+
+      {% endfor %}
+
+      {% if themes|length > 5 %}
+
+      <details class="kk-team-expand">
+
+        <summary>
+          Lihat {{ themes|length - 5 }}
+          tema lainnya
+        </summary>
+
+        {% for t in themes[5:] %}
+
+        <div class="kk-theme-item">
+
+          <div class="kk-theme-heading">
+
+            <span>{{ t.label }}</span>
+
+            <strong>{{ t.n }} kutipan</strong>
+
+          </div>
+
+          <div class="kk-theme-track">
+
+            <div class="kk-theme-fill"
+                 style="width:{{ t.n / max_count * 100 }}%">
+            </div>
+
+          </div>
+
+        </div>
+
+        {% endfor %}
+
+      </details>
+
+      {% endif %}
+
+      <div class="kk-theme-note muted small">
+
+        Frekuensi tema menunjukkan
+        seberapa sering tema muncul,
+        bukan tingkat urgensi atau
+        besarnya kesenjangan kinerja.
+
+        Satu umpan balik dapat berkaitan
+        dengan beberapa tema.
+
+      </div>
+
+      <div class="row" style="margin-top:15px">
+
+        <a class="btn sm" href="/reports/patterns">
+          Analisis pola tim
+        </a>
+
+        <a class="btn sm" href="/review">
+          Tinjau prioritas
+        </a>
+
+      </div>
+
+    {% else %}
+
+      <p class="muted small">
+        Belum tersedia pola umpan balik.
+      </p>
+
+    {% endif %}
+
+  </section>
+
+  <section class="card kk-team-plan-panel">
+
+    <h2>Program pengembangan</h2>
+
+    <p class="muted small">
+      Program yang telah dibuat
+      untuk karyawan.
+    </p>
+
+    {% for pr in programs %}
+
+    <article class="kk-team-program">
+
+      {{ badge(pr.status|status_label) }}
+
+      <h3>{{ pr.title }}</h3>
+
+      <p class="muted small">
+
+        Peserta:
+
+        {% for person in pr.participants_list %}
+
+          {{ person.name }}
+
+          {% if not loop.last %}, {% endif %}
+
+        {% else %}
+
+          Belum ditentukan
+
+        {% endfor %}
+
+      </p>
+
+      {% if pr.method %}
+
+      <p class="small">
+        Metode: {{ pr.method }}
+      </p>
+
+      {% endif %}
+
+      {% if pr.cycle_label %}
+
+      <p class="muted small">
+        {{ pr.cycle_label|period }}
+      </p>
+
+      {% endif %}
+
+      <a class="btn sm"
+         href="/programs/{{ pr.id }}">
+
+        Detail program
+
+      </a>
+
+    </article>
+
+    {% else %}
+
+      <p class="muted small">
+        Belum tersedia program.
+      </p>
+
+    {% endfor %}
+
+    <a class="btn"
+       href="/monitoring-center"
+       style="margin-top:15px">
+
+      Monitoring & evaluasi
+
+    </a>
+
+  </section>
+
+</div>
+
+<section class="section">
+
+  <div class="section-head">
+
+    <h2>Penyelesaian aktivitas per bulan</h2>
+
+  </div>
+
+  <div class="card">
+
+    {% call chart(
+      monthly_spec,
+      "Penyelesaian aktivitas per bulan",
+      "Persentase aktivitas terverifikasi menggunakan jumlah aktivitas dalam cakupan saat ini."
+    ) %}
+
+      <p class="muted small">
+        Lihat rincian angka pada tabel.
+      </p>
+
+    {% endcall %}
+
+    <p class="muted small">
+
+      Dasar perhitungan:
+      {{ baseline }} aktivitas
+      yang tidak dibatalkan.
+      Bulan berjalan belum merupakan
+      hasil akhir bulan.
+
+    </p>
+
+    <details class="kk-team-expand">
+
+      <summary>Lihat rincian per bulan</summary>
+
+      <div class="table-wrap">
+
+        <table class="table-cards">
+
+          <thead>
+
+            <tr>
+
+              <th>Bulan</th>
+              <th>Terverifikasi</th>
+              <th>Total</th>
+              <th>Progres</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            {% for m in monthly %}
+
+            <tr>
+
+              <td data-label="Bulan">
+
+                {{ m.label|month }}
+
+                {% if m.label == current_month %}
+
+                  <span class="muted small">
+                    (berjalan)
+                  </span>
+
+                {% endif %}
+
+              </td>
+
+              <td data-label="Terverifikasi">
+                {{ m.done }}
+              </td>
+
+              <td data-label="Total">
+                {{ m.total }}
+              </td>
+
+              <td data-label="Progres">
+                {{ m.percent|percent }}
+              </td>
+
+            </tr>
+
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </details>
+
+  </div>
+
 </section>
 
-<section class="section" aria-labelledby="h-keb">
-  <div class="section-head"><h2 id="h-keb">Kebutuhan pengembangan terbesar</h2><p>Seberapa sering tema muncul di umpan balik. Satu umpan balik bisa masuk lebih dari satu tema.</p></div>
-  {% if themes %}
-  <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>Tema</th><th class="num">Kutipan</th><th class="num">Porsi umpan balik</th></tr></thead>
-    <tbody>{% for t in themes %}<tr><td data-label="Tema">{{ t.label }}</td><td class="num" data-label="Kutipan">{{ t.n }}</td><td class="num" data-label="Porsi">{% if total_feedback %}{{ "%.0f"|format(t.n / total_feedback * 100) }}%{% else %}-{% endif %}</td></tr>{% endfor %}</tbody></table></div>
-  {% else %}{{ empty("Belum ada tema", "Tema muncul setelah analisis membaca umpan balik tertulis.", None, None, "info") }}{% endif %}
-</section>
+<section class="section">
 
-<section class="section" aria-labelledby="h-prog">
-  <div class="section-head"><h2 id="h-prog">Program aktif</h2></div>
-  {% if programs %}
-  <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>Program</th><th>Peserta</th><th>Metode</th><th>Periode</th><th>Status</th></tr></thead>
-    <tbody>{% for pr in programs %}<tr>
-      <td data-label="Program"><a href="/programs/{{ pr.id }}">{{ pr.title }}</a></td>
-      <td data-label="Peserta">{% for p in pr.participants_list %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
-      <td data-label="Metode">{{ pr.method or "-" }}</td><td data-label="Periode">{{ pr.cycle_label|period if pr.cycle_label else "-" }}</td>
-      <td data-label="Status">{{ badge(pr.status|status_label) }}</td></tr>{% endfor %}</tbody></table></div>
-  {% else %}{{ empty("Belum ada program pengembangan", None, None, None, "plan") }}{% endif %}
-</section>
+  <div class="section-head">
 
-<section class="section" aria-labelledby="h-eval">
-  <div class="section-head"><h2 id="h-eval">Hasil evaluasi</h2><p>Mengukur apakah tujuan tercapai, terpisah dari seberapa banyak aktivitas selesai.</p></div>
+    <h2>Hasil evaluasi pengembangan</h2>
+
+    <a class="btn sm"
+       href="/monitoring-center">
+
+      Buka pusat evaluasi
+
+    </a>
+
+  </div>
+
   {% if evaluated %}
-  <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>Rencana</th><th>Karyawan</th><th class="num">Nilai awal</th><th class="num">Nilai kini</th><th>Status</th></tr></thead>
-    <tbody>{% for e in evaluated %}<tr>
-      <td data-label="Rencana">{{ e.item }}</td><td data-label="Karyawan">{{ e.person_name }}</td>
-      <td class="num" data-label="Nilai awal">{{ e.value_prev|num }}</td><td class="num" data-label="Nilai kini">{{ e.value_now|num }}</td>
-      <td data-label="Status">{{ badge(e.activity_status|status_label) }}</td></tr>{% endfor %}</tbody></table></div>
-  {% else %}{{ empty("Belum ada rencana yang dievaluasi", "Evaluasi muncul setelah ada pengukuran lanjutan setelah rencana berjalan.", None, None, "plan") }}{% endif %}
+
+  <div class="card flush table-wrap">
+
+    <table class="table-cards">
+
+      <thead>
+
+        <tr>
+
+          <th>Aktivitas</th>
+          <th>Karyawan</th>
+          <th>Nilai awal</th>
+          <th>Nilai terbaru</th>
+          <th>Status aktivitas</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        {% for e in evaluated %}
+
+        <tr>
+
+          <td data-label="Aktivitas">
+            {{ e.item }}
+          </td>
+
+          <td data-label="Karyawan">
+            {{ e.person_name }}
+          </td>
+
+          <td data-label="Nilai awal">
+
+            {{ e.value_prev|num
+               if e.value_prev is not none
+               else "—" }}
+
+          </td>
+
+          <td data-label="Nilai terbaru">
+
+            {{ e.value_now|num
+               if e.value_now is not none
+               else "—" }}
+
+          </td>
+
+          <td data-label="Status aktivitas">
+
+            {{ badge(e.activity_status|status_label) }}
+
+          </td>
+
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  {% else %}
+
+    {{ empty(
+      "Belum tersedia hasil pengukuran aktivitas",
+      "Buka detail program untuk melakukan atau melihat evaluasi hasil pengembangan.",
+      "/monitoring-center",
+      "Buka pusat evaluasi",
+      "plan"
+    ) }}
+
+  {% endif %}
+
 </section>
+
 {% endblock %}
+
 {% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

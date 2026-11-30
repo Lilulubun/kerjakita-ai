@@ -25,7 +25,7 @@ def download_template(request: Request):
     return Response(
         build_template(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": 'attachment; filename="template-penilaian-360.xlsx"'},
+        headers={"Content-Disposition": 'attachment; filename="template-penilaian-kinerja.xlsx"'},
     )
 
 
@@ -86,7 +86,7 @@ def approve(request: Request, import_id: int, csrf_token: str = Form("")):
 
     try:
         review(import_id, approve=True, reviewer=request.session.get("hr", "hr"))
-        flash(request, "Hasil 360 disetujui dan masuk ke analisis.")
+        flash(request, "Hasil penilaian kinerja disetujui dan masuk ke analisis.")
     except ValueError as exc:
         return templates.TemplateResponse(
             request, "import_detail.html", {**_detail(import_id), "error": str(exc)}, status_code=400

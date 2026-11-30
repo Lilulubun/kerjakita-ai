@@ -5,21 +5,1379 @@
 {% block content %}
 {% set worst = (step_groups|map(attribute='severity')|list) %}
 {% set overall = 'urgent' if 'high' in worst else ('attention' if 'medium' in worst else ('ok' if profile and profile.rows else 'info')) %}
-{% call page_header(person.name, person.role_name ~ ((" · Atasan: " ~ person.manager_name) if person.manager_name else ""), [("Karyawan", "/employees"), (person.name, None)]) %}
-  {{ status_badge(overall, "Belum ada data" if not (profile and profile.rows) else None) }}
-  <a class="btn primary" href="/reports/print?kind=individual&person_id={{ person.id }}">{{ icon('print', 18) }}Siapkan bahan diskusi</a>
-{% endcall %}
-<p class="guard">Ini bahan diskusi pengembangan, bukan dasar promosi atau sanksi.</p>
 
-<nav class="tabs" aria-label="Bagian halaman karyawan">
-  <a href="#profil">Profil</a><a href="#langkah">Langkah yang diusulkan</a><a href="#bukti">Bukti</a>
-  <a href="/employees/{{ person.id }}/plan">Rencana pengembangan</a><a href="/employees/{{ person.id }}/history">Riwayat</a>
+<style>
+.kk-profile-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg,#065B46,#08785E);
+  color: #FFFFFF;
+  border-radius: 18px;
+  padding: 28px;
+  margin: 16px 0 20px;
+}
+
+.kk-profile-hero::after {
+  content: "";
+  position: absolute;
+  top: -100px;
+  right: -70px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  border: 40px solid rgba(255,255,255,.06);
+  pointer-events: none;
+}
+
+.kk-profile-content {
+  position: relative;
+  z-index: 1;
+}
+
+.kk-profile-hero h1 {
+  color: white;
+  font-size: 1.9rem;
+  letter-spacing: -.6px;
+  margin: 6px 0;
+}
+
+.kk-profile-hero p {
+  color: #DDF2E8;
+  margin: 4px 0;
+}
+
+.kk-profile-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #DDF2E8;
+  color: #08785E;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.kk-profile-actions {
+  margin-top: 20px;
+}
+
+.kk-profile-actions .btn {
+  background: white;
+  color: #065B46;
+  border-color: white;
+}
+
+.kk-profile-actions .btn:hover {
+  background: #DDF2E8;
+}
+
+.kk-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 14px;
+  margin: 20px 0 10px;
+}
+
+.kk-profile-stats .card {
+  margin: 0;
+  padding: 18px;
+}
+
+.kk-profile-stats .icon {
+  color: var(--color-text-accent);
+}
+
+.kk-profile-stats strong {
+  display: block;
+  font-size: 1.85rem;
+  margin: 8px 0 4px;
+}
+
+.kk-profile-stats a:hover {
+  text-decoration: none;
+}
+
+.kk-profile-nav {
+  margin: 20px 0;
+}
+
+.kk-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.kk-score-item {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.kk-score-item h3 {
+  margin-bottom: 6px;
+}
+
+.kk-score-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.kk-score-line small {
+  width: 58px;
+  flex-shrink: 0;
+}
+
+.kk-score-line strong {
+  min-width: 40px;
+  text-align: right;
+}
+
+.kk-score-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 6px;
+  background: var(--color-background-muted);
+  overflow: hidden;
+}
+
+.kk-score-actual {
+  height: 100%;
+  background: #08785E;
+  border-radius: 6px;
+}
+
+.kk-score-target {
+  height: 100%;
+  background: #BACFC4;
+  border-radius: 6px;
+}
+
+.kk-dev-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.kk-dev-card {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 20px;
+  background: var(--color-background-card);
+}
+
+.kk-dev-scores {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.kk-dev-scores strong {
+  display: block;
+  font-size: 1.5rem;
+  margin-top: 5px;
+}
+
+.kk-dev-note {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--color-background-muted);
+  font-size: .88rem;
+  margin-bottom: 14px;
+}
+
+.kk-dev-details {
+  border-top: 1px solid var(--color-border);
+  padding-top: 13px;
+}
+
+.kk-dev-details summary {
+  cursor: pointer;
+  color: var(--color-text-accent);
+  font-weight: 600;
+}
+
+.kk-dev-details h4 {
+  font-size: .9rem;
+  margin: 16px 0 6px;
+}
+
+.kk-dev-details p {
+  font-size: .88rem;
+  line-height: 1.6;
+}
+
+.kk-period-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin: 14px 0;
+  border-radius: 10px;
+  background: var(--color-background-muted);
+  text-align: center;
+}
+
+.kk-period-grid strong {
+  display: block;
+  font-size: 1.3rem;
+}
+
+.kk-clarify-row {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kk-clarify-row:last-child {
+  border-bottom: 0;
+}
+
+.kk-rater-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.kk-rater-card {
+  padding: 12px 18px;
+  min-width: 95px;
+  border-radius: 10px;
+  background: var(--color-background-muted);
+  text-align: center;
+}
+
+.kk-rater-card strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+@media screen and (max-width:1100px) {
+  .kk-profile-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .kk-score-grid,
+  .kk-dev-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+@media screen and (max-width:480px) {
+  .kk-profile-hero {
+    padding: 20px;
+  }
+
+  .kk-profile-hero h1 {
+    font-size: 1.5rem;
+  }
+
+  .kk-profile-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .kk-profile-stats .card {
+    padding: 14px;
+  }
+
+  .kk-dev-card {
+    padding: 15px;
+  }
+}
+
+@media print {
+  .kk-profile-hero {
+    background: white;
+    color: black;
+  }
+
+  .kk-profile-hero h1,
+  .kk-profile-hero p {
+    color: black;
+  }
+
+  .kk-profile-actions,
+  .kk-profile-nav,
+  .kk-profile-hero::after {
+    display: none;
+  }
+}
+</style>
+
+<nav class="crumbs" aria-label="Posisi halaman">
+  <a href="/employees">Karyawan</a>
+  {{ icon('chevron-right',14) }}
+  <span>{{ person.name }}</span>
 </nav>
 
+<header class="kk-profile-hero">
+
+  <div class="kk-profile-content">
+
+    <div class="row">
+
+      <span class="kk-profile-avatar" aria-hidden="true">
+        {% for word in person.name.split()[:2] %}
+          {{- word[:1] -}}
+        {% endfor %}
+      </span>
+
+      <div>
+
+        <p class="small">PROFIL KINERJA INDIVIDU</p>
+
+        <h1>{{ person.name }}</h1>
+
+        <p>{{ person.role_name }}</p>
+
+        {% if person.manager_name %}
+          <p class="small">
+            Atasan: {{ person.manager_name }}
+          </p>
+        {% endif %}
+
+        {% if profile and profile.cycle %}
+          <p class="small">
+            Periode: {{ profile.cycle|period }}
+          </p>
+        {% endif %}
+
+      </div>
+
+    </div>
+
+    <div style="margin-top:16px">
+      {{ status_badge(
+        overall,
+        "Belum ada data"
+        if not (profile and profile.rows)
+        else None
+      ) }}
+    </div>
+
+    <div class="row kk-profile-actions">
+
+      <a class="btn"
+         href="/employees/{{ person.id }}/history">
+        {{ icon('book',18) }}
+        Lihat riwayat
+      </a>
+
+      <a class="btn"
+         href="/reports/print?kind=individual&person_id={{ person.id }}">
+        {{ icon('print',18) }}
+        Siapkan bahan diskusi
+      </a>
+
+    </div>
+
+  </div>
+
+</header>
+
+<p class="guard">
+  Ini bahan diskusi pengembangan,
+  bukan dasar promosi atau sanksi.
+</p>
+
+{% if profile and profile.rows %}
+
+{% set counts = namespace(
+  above=0, meets=0, below=0, clarify=0
+) %}
+
+{% for r in profile.rows %}
+
+  {% if r.split or r.gap is none %}
+    {% set counts.clarify = counts.clarify + 1 %}
+  {% elif r.gap > 0 %}
+    {% set counts.above = counts.above + 1 %}
+  {% elif r.gap == 0 %}
+    {% set counts.meets = counts.meets + 1 %}
+  {% else %}
+    {% set counts.below = counts.below + 1 %}
+  {% endif %}
+
+{% endfor %}
+
+<div class="kk-profile-stats">
+
+  <a class="card card-link" href="#visual-profil">
+    {{ icon('bar-chart',24) }}
+    <strong>{{ counts.above }}</strong>
+    <span class="muted small">
+      Melampaui standar
+    </span>
+  </a>
+
+  <a class="card card-link" href="#visual-profil">
+    {{ icon('check',24) }}
+    <strong>{{ counts.meets }}</strong>
+    <span class="muted small">
+      Memenuhi standar
+    </span>
+  </a>
+
+  <a class="card card-link" href="#area-pengembangan">
+    {{ icon('plan',24) }}
+    <strong>{{ counts.below }}</strong>
+    <span class="muted small">
+      Indikasi area pengembangan
+    </span>
+  </a>
+
+  <a class="card card-link" href="#klarifikasi">
+    {{ icon('chat',24) }}
+    <strong>{{ counts.clarify }}</strong>
+    <span class="muted small">
+      Perlu klarifikasi
+    </span>
+  </a>
+
+</div>
+
+<p class="muted small">
+  Ringkasan hanya mencakup indikator
+  yang memiliki data pada periode penilaian ini.
+</p>
+
+{% endif %}
+
+<nav class="tabs kk-profile-nav"
+     aria-label="Bagian profil karyawan">
+
+  <a href="#profil">Rincian nilai</a>
+
+  {% if profile and profile.rows %}
+    <a href="#visual-profil">Grafik profil</a>
+    <a href="#area-pengembangan">
+      Area pengembangan
+    </a>
+    <a href="#klarifikasi">Klarifikasi</a>
+  {% endif %}
+
+  <a href="#langkah">Usulan tindak lanjut</a>
+  <a href="#bukti">Bukti</a>
+
+  <a href="/employees/{{ person.id }}/plan">
+    Rencana pengembangan
+  </a>
+
+  <a href="/employees/{{ person.id }}/history">
+    Riwayat
+  </a>
+
+</nav>
+
+{% if profile and profile.rows %}
+
+<section class="card" id="visual-profil">
+
+  <h2>Profil kinerja per indikator</h2>
+
+  <p class="muted small">
+    Perbandingan nilai aktual dan standar organisasi
+    pada skala masing-masing indikator.
+  </p>
+
+  <div class="row small">
+
+    <span style="display:inline-block;width:12px;height:12px;background:#08785E;border-radius:3px"></span>
+    Aktual
+
+    <span style="display:inline-block;width:12px;height:12px;background:#BACFC4;border-radius:3px"></span>
+    Standar
+
+  </div>
+
+  <div class="kk-score-grid">
+
+    {% for r in profile.rows %}
+
+    <article class="kk-score-item">
+
+      <h3>{{ r.indicator }}</h3>
+
+      <p class="muted small">
+        Skala {{ r.scale[0]|plain }}
+        – {{ r.scale[1]|plain }}
+      </p>
+
+      {% if r.split %}
+
+        {{ badge(
+          "Penilai berbeda pendapat",
+          "warning"
+        ) }}
+
+        <div class="score-split">
+
+          {% for role,v in r.by_role.items() %}
+
+            <span>
+              {{ role|label("rater") }}
+              {{ v|plain }}
+            </span>
+
+          {% endfor %}
+
+        </div>
+
+      {% elif r.value is not none
+         and r.target is not none
+         and r.scale[1] > r.scale[0] %}
+
+        {% set span = r.scale[1] - r.scale[0] %}
+
+        {% set a = [
+          0,
+          [100,(r.value-r.scale[0])/span*100]|min
+        ]|max %}
+
+        {% set t = [
+          0,
+          [100,(r.target-r.scale[0])/span*100]|min
+        ]|max %}
+
+        <div class="kk-score-line">
+
+          <small>Aktual</small>
+
+          <div class="kk-score-track" aria-hidden="true">
+            <div class="kk-score-actual"
+                 style="width:{{ a }}%">
+            </div>
+          </div>
+
+          <strong>{{ r.value|num }}</strong>
+
+        </div>
+
+        <div class="kk-score-line">
+
+          <small>Standar</small>
+
+          <div class="kk-score-track" aria-hidden="true">
+            <div class="kk-score-target"
+                 style="width:{{ t }}%">
+            </div>
+          </div>
+
+          <strong>{{ r.target|num }}</strong>
+
+        </div>
+
+        {% if r.gap is none %}
+
+          {{ badge("Perlu klarifikasi","neutral") }}
+
+        {% elif r.gap < 0 %}
+
+          {{ badge("Di bawah standar","warning") }}
+
+          <span class="muted small">
+            Kekurangan {{ (-r.gap)|num }} poin
+          </span>
+
+        {% elif r.gap == 0 %}
+
+          {{ badge("Memenuhi standar","success") }}
+
+        {% else %}
+
+          {{ badge("Melampaui standar","success") }}
+
+        {% endif %}
+
+      {% else %}
+
+        <p class="muted small">
+          Perbandingan belum dapat dilakukan.
+        </p>
+
+      {% endif %}
+
+      <div style="margin-top:10px">
+
+        {{ infotip(
+          r.source|ptext ~
+          ". Cara hitung: " ~ r.formula,
+          "Sumber nilai"
+        ) }}
+
+      </div>
+
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+  <p class="muted small" style="margin-top:16px">
+    Panjang batang mengikuti rentang skala
+    masing-masing indikator, bukan urutan
+    prioritas pengembangan.
+  </p>
+
+</section>
+
+<section class="card" id="area-pengembangan">
+
+  <div class="section-head">
+
+    <h2>Indikasi area pengembangan</h2>
+
+    <a href="/employees/{{ person.id }}/plan">
+      Rencana pengembangan
+    </a>
+
+  </div>
+
+  <p class="muted small">
+    Indikator dengan nilai aktual di bawah standar.
+    Temuan ini merupakan indikasi awal,
+    bukan penetapan penyebab atau kebutuhan pelatihan.
+  </p>
+
+  {% if profile.gaps %}
+
+  <div class="kk-dev-grid">
+
+    {% for r in profile.gaps %}
+
+    <article class="kk-dev-card">
+
+      <div class="row"
+           style="justify-content:space-between">
+
+        <h3>{{ r.indicator }}</h3>
+
+        {{ badge("Di bawah standar","warning") }}
+
+      </div>
+
+      <div class="kk-dev-scores">
+
+        <div>
+          <span class="muted small">Aktual</span>
+          <strong>{{ r.value|num }}</strong>
+        </div>
+
+        <div>
+          <span class="muted small">Standar</span>
+          <strong>{{ r.target|num }}</strong>
+        </div>
+
+        <div>
+          <span class="muted small">Kekurangan</span>
+          <strong class="gap-neg">
+            {{ (-r.gap)|num }}
+          </strong>
+        </div>
+
+      </div>
+
+      <div class="kk-dev-note">
+
+        Nilai aktual berada
+        <strong>{{ (-r.gap)|num }} poin</strong>
+        di bawah standar.
+
+        {{ infotip(
+          "Kekurangan = standar dikurangi aktual.",
+          "Cara menghitung kekurangan"
+        ) }}
+
+      </div>
+
+      {% if r.previous is not none
+         and r.change is not none %}
+
+        <div class="kk-period-grid">
+
+          <div>
+
+            <span class="muted small">
+              {{ profile.previous_cycle|period }}
+            </span>
+
+            <strong>{{ r.previous|num }}</strong>
+
+          </div>
+
+          {{ icon('chevron-right',20) }}
+
+          <div>
+
+            <span class="muted small">
+              {{ profile.cycle|period }}
+            </span>
+
+            <strong>{{ r.value|num }}</strong>
+
+          </div>
+
+        </div>
+
+        <p class="muted small">
+
+          {% if r.change == 0 %}
+
+            Tidak ada perubahan nilai.
+
+          {% else %}
+
+            Perubahan {{ r.change|signed }} poin.
+
+          {% endif %}
+
+        </p>
+
+      {% endif %}
+
+      {% set matches = step_groups
+        |selectattr('indicator','equalto',r.indicator)
+        |list %}
+
+      <details class="kk-dev-details"
+               {% if loop.first %}open{% endif %}>
+
+        <summary>
+          Detail analisis dan tindak lanjut
+        </summary>
+
+        <h4>Dasar identifikasi</h4>
+
+        <p>
+          Nilai aktual belum memenuhi standar.
+          Skala penilaian
+          {{ r.scale[0]|plain }}
+          – {{ r.scale[1]|plain }}.
+        </p>
+
+        <p class="muted small">
+          {{ r.source|ptext }}.
+          {{ infotip(r.formula,"Cara hitung nilai") }}
+        </p>
+
+        {% if matches %}
+
+          <h4>Temuan sistem</h4>
+
+          {% for g in matches %}
+
+            {{ severity_badge(g.severity) }}
+
+            {% set seen = namespace(reasons=[]) %}
+
+            <ul class="reason-list">
+
+              {% for reason in g.reasons %}
+
+                {% if reason.reason not in seen.reasons %}
+
+                  {% set seen.reasons =
+                    seen.reasons + [reason.reason] %}
+
+                  <li>
+                    {{ reason.reason|ptext }}
+                    {{ infotip(
+                      reason.rule,
+                      "Dasar analisis"
+                    ) }}
+                  </li>
+
+                {% endif %}
+
+              {% endfor %}
+
+            </ul>
+
+          {% endfor %}
+
+        {% endif %}
+
+        <h4>Status penyebab</h4>
+
+        <p class="muted">
+          Belum terkonfirmasi melalui analisis ini.
+          Perlu telaah bukti dan klarifikasi.
+        </p>
+
+        
+        {% set rec = development_recommendations.get(r.indicator) %}
+
+        <div class="kk-context-guidance">
+
+        
+<style>
+.kk-primary-recommendation {
+  border: 1px solid var(--color-border);
+  border-left: 4px solid #08785E;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 16px 0;
+  background: var(--color-background-card);
+}
+
+.kk-primary-recommendation h3 {
+  margin: 12px 0;
+  font-size: 1.05rem;
+}
+
+.kk-primary-recommendation h4 {
+  margin: 16px 0 5px;
+}
+
+.kk-rec-label {
+  color: var(--color-text-accent);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+
+.kk-rec-objective {
+  background: var(--color-background-muted);
+  border-radius: 8px;
+  padding: 12px;
+}
+</style>
+
+{% if rec and rec.primary %}
+
+<div class="kk-primary-recommendation">
+
+  <div class="kk-rec-label">
+    {{ icon('plan',18) }}
+    REKOMENDASI UTAMA
+  </div>
+
+  <h3>{{ rec.primary }}</h3>
+
+  <h4>Dasar pertimbangan</h4>
+  <p>{{ rec.basis }}</p>
+
+  <h4>Langkah yang disarankan</h4>
+  <p>{{ rec.next_action }}</p>
+
+  <div class="kk-rec-objective">
+    <strong class="small">Tujuan</strong>
+    <p style="margin:5px 0 0">
+      {{ rec.objective }}
+    </p>
+  </div>
+
+  <p class="muted small">
+    Status bukti: {{ rec.evidence_status }}
+  </p>
+
+  {{ badge("Memerlukan validasi HR","warning") }}
+
+</div>
+
+{% endif %}
+
+
+{% set review = development_reviews.get(r.indicator) %}
+
+{% if review and rec and rec.primary %}
+
+<section class="kk-development-review"
+         style="
+           border:1px solid var(--color-border);
+           border-radius:12px;
+           padding:18px;
+           margin:18px 0">
+
+  <div class="row"
+       style="justify-content:space-between">
+
+    <strong>
+      {{ icon('check',18) }}
+      Peninjauan rekomendasi
+    </strong>
+
+    {{ badge(
+      review.label,
+      'success' if review.status == 'approved'
+      else 'warning'
+    ) }}
+
+  </div>
+
+  {% if review.status != "pending" %}
+
+    <div style="
+         background:var(--color-background-muted);
+         border-radius:8px;
+         padding:12px;
+         margin-top:14px">
+
+      <strong class="small">
+        Keputusan terakhir
+      </strong>
+
+      <p>{{ review.note }}</p>
+
+      {% if review.revision %}
+
+        <strong class="small">
+          Penyesuaian HR
+        </strong>
+
+        <p>{{ review.revision }}</p>
+
+      {% endif %}
+
+      <p class="muted small">
+        {{ review.actor }}
+        · {{ review.date|date }}
+      </p>
+
+      <a class="small" href="/decisions">
+        Lihat catatan keputusan
+      </a>
+
+    </div>
+
+    {% if review.status == "stale" %}
+
+      <p class="muted small">
+        Data atau rekomendasi telah berubah.
+        Keputusan sebelumnya tidak berlaku
+        otomatis untuk rekomendasi saat ini.
+      </p>
+
+    {% endif %}
+
+  {% endif %}
+
+  <details style="margin-top:14px"
+           {% if review.status == 'pending' %}
+           open
+           {% endif %}>
+
+    <summary>
+      Tinjau dan catat keputusan HR
+    </summary>
+
+    <form method="post"
+          class="stack"
+          action="/employees/{{ person.id }}/review-development"
+          style="margin-top:16px">
+
+      <input type="hidden"
+             name="csrf_token"
+             value="{{ request.session.get('csrf','') }}">
+
+      <input type="hidden"
+             name="indicator"
+             value="{{ r.indicator }}">
+
+      <input type="hidden"
+             name="version"
+             value="{{ review.version }}">
+
+      <p class="muted small">
+        Peninjauan berlaku untuk rekomendasi
+        berbasis aturan di atas, bukan hasil
+        telaah AI yang belum disimpan.
+      </p>
+
+      <label>
+
+        Keputusan HR
+
+        <select name="decision" required>
+
+          <option value="">
+            Pilih keputusan
+          </option>
+
+          <option value="approved">
+            Setujui langkah klarifikasi
+          </option>
+
+          <option value="revision">
+            Sesuaikan rekomendasi
+          </option>
+
+          <option value="rejected">
+            Tolak rekomendasi
+          </option>
+
+        </select>
+
+      </label>
+
+      <label>
+
+        Dasar pertimbangan HR
+
+        <textarea name="note"
+                  rows="3"
+                  required
+                  maxlength="4000"
+                  placeholder="Jelaskan alasan keputusan..."></textarea>
+
+      </label>
+
+      <label>
+
+        Penyesuaian langkah
+        (wajib jika memilih sesuaikan)
+
+        <textarea name="revision"
+                  rows="3"
+                  maxlength="4000"
+                  placeholder="Tuliskan usulan yang lebih sesuai..."></textarea>
+
+      </label>
+
+      <p class="muted small">
+        Persetujuan hanya berlaku untuk
+        langkah klarifikasi. Penyebab masalah
+        dan tindakan pengembangan belum
+        otomatis terkonfirmasi.
+      </p>
+
+      <button type="submit"
+              class="btn primary block">
+
+        {{ icon('check',18) }}
+        Simpan keputusan HR
+
+      </button>
+
+    </form>
+
+  </details>
+
+</section>
+
+{% endif %}
+
+<h4>Usulan klarifikasi kontekstual</h4>
+
+        {% if rec %}
+
+          <ol class="reason-list">
+
+            {% for question in rec.questions %}
+              <li>{{ question }}</li>
+            {% endfor %}
+
+          </ol>
+
+          
+<div class="kk-ai-evidence-form"
+     style="margin:16px 0">
+
+  <form method="post"
+        action="/employees/{{ person.id }}/analyze-evidence"
+        hx-post="/employees/{{ person.id }}/analyze-evidence"
+        hx-target="#analysis-result-{{ loop.index }}"
+        hx-swap="innerHTML"
+        hx-disabled-elt="find button">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ request.session.get('csrf','') }}">
+
+    <input type="hidden"
+           name="indicator"
+           value="{{ r.indicator }}">
+
+    <button class="btn primary block"
+            type="submit">
+
+      {{ icon('chat',18) }}
+      Analisis bukti dengan AI
+
+    </button>
+
+  </form>
+
+  <p class="muted small">
+    Telaah kutipan periode ini menggunakan
+    model AI yang dikonfigurasi organisasi.
+  </p>
+
+  <div id="analysis-result-{{ loop.index }}"
+       aria-live="polite">
+  </div>
+
+</div>
+
+<h4>Umpan balik terkait tema</h4>
+
+          {% if rec.evidence %}
+
+            <p class="muted small">
+              Kandidat bukti dari tema terkait pada periode ini.
+              Relevansinya terhadap indikator perlu diverifikasi.
+            </p>
+
+            {% for e in rec.evidence %}
+
+              <blockquote class="quote">
+                {{ e.quote }}
+              </blockquote>
+
+              <p class="muted small">
+                {{ e.assessor_role|label("rater") if e.assessor_role else "Penilai" }}
+                · {{ e.cycle_label|period }}
+              </p>
+
+            {% endfor %}
+
+          {% else %}
+
+            <p class="muted small">
+              Belum ditemukan kutipan dari tema terkait
+              pada periode ini. Perlu pengumpulan bukti.
+            </p>
+
+          {% endif %}
+
+          {% if rec.actions %}
+
+          <h4>Alternatif tindakan pengembangan</h4>
+
+          <p class="muted small">
+            Pilih tindakan hanya apabila
+            penyebab terkait telah dikonfirmasi.
+          </p>
+
+          {% for condition,action in rec.actions %}
+
+            <div style="border:1px solid var(--color-border);
+                        border-radius:10px;padding:12px;
+                        margin-bottom:10px">
+
+              <span class="muted small">
+                Jika terkonfirmasi:
+              </span>
+
+              <p style="margin:5px 0">
+                <strong>{{ condition }}</strong>
+              </p>
+
+              <p style="margin:0">
+                {{ action }}
+              </p>
+
+            </div>
+
+          {% endfor %}
+
+          {% endif %}
+
+          <h4>Usulan indikator keberhasilan</h4>
+
+          <p>{{ rec.measure }}</p>
+
+          <p class="muted small">
+            Baseline, target, waktu evaluasi dan penanggung
+            jawab ditetapkan setelah diskusi pengembangan.
+          </p>
+
+        {% endif %}
+
+        <details style="margin:12px 0"><summary>Aturan tindak lanjut sistem</summary><h4>Tindak lanjut peninjauan</h4>
+
+        {% if matches %}
+
+          {% for g in matches %}
+            {% for step in g.steps %}
+              <p>{{ step }}</p>
+            {% endfor %}
+          {% endfor %}
+
+        {% else %}
+
+          <p>
+            Diskusikan temuan bersama karyawan
+            dan atasan sebelum menentukan tindakan.
+          </p>
+
+        {% endif %}
+
+        </details><p class="muted small">
+          Draf berbasis aturan indikator, bukan
+          diagnosis atau keputusan otomatis.
+        </p>
+
+        </div>
+
+<div class="row" style="margin-top:16px">
+
+          <a class="btn sm" href="#bukti">
+            {{ icon('file',16) }}
+            Bukti umpan balik
+          </a>
+
+          <a class="btn primary sm"
+             href="/employees/{{ person.id }}/plan">
+
+            {{ icon('plan',16) }}
+            Rencana pengembangan
+
+          </a>
+
+        </div>
+
+      </details>
+
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+  {% else %}
+
+    <p class="muted">
+      Tidak ditemukan kesenjangan negatif
+      pada indikator yang dapat dibandingkan.
+    </p>
+
+  {% endif %}
+
+</section>
+
+<section class="card" id="klarifikasi">
+
+  <h2>Perlu klarifikasi</h2>
+
+  <p class="muted small">
+    Perbedaan antarpenilai dan ketidaklengkapan
+    standar ditinjau terpisah dari kesenjangan kinerja.
+  </p>
+
+  {% if counts.clarify %}
+
+    {% for r in profile.rows %}
+
+      {% if r.split or r.gap is none %}
+
+      <article class="kk-clarify-row">
+
+        <h3>{{ r.indicator }}</h3>
+
+        {% if r.split %}
+
+          <p class="muted small">
+            Penilai berbeda pendapat.
+            Nilai tidak digabungkan berdasarkan
+            aturan kesepakatan penilai.
+          </p>
+
+          <div class="kk-rater-grid">
+
+            {% for role,v in r.by_role.items() %}
+
+            <div class="kk-rater-card">
+
+              <span class="muted small">
+                {{ role|label("rater") }}
+              </span>
+
+              <strong>{{ v|num }}</strong>
+
+            </div>
+
+            {% endfor %}
+
+          </div>
+
+        {% endif %}
+
+        {% if r.target is none %}
+
+          <p class="muted small">
+            Standar belum ditetapkan.
+          </p>
+
+        {% endif %}
+
+        {% if r.value is none and not r.split %}
+
+          <p class="muted small">
+            Nilai aktual belum tersedia.
+          </p>
+
+        {% endif %}
+
+        
+        {% set rec = development_recommendations.get(r.indicator) %}
+
+        {% if r.split and rec %}
+
+          <details style="margin:14px 0">
+
+            <summary>Usulan klarifikasi antarpenilai</summary>
+
+            <ol class="reason-list">
+
+              {% for question in rec.questions %}
+                <li>{{ question }}</li>
+              {% endfor %}
+
+            </ol>
+
+            <p class="muted small">
+              Jangan menetapkan kebutuhan intervensi
+              sebelum perbedaan penilaian diklarifikasi.
+            </p>
+
+          </details>
+
+        {% endif %}
+
+<div class="row">
+
+          <a class="btn sm" href="#bukti">
+            Lihat bukti
+          </a>
+
+          <a class="btn sm" href="#langkah">
+            Usulan tindak lanjut
+          </a>
+
+        </div>
+
+      </article>
+
+      {% endif %}
+
+    {% endfor %}
+
+  {% else %}
+
+    <p class="muted">
+      Tidak ada indikator yang memerlukan
+      klarifikasi nilai atau standar pada
+      data periode ini.
+    </p>
+
+  {% endif %}
+
+</section>
+
+{% endif %}
 <div class="two-col">
 <div>
 <section class="card" id="profil" aria-labelledby="h-profil">
-  <h2 id="h-profil">Profil kekuatan dan area pengembangan</h2>
+  <h2 id="h-profil">Rincian nilai dan sumber penilaian</h2>
   {% if profile and profile.rows %}
   <p class="muted">{{ profile.cycle|period }}{% if profile.previous_cycle %}, dibandingkan dengan {{ profile.previous_cycle|period }}{% endif %}. Klik ikon ⓘ untuk melihat dari mana angka berasal.</p>
   <div class="table-wrap"><table class="table-cards">
@@ -37,7 +1395,7 @@
       <td class="num" data-label="Selisih">{% if r.gap is none %}-{% else %}<span class="{{ 'gap-pos' if r.gap >= 0 else 'gap-neg' }}">{{ r.gap|signed }}</span>{% endif %}</td>
       <td class="num" data-label="Perubahan">{% if r.change is none %}-{% else %}{{ r.change|signed }}{% endif %}</td>
     </tr>{% endfor %}</tbody></table></div>
-  {% else %}{{ empty("Belum ada penilaian", "Profil muncul setelah hasil 360 untuk " ~ person.name ~ " diunggah dan disetujui.", "/imports", "Unggah hasil 360", "upload") }}{% endif %}
+  {% else %}{{ empty("Belum ada penilaian", "Profil muncul setelah hasil 360 untuk " ~ person.name ~ " diunggah dan disetujui.", "/imports", "Unggah hasil penilaian kinerja", "upload") }}{% endif %}
 </section>
 
 <section class="card" id="langkah" aria-labelledby="h-langkah">
@@ -92,10 +1450,10 @@
   {% if profile and profile.rows %}
   <div class="card">
     <h2>Ringkasan</h2>
-    <h3 class="small muted" style="margin:var(--sp-2) 0">Kekuatan</h3>
+    <h3 class="small muted" style="margin:var(--sp-2) 0">Memenuhi atau melampaui standar</h3>
     {% if profile.strengths %}<ul class="reason-list">{% for r in profile.strengths %}<li>{{ r.indicator }} <span class="muted small">({{ r.value|num }} dari standar {{ r.target|num }})</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Belum ada indikator yang mencapai standar.</p>{% endif %}
-    <h3 class="small muted" style="margin:var(--sp-4) 0 var(--sp-2)">Area pengembangan</h3>
-    {% if profile.gaps %}<ul class="reason-list">{% for r in profile.gaps %}<li>{{ r.indicator }} <span class="muted small">({{ r.value|num }} dari standar {{ r.target|num }})</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Tidak ada yang di bawah standar.</p>{% endif %}
+    <h3 class="small muted" style="margin:var(--sp-4) 0 var(--sp-2)">Indikasi area pengembangan</h3>
+    {% if profile.gaps %}<ul class="reason-list">{% for r in profile.gaps %}<li>{{ r.indicator }} <span class="muted small">({{ r.value|num }} dari standar {{ r.target|num }})</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Tidak ditemukan kesenjangan pada indikator yang dapat dibandingkan.</p>{% endif %}
     {% if profile.split or profile.no_standard %}
     <h3 class="small muted" style="margin:var(--sp-4) 0 var(--sp-2)">Perlu diklarifikasi</h3>
     <ul class="reason-list">{% for r in profile.split %}<li>{{ r.indicator }} <span class="muted small">(penilai berbeda pendapat)</span></li>{% endfor %}{% for r in profile.no_standard %}<li>{{ r.indicator }} <span class="muted small">(standar belum ditetapkan)</span></li>{% endfor %}</ul>{% endif %}

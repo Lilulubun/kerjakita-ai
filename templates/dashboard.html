@@ -1,249 +1,651 @@
 
 {% extends "base.html" %}
-{% from "partials/ui.html" import icon, page_header, severity_badge, badge, empty, infotip with context %}
+{% from "partials/ui.html" import icon, severity_badge, badge, empty, infotip with context %}
 {% block title %}Beranda · KerjaKitaAI{% endblock %}
 
 {% block content %}
 
-{% call page_header("Ringkasan Kinerja", "Tinjau hasil penilaian, temukan prioritas, dan pantau pengembangan karyawan dalam satu tempat.") %}
-  <a class="btn primary" href="/review">
-    {{ icon('flag', 18) }} Lihat prioritas
-  </a>
-{% endcall %}
+<div class="row"
+     style="justify-content:flex-end;margin:12px 0">
 
-<div class="grid cols-3">
+  <a class="btn primary"
+     href="/monitoring-center">
 
-  <a class="card card-link stat-card {{ 'tone-warning' if today.review_count else '' }}" href="/review">
-    <div style="color:var(--color-text-accent)">
-      {{ icon('users', 26) }}
-    </div>
-    <span class="stat-label">Karyawan perlu ditinjau</span>
-    <span class="stat">{{ today.review_count }}</span>
-    <span class="muted small">Tinjau berdasarkan tingkat prioritas</span>
-  </a>
+    {{ icon('bar-chart',18) }}
+    Monitoring &amp; evaluasi
 
-  <a class="card card-link stat-card {{ 'tone-info' if today.pending_imports else '' }}" href="/imports">
-    <div style="color:var(--color-text-accent)">
-      {{ icon('upload', 26) }}
-    </div>
-    <span class="stat-label">Menunggu persetujuan</span>
-    <span class="stat">{{ today.pending_imports }}</span>
-    <span class="muted small">
-      {% if today.pending_imports %}
-        Unggahan perlu diperiksa
-      {% else %}
-        Semua unggahan sudah diproses
-      {% endif %}
-    </span>
-  </a>
-
-  <a class="card card-link stat-card {{ 'tone-error' if today.overdue else '' }}" href="/plans">
-    <div style="color:var(--color-text-accent)">
-      {{ icon('plan', 26) }}
-    </div>
-    <span class="stat-label">Aktivitas lewat tenggat</span>
-    <span class="stat">{{ today.overdue }}</span>
-    <span class="muted small">
-      {{ today.open_actions }} aktivitas masih berjalan
-    </span>
   </a>
 
 </div>
 
-<div class="card">
-  <div class="section-head">
-    <h2>Akses Cepat</h2>
-  </div>
 
-  <div class="row">
-    <a class="btn" href="/employees">
-      {{ icon('users', 20) }} Profil Karyawan
-    </a>
-    <a class="btn" href="/plans">
-      {{ icon('plan', 20) }} Pengembangan
-    </a>
-    <a class="btn" href="/reports">
-      {{ icon('bar-chart', 20) }} Laporan
-    </a>
-    <a class="btn" href="/assistant">
-      {{ icon('chat', 20) }} Tanya KerjaKitaAI
-    </a>
-  </div>
-</div>
 
-<div class="two-col section">
+<style>
+.kk-home {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
 
-  <section aria-labelledby="h-review">
-    <div class="section-head">
-      <h2 id="h-review">Temuan Prioritas</h2>
-      <a href="/review">Lihat semua</a>
+.kk-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #065B46, #08785E);
+  color: white;
+  padding: 30px 34px;
+  border-radius: 18px;
+}
+
+.kk-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+}
+
+.kk-hero h1 {
+  color: white;
+  font-size: 2rem;
+  margin: 12px 0;
+  letter-spacing: -1px;
+}
+
+.kk-hero p {
+  color: #DDF2E8;
+  margin-bottom: 22px;
+  line-height: 1.6;
+}
+
+.kk-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #B9E6D2;
+}
+
+.kk-hero-decoration {
+  position: absolute;
+  right: -55px;
+  top: -100px;
+  width: 340px;
+  height: 340px;
+  border: 45px solid rgba(255,255,255,.06);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.kk-hero .kk-primary {
+  background: white;
+  color: #065B46;
+  border-color: white;
+}
+
+.kk-hero .kk-secondary {
+  background: transparent;
+  color: white;
+  border: 1px solid #8CC4AF;
+}
+
+.kk-hero .kk-primary:hover {
+  background: #E5F5ED;
+}
+
+.kk-hero .kk-secondary:hover {
+  background: rgba(255,255,255,.12);
+}
+
+.kk-stats {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 16px;
+}
+
+.kk-home .kk-stat {
+  margin: 0;
+  padding: 18px;
+  min-height: 135px;
+}
+
+.kk-stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.kk-stat-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-background-muted);
+  color: var(--color-text-accent);
+}
+
+.kk-stat-number {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+.kk-stat-label {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-text-secondary);
+  font-size: .85rem;
+}
+
+.kk-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.kk-home .kk-panel {
+  margin: 0;
+  padding: 22px;
+}
+
+.kk-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.kk-panel-heading h2 {
+  margin: 0;
+}
+
+.kk-person {
+  display: block;
+  padding: 16px 0;
+  color: inherit;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kk-person:hover {
+  text-decoration: none;
+}
+
+.kk-person:last-child {
+  border-bottom: 0;
+}
+
+.kk-person-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kk-person-desc {
+  margin: 9px 0 0;
+  font-size: .84rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.kk-theme {
+  margin: 18px 0;
+}
+
+.kk-theme-track {
+  height: 8px;
+  background: var(--color-background-muted);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 9px 0;
+}
+
+.kk-theme-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 10px;
+}
+
+.kk-assistant {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+}
+
+.kk-assistant:hover {
+  text-decoration: none;
+}
+
+.kk-ai-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #08785E;
+  color: white;
+}
+
+.kk-assistant-copy {
+  flex: 1;
+}
+
+.kk-assistant-copy p {
+  margin: 5px 0 0;
+  font-size: .88rem;
+  color: var(--color-text-secondary);
+}
+
+.kk-quick {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media screen and (max-width:1100px) {
+  .kk-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .kk-main-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+@media screen and (max-width:480px) {
+  .kk-hero {
+    padding: 24px 20px;
+  }
+  .kk-hero h1 {
+    font-size: 1.6rem;
+  }
+  .kk-home .kk-stat {
+    padding: 14px;
+  }
+  .kk-home .kk-panel {
+    padding: 16px;
+  }
+  .kk-stats {
+    gap: 10px;
+  }
+}
+
+@media print {
+  .kk-hero {
+    background: white;
+    color: black;
+  }
+  .kk-hero h1,
+  .kk-hero p,
+  .kk-eyebrow {
+    color: black;
+  }
+  .kk-hero-decoration,
+  .kk-hero .row,
+  .kk-quick {
+    display: none;
+  }
+}
+</style>
+
+<div class="kk-home">
+
+  <header class="kk-hero">
+    <div class="kk-hero-decoration" aria-hidden="true"></div>
+    <div class="kk-hero-content">
+      <div class="kk-eyebrow">
+        KERJAKITAAI · PENGEMBANGAN KARYAWAN
+      </div>
+      <h1>Selamat datang, tim HR.</h1>
+      <p>
+        Dari hasil penilaian menuju langkah pengembangan
+        karyawan yang terarah dan berbasis bukti.
+      </p>
+      <div class="row">
+        <a class="btn kk-primary" href="/review">
+          {{ icon('flag',18) }} Tinjau prioritas
+        </a>
+        <a class="btn kk-secondary" href="/assistant">
+          {{ icon('chat',18) }} Tanya Asisten
+        </a>
+      </div>
     </div>
+  </header>
 
-    {% if review %}
-      {% for item in review %}
+  <div class="kk-stats">
 
-      <a class="card card-link review-item {{ 'tone-error' if item.severity == 'high' else ('tone-warning' if item.severity == 'medium' else '') }}"
-         href="/employees/{{ item.person_id }}">
-
-        <div class="review-head">
-          <span class="avatar" aria-hidden="true">
-            {{ item.name[:1] }}
-          </span>
-          <strong>{{ item.name }}</strong>
-          {{ severity_badge(item.severity) }}
-        </div>
-
-        <p class="muted" style="margin:0">
-          {{ item.reasons[0].reason|ptext }}
-          {% if item.reasons|length > 1 %}
-            <span class="small">
-              dan {{ item.reasons|length - 1 }} temuan lainnya
-            </span>
-          {% endif %}
-        </p>
-
-        <span class="small" style="color:var(--color-text-accent)">
-          Lihat detail profil {{ icon('chevron-right', 14) }}
+    <a class="card card-link kk-stat {{ 'tone-warning' if today.review_count else '' }}" href="/review">
+      <div class="kk-stat-top">
+        <span class="kk-stat-icon">
+          {{ icon('users',21) }}
         </span>
+        {{ icon('chevron-right',16) }}
+      </div>
+      <strong class="kk-stat-number">
+        {{ today.review_count }}
+      </strong>
+      <span class="kk-stat-label">
+        Karyawan perlu ditinjau
+      </span>
+    </a>
 
-      </a>
+    <a class="card card-link kk-stat {{ 'tone-info' if today.pending_imports else '' }}" href="/imports">
+      <div class="kk-stat-top">
+        <span class="kk-stat-icon">
+          {{ icon('upload',21) }}
+        </span>
+        {{ icon('chevron-right',16) }}
+      </div>
+      <strong class="kk-stat-number">
+        {{ today.pending_imports }}
+      </strong>
+      <span class="kk-stat-label">
+        Menunggu persetujuan
+      </span>
+    </a>
 
-      {% endfor %}
-    {% else %}
+    <a class="card card-link kk-stat" href="/plans">
+      <div class="kk-stat-top">
+        <span class="kk-stat-icon">
+          {{ icon('plan',21) }}
+        </span>
+        {{ icon('chevron-right',16) }}
+      </div>
+      <strong class="kk-stat-number">
+        {{ today.open_actions }}
+      </strong>
+      <span class="kk-stat-label">
+        Aktivitas masih berjalan
+      </span>
+    </a>
 
-      {{ empty("Belum ada yang perlu ditinjau", "Temuan akan muncul berdasarkan hasil penilaian yang tersedia.", "/imports", "Unggah data penilaian", "upload") }}
+    <a class="card card-link kk-stat {{ 'tone-error' if today.overdue else '' }}" href="/plans">
+      <div class="kk-stat-top">
+        <span class="kk-stat-icon">
+          {{ icon('alert-circle',21) }}
+        </span>
+        {{ icon('chevron-right',16) }}
+      </div>
+      <strong class="kk-stat-number">
+        {{ today.overdue }}
+      </strong>
+      <span class="kk-stat-label">
+        Aktivitas lewat tenggat
+      </span>
+    </a>
 
-    {% endif %}
-  </section>
+  </div>
 
-  <aside aria-label="Pola di tim">
+  <div class="kk-main-grid">
 
-    <div class="section-head">
-      <h2>Pola di Tim</h2>
-    </div>
+    <section class="card kk-panel"
+             aria-labelledby="h-review">
 
-    <div class="card">
+      <div class="kk-panel-heading">
+        <h2 id="h-review">Prioritas tindak lanjut</h2>
+        <a class="small" href="/review">Lihat semua</a>
+      </div>
 
       <p class="muted small">
-        Tema yang muncul berdasarkan jumlah kutipan umpan balik.
+        Karyawan yang membutuhkan peninjauan lebih lanjut.
+      </p>
+
+      {% if review %}
+
+        {% for item in review[:4] %}
+
+        <a class="kk-person"
+           href="/employees/{{ item.person_id }}">
+
+          <div class="kk-person-head">
+            <span class="avatar" aria-hidden="true">
+              {{ item.name[:1] }}
+            </span>
+            <strong>{{ item.name }}</strong>
+            {{ severity_badge(item.severity) }}
+            {{ icon('chevron-right',16) }}
+          </div>
+
+          <p class="kk-person-desc">
+            {% if item.reasons %}
+              {{ item.reasons[0].reason|ptext }}
+              {% if item.reasons|length > 1 %}
+                dan {{ item.reasons|length - 1 }}
+                temuan lainnya.
+              {% endif %}
+            {% else %}
+              Lihat detail temuan kinerja.
+            {% endif %}
+          </p>
+
+        </a>
+
+        {% endfor %}
+
+        <a class="btn block" href="/review">
+          Lihat seluruh prioritas
+          {{ icon('chevron-right',16) }}
+        </a>
+
+      {% else %}
+
+        {{ empty(
+          "Belum ada yang perlu ditinjau",
+          "Temuan akan muncul berdasarkan hasil penilaian.",
+          "/imports",
+          "Unggah data penilaian",
+          "upload"
+        ) }}
+
+      {% endif %}
+
+    </section>
+
+    <section class="card kk-panel"
+             aria-labelledby="h-themes">
+
+      <div class="kk-panel-heading">
+        <h2 id="h-themes">Pola umpan balik tim</h2>
+        {{ icon('bar-chart',20) }}
+      </div>
+
+      <p class="muted small">
+        Tema berdasarkan kutipan umpan balik yang tersedia.
       </p>
 
       {% if themes %}
-        {% set max_count = themes[:6]|map(attribute='evidence_count')|max %}
+
+        {% set max_count = themes[:6]
+          |map(attribute='evidence_count')|max %}
 
         {% for t in themes[:6] %}
 
-        <div style="margin-bottom:20px">
+          <div class="kk-theme">
 
-          <div class="row" style="justify-content:space-between;gap:6px">
-            <a href="/themes/{{ t.id }}">
-              <strong>{{ t.label }}</strong>
-            </a>
-            <span class="muted small">
-              {{ t.evidence_count }} kutipan
-            </span>
-          </div>
-
-          <div style="height:8px;background:var(--color-background-muted);border-radius:8px;overflow:hidden;margin:9px 0">
-            <div style="height:100%;width:{{ (t.evidence_count / max_count * 100)|round if max_count else 0 }}%;background:var(--color-accent);border-radius:8px">
+            <div class="row"
+                 style="justify-content:space-between;gap:6px">
+              <a href="/themes/{{ t.id }}">
+                <strong>{{ t.label }}</strong>
+              </a>
+              <span class="small muted">
+                {{ t.evidence_count }} kutipan
+              </span>
             </div>
+
+            <div class="kk-theme-track" aria-hidden="true">
+              <div class="kk-theme-fill"
+                   style="width:{{ (t.evidence_count / max_count * 100)|round if max_count else 0 }}%">
+              </div>
+            </div>
+
+            {{ badge(
+              t.kind|label("theme_kind"),
+              'success' if t.kind == 'strength'
+              else ('warning' if t.kind == 'risk'
+              else 'neutral')
+            ) }}
+
           </div>
-
-          {{ badge(t.kind|label("theme_kind"), 'success' if t.kind == 'strength' else ('warning' if t.kind == 'risk' else 'neutral')) }}
-
-        </div>
 
         {% endfor %}
 
         <p class="muted small">
-          Panjang batang menunjukkan jumlah kutipan relatif terhadap tema terbanyak, bukan tingkat keparahan masalah.
+          Panjang batang menunjukkan jumlah kutipan
+          relatif terhadap tema terbanyak,
+          bukan tingkat keparahan masalah.
         </p>
 
       {% else %}
 
         <p class="muted">
-          Pola akan muncul setelah tersedia umpan balik tertulis.
+          Pola akan muncul setelah tersedia
+          umpan balik tertulis.
         </p>
 
       {% endif %}
 
+    </section>
+
+  </div>
+
+  <a class="kk-assistant" href="/assistant">
+
+    <span class="kk-ai-icon">
+      {{ icon('chat',26) }}
+    </span>
+
+    <div class="kk-assistant-copy">
+      <strong>Asisten Pengembangan Kinerja</strong>
+      <p>
+        Telusuri bukti penilaian dan siapkan bahan
+        tindak lanjut pengembangan karyawan.
+      </p>
     </div>
 
-    <div class="card">
+    {{ icon('chevron-right',22) }}
 
-      <h2>
-        Tugas Otomatis
-        {{ infotip("Asisten menyiapkan bahan analisis. Keputusan akhir tetap berada pada HR dan manajer.", "Tentang tugas otomatis") }}
+  </a>
+
+  <section class="card kk-panel">
+
+    <div class="kk-panel-heading">
+      <h2>Akses cepat</h2>
+    </div>
+
+    <div class="kk-quick">
+
+      <a class="btn" href="/employees">
+        {{ icon('users',18) }} Profil karyawan
+      </a>
+
+      <a class="btn" href="/plans">
+        {{ icon('plan',18) }} Pengembangan
+      </a>
+
+      <a class="btn" href="/reports">
+        {{ icon('bar-chart',18) }} Laporan
+      </a>
+
+      <a class="btn" href="/decisions">
+        {{ icon('book',18) }} Catatan keputusan
+      </a>
+
+      <a class="btn" href="/imports">
+        {{ icon('upload',18) }} Unggah data
+      </a>
+
+    </div>
+
+  </section>
+
+  <section aria-labelledby="h-act">
+
+    <div class="section-head">
+      <h2 id="h-act">
+        Aktivitas pengembangan berjalan
       </h2>
+      <a href="/plans">Lihat rencana</a>
+    </div>
 
-      {% for r in recipes %}
+    {% if actions %}
 
-        <details style="margin-bottom:12px">
-          <summary>
-            <strong>{{ r.title }}</strong>
-          </summary>
-          <p class="muted small">{{ r.body }}</p>
-        </details>
+    <div class="card flush table-wrap">
 
-      {% endfor %}
+      <table class="table-cards">
+
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th>Aktivitas</th>
+            <th>Periode</th>
+            <th>Tenggat</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          {% for p in actions %}
+
+          <tr>
+            <td data-label="Karyawan">
+              <a href="/employees/{{ p.person_id }}/plan">
+                {{ p.person_name }}
+              </a>
+            </td>
+            <td data-label="Aktivitas">{{ p.item }}</td>
+            <td data-label="Periode">{{ p.cycle_label|period }}</td>
+            <td data-label="Tenggat">{{ p.due_on|date }}</td>
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
 
     </div>
 
-  </aside>
+    {% else %}
+
+      {{ empty(
+        "Belum ada aktivitas berjalan",
+        "Aktivitas muncul setelah rencana pengembangan disusun.",
+        None, None, "plan"
+      ) }}
+
+    {% endif %}
+
+  </section>
+
+  <section class="card kk-panel">
+
+    <h2>
+      Tugas otomatis
+      {{ infotip(
+        "Asisten menyiapkan bahan analisis. Keputusan akhir tetap berada pada HR dan manajer.",
+        "Tentang tugas otomatis"
+      ) }}
+    </h2>
+
+    {% for r in recipes %}
+
+      <details style="margin-top:12px">
+        <summary><strong>{{ r.title }}</strong></summary>
+        <p class="muted small">{{ r.body }}</p>
+      </details>
+
+    {% endfor %}
+
+  </section>
 
 </div>
-
-<section class="section" aria-labelledby="h-act">
-
-  <div class="section-head">
-    <h2 id="h-act">Aktivitas Pengembangan Berjalan</h2>
-    <a href="/plans">Lihat rencana</a>
-  </div>
-
-  {% if actions %}
-
-  <div class="card flush table-wrap">
-
-    <table class="table-cards">
-
-      <thead>
-        <tr>
-          <th>Karyawan</th>
-          <th>Aktivitas</th>
-          <th>Periode</th>
-          <th>Tenggat</th>
-        </tr>
-      </thead>
-
-      <tbody>
-
-        {% for p in actions %}
-
-        <tr>
-          <td data-label="Karyawan">
-            <a href="/employees/{{ p.person_id }}/plan">
-              {{ p.person_name }}
-            </a>
-          </td>
-          <td data-label="Aktivitas">{{ p.item }}</td>
-          <td data-label="Periode">{{ p.cycle_label|period }}</td>
-          <td data-label="Tenggat">{{ p.due_on|date }}</td>
-        </tr>
-
-        {% endfor %}
-
-      </tbody>
-
-    </table>
-
-  </div>
-
-  {% else %}
-
-    {{ empty("Belum ada aktivitas berjalan", "Aktivitas muncul setelah rencana pengembangan disusun.", None, None, "plan") }}
-
-  {% endif %}
-
-</section>
 
 {% endblock %}

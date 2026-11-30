@@ -3,19 +3,494 @@
 {% from "partials/chart.html" import chart with context %}
 {% block title %}Rencana pengembangan · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header("Rencana pengembangan", "Apakah rencana berjalan dan apakah nilainya bergerak? Progres dihitung dari aktivitas yang sudah diverifikasi.") %}{% endcall %}
-{{ tabs([("Ringkasan tim", "/plans", True), ("Rencana tim", "/plans/team", False)]) }}
-{% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
 
-<div class="grid cols-3">
-  <div class="card stat-card"><span class="stat-label">Progres pelaksanaan</span><span class="stat">{{ team_progress|percent }}</span><span class="muted small">{{ team_verified }} dari {{ team_denominator }} aktivitas selesai dan terverifikasi</span></div>
-  <div class="card stat-card"><span class="stat-label">Program</span><span class="stat">{{ programs|length }}</span><span class="muted small">program pengembangan</span></div>
+<style>
+
+/* kk-team-development-v1 */
+
+.kk-team-header {
+  margin-bottom:20px;
+}
+
+.kk-team-header h1 {
+  font-size:1.8rem;
+  letter-spacing:-.5px;
+  margin:0 0 8px;
+}
+
+.kk-team-stats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin:20px 0;
+}
+
+.kk-team-stats .stat-card {
+  padding:18px;
+  min-height:115px;
+  gap:8px;
+}
+
+.kk-team-stats .stat {
+  font-size:2rem;
+}
+
+.kk-team-stats .stat-label {
+  font-size:.9rem;
+}
+
+.kk-team-panels {
+  display:grid;
+  grid-template-columns:
+    minmax(0,1.2fr) minmax(0,1fr);
+  gap:16px;
+  margin:22px 0;
+}
+
+.kk-team-panel {
+  min-width:0;
+  padding:20px;
+}
+
+.kk-team-panel h2 {
+  font-size:1.05rem;
+  margin:0 0 16px;
+}
+
+.kk-progress-person {
+  padding:12px 0;
+  border-bottom:1px solid var(--color-border);
+}
+
+.kk-progress-person:last-child {
+  border-bottom:0;
+}
+
+.kk-progress-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+
+.kk-progress-name {
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+
+.kk-team-avatar {
+  display:grid;
+  place-items:center;
+  height:36px;
+  width:36px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:var(--color-background-muted);
+  color:var(--color-text-accent);
+  font-weight:700;
+}
+
+.kk-team-progress-track {
+  height:9px;
+  border-radius:20px;
+  background:var(--color-background-muted);
+  overflow:hidden;
+  margin-bottom:6px;
+}
+
+.kk-team-progress-fill {
+  height:100%;
+  border-radius:20px;
+  background:#08785E;
+}
+
+.kk-team-person-scroll {
+  max-height:420px;
+  overflow:auto;
+}
+
+.kk-activity-donut {
+  position:relative;
+  width:150px;
+  height:150px;
+  border-radius:50%;
+  flex-shrink:0;
+}
+
+.kk-activity-donut-center {
+  position:absolute;
+  inset:21px;
+  border-radius:50%;
+  background:var(--color-background-card);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+
+.kk-activity-donut-center strong {
+  font-size:2rem;
+}
+
+.kk-distribution-wrap {
+  display:flex;
+  gap:20px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.kk-status-legend {
+  flex:1;
+  min-width:145px;
+}
+
+.kk-status-row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 0;
+  font-size:.8rem;
+}
+
+.kk-status-dot {
+  width:10px;
+  height:10px;
+  border-radius:3px;
+  flex-shrink:0;
+}
+
+.kk-status-row strong {
+  margin-left:auto;
+}
+
+.kk-team-note {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  padding:12px 15px;
+  border-radius:9px;
+  border:1px solid var(--color-border);
+  font-size:.85rem;
+  color:var(--color-text-secondary);
+}
+
+.kk-team-note .icon {
+  flex-shrink:0;
+}
+
+@media screen and (max-width:1100px) {
+  .kk-team-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .kk-team-panels {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+
+</style>
+
+<header class="kk-team-header">
+
+  <div class="section-head">
+
+    <div>
+
+      <h1>Rencana pengembangan</h1>
+
+      <p class="muted">
+        Kelola dan pantau pengembangan karyawan.
+      </p>
+
+    </div>
+
+    <a class="btn primary"
+       href="/monitoring-center">
+
+      {{ icon('bar-chart',18) }}
+      Monitoring & evaluasi
+
+    </a>
+
+  </div>
+
+</header>
+
+{{ tabs([
+  ("Ringkasan tim", "/plans", True),
+  ("Rencana tim", "/plans/team", False)
+]) }}
+
+{% if error %}
+
+  {% call banner('error','Belum tersimpan') %}
+
+    {{ error }}
+
+  {% endcall %}
+
+{% endif %}
+
+<div class="kk-team-stats">
+
+  <div class="card stat-card">
+
+    {{ icon('plan',23) }}
+
+    <span class="stat">
+      {{ program_summary.total }}
+    </span>
+
+    <span class="stat-label">
+      Total program
+    </span>
+
+    <span class="muted small">
+      {{ program_summary.approved }} disetujui
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('users',23) }}
+
+    <span class="stat">
+      {{ employee_progress|length }}
+    </span>
+
+    <span class="stat-label">
+      Karyawan dengan aktivitas
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('check',23) }}
+
+    <span class="stat">
+      {{ team_verified }}/{{ team_denominator }}
+    </span>
+
+    <span class="stat-label">
+      Aktivitas terverifikasi
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('bar-chart',23) }}
+
+    <span class="stat">
+      {{ team_progress|percent }}
+    </span>
+
+    <span class="stat-label">
+      Progres pelaksanaan tim
+    </span>
+
+  </div>
+
 </div>
-<p class="guard">Aktivitas selesai belum berarti tujuan tercapai. Keberhasilan dinilai terpisah dari progres.</p>
+
+<div class="kk-team-panels">
+
+  <section class="card kk-team-panel">
+
+    <h2>Progres per karyawan</h2>
+
+    {% if employee_progress %}
+
+    <div class="kk-team-person-scroll">
+
+      {% for e in employee_progress %}
+
+      <div class="kk-progress-person">
+
+        <div class="kk-progress-head">
+
+          <div class="kk-progress-name">
+
+            <div class="kk-team-avatar">
+
+              {%- for n in e.name.split()[:2] -%}
+
+                {{ n[:1] }}
+
+              {%- endfor -%}
+
+            </div>
+
+            <div>
+
+              <a href="/employees/{{ e.id }}">
+                <strong>{{ e.name }}</strong>
+              </a>
+
+              <div class="muted small">
+                {{ e.role }}
+              </div>
+
+            </div>
+
+          </div>
+
+          <strong>{{ e.progress|percent }}</strong>
+
+        </div>
+
+        <div class="kk-team-progress-track"
+             role="progressbar"
+             aria-label="Progres {{ e.name }}"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             {% if e.progress is not none %}
+             aria-valuenow="{{ e.progress }}"
+             {% endif %}>
+
+          <div class="kk-team-progress-fill"
+               style="width:{{ e.progress or 0 }}%">
+          </div>
+
+        </div>
+
+        <div class="row"
+             style="justify-content:space-between;
+                    flex-wrap:wrap">
+
+          <span class="muted small">
+
+            {{ e.verified }} dari {{ e.total }}
+            aktivitas terverifikasi
+
+          </span>
+
+          <a class="small"
+             href="/employees/{{ e.id }}/plan">
+
+            Lihat rencana
+
+          </a>
+
+        </div>
+
+      </div>
+
+      {% endfor %}
+
+    </div>
+
+    {% else %}
+
+      <p class="muted small">
+        Belum tersedia aktivitas pengembangan.
+      </p>
+
+    {% endif %}
+
+  </section>
+
+  <section class="card kk-team-panel">
+
+    <h2>Status pelaksanaan aktivitas</h2>
+
+    <div class="kk-distribution-wrap">
+
+      {% set ns = namespace(pos=0,stops=[]) %}
+
+      {% if activity_total %}
+
+        {% for st in activity_distribution %}
+
+          {% if st.count %}
+
+            {% set next =
+                ns.pos + st.count / activity_total * 100 %}
+
+            {% set ns.stops = ns.stops + [
+              st.color ~ ' ' ~ ns.pos ~ '% ' ~ next ~ '%'
+            ] %}
+
+            {% set ns.pos = next %}
+
+          {% endif %}
+
+        {% endfor %}
+
+      {% endif %}
+
+      <div class="kk-activity-donut"
+           style="background:
+           {% if activity_total %}
+             conic-gradient({{ ns.stops|join(',') }})
+           {% else %}
+             #DCE8E0
+           {% endif %};"
+           aria-hidden="true">
+
+        <div class="kk-activity-donut-center">
+
+          <strong>{{ activity_total }}</strong>
+
+          <span class="muted small">
+            Aktivitas
+          </span>
+
+        </div>
+
+      </div>
+
+      <div class="kk-status-legend">
+
+        {% for st in activity_distribution %}
+
+          <div class="kk-status-row">
+
+            <span class="kk-status-dot"
+                  style="background:{{ st.color }}">
+            </span>
+
+            <span>{{ st.label }}</span>
+
+            <strong>{{ st.count }}</strong>
+
+          </div>
+
+        {% endfor %}
+
+      </div>
+
+    </div>
+
+    <p class="muted small" style="margin-top:18px">
+
+      Aktivitas yang dibatalkan tidak dihitung
+      dalam progres pelaksanaan.
+
+    </p>
+
+  </section>
+
+</div>
+
+<div class="kk-team-note">
+
+  {{ icon('info',18) }}
+
+  <span>
+    Progres menunjukkan penyelesaian aktivitas.
+    Pencapaian tujuan pengembangan dinilai
+    secara terpisah melalui evaluasi hasil.
+  </span>
+
+</div>
 
 <section class="section" aria-labelledby="h-tren">
-  <div class="section-head"><h2 id="h-tren">Perkembangan nilai tiap kompetensi</h2></div>
-  <div class="card">{% call chart(trend_spec, "Perkembangan nilai tiap kompetensi", "Titik menunjukkan nilai rata-rata tim pada tiap periode.") %}<p class="muted small">Lihat tabel Perubahan nilai di bawah.</p>{% endcall %}</div>
+  <div class="section-head"><h2 id="h-tren">Perkembangan nilai per indikator kinerja</h2></div>
+  <div class="card">{% call chart(trend_spec, "Perkembangan nilai per indikator kinerja", "Nilai rata-rata tim pada setiap periode penilaian. Perubahan nilai tidak otomatis menunjukkan dampak program pengembangan.") %}<p class="muted small">Lihat tabel Perubahan nilai di bawah.</p>{% endcall %}</div>
 </section>
 
 <section class="section" aria-labelledby="h-ubah">
@@ -32,16 +507,23 @@
 </section>
 
 <section class="section" aria-labelledby="h-prog">
-  <div class="section-head"><h2 id="h-prog">Program berjalan</h2></div>
+  <div class="section-head"><h2 id="h-prog">Program pengembangan</h2></div>
   {% if programs %}
   <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>Program</th><th>Peserta</th><th>Metode</th><th>Periode</th><th>Status</th></tr></thead>
+    <thead><tr><th>Program</th><th>Peserta</th><th>Metode</th><th>Periode</th><th>Status</th><th>Tindakan</th></tr></thead>
     <tbody>{% for pr in programs %}<tr>
       <td data-label="Program"><a href="/programs/{{ pr.id }}"><strong>{{ pr.title }}</strong></a></td>
       <td data-label="Peserta">{% for p in pr.participants_list %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
       <td data-label="Metode">{{ pr.method or "-" }}</td>
       <td data-label="Periode">{{ pr.cycle_label|period if pr.cycle_label else "-" }}</td>
       <td data-label="Status">{{ badge(pr.status|status_label, 'success' if pr.status == 'selesai' else 'neutral') }}</td>
+      <td data-label="Tindakan">
+        <a class="btn sm"
+           href="/programs/{{ pr.id }}">
+          Detail program
+        </a>
+      </td>
+
     </tr>{% endfor %}</tbody></table></div>
   {% else %}{{ empty("Belum ada program pengembangan", "Buka profil karyawan lalu pilih Rencana pengembangan untuk membuat program.", "/employees", "Pilih karyawan", "plan") }}{% endif %}
 </section>

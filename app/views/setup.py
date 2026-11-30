@@ -26,9 +26,22 @@ def _page(request: Request, error: str | None = None, status_code: int = 200):
     return templates.TemplateResponse(request, "setup.html", {"roles": roles, "error": error}, status_code=status_code)
 
 
+
 def _num(value: str) -> float | None:
+
+    import math
+
     value = (value or "").strip().replace(",", ".")
-    return float(value) if value else None
+
+    if not value:
+        return None
+
+    number = float(value)
+
+    if not math.isfinite(number):
+        raise ValueError("Angka harus terbatas.")
+
+    return number
 
 
 @router.get("/setup", response_class=HTMLResponse)

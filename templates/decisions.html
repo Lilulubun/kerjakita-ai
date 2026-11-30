@@ -2,34 +2,675 @@
 {% from "partials/ui.html" import icon, page_header, badge, empty, banner, csrf with context %}
 {% block title %}Catatan keputusan · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header("Catatan keputusan", "Simpan keputusan HR beserta alasannya agar bisa dijelaskan nanti. Agen hanya boleh mengusulkan; keputusan baru berlaku setelah Anda menyetujui.") %}
-  <button class="btn primary" type="button" data-open-dialog="#dlg-keputusan">{{ icon('plus', 18) }}Catat keputusan</button>
-{% endcall %}
-{% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
 
-{% if pending %}
-<section aria-labelledby="h-usul">
-  <div class="section-head"><h2 id="h-usul">Usulan dari agen menunggu persetujuan</h2></div>
-  {% for p in pending %}
-  <article class="card tone-info review-item">
-    <strong>{{ p.payload.title or "(tanpa judul)" }}</strong>{% if p.payload.rationale %}<p class="muted" style="margin:0">{{ p.payload.rationale }}</p>{% endif %}
-    <div><a class="btn sm" href="/imports/{{ p.import_id }}">Tinjau dan setujui</a></div>
-  </article>{% endfor %}
-</section>
+<style>
+
+.kk-decision-header {
+  margin-bottom:20px;
+}
+
+.kk-decision-header h1 {
+  font-size:1.8rem;
+  letter-spacing:-.5px;
+  margin:0 0 8px;
+}
+
+.kk-decision-stats .stat-card {
+  min-height:100px;
+  padding:16px;
+  gap:6px;
+}
+
+.kk-decision-filters {
+  display:grid;
+  grid-template-columns:
+    minmax(0,1fr) minmax(180px,.65fr)
+    minmax(150px,.5fr);
+  gap:10px;
+  margin:18px 0;
+}
+
+.kk-decision-filters input,
+.kk-decision-filters select {
+  width:100%;
+  min-height:44px;
+  padding:10px 12px;
+  border:1px solid var(--color-border);
+  border-radius:9px;
+  background:var(--color-background-card);
+  color:var(--color-text-primary);
+  font:inherit;
+}
+
+.kk-decision-timeline {
+  margin-top:16px;
+}
+
+.kk-decision-event {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr);
+  gap:14px;
+  padding:20px;
+  border-bottom:1px solid var(--color-border);
+}
+
+.kk-decision-event:last-child {
+  border-bottom:0;
+}
+
+.kk-decision-event[hidden] {
+  display:none !important;
+}
+
+.kk-decision-icon {
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:var(--color-background-muted);
+  color:var(--color-text-accent);
+}
+
+.kk-decision-event h3 {
+  margin:8px 0;
+  font-size:1.02rem;
+}
+
+.kk-decision-event p {
+  margin:7px 0;
+}
+
+.kk-decision-actions {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:12px 0;
+}
+
+.kk-decision-detail {
+  border-top:1px solid var(--color-border);
+  padding-top:12px;
+  margin-top:12px;
+}
+
+.kk-decision-detail summary {
+  color:var(--color-text-accent);
+  font-size:.88rem;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.kk-decision-text {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.65;
+  font-size:.87rem;
+  padding:14px;
+  border-radius:9px;
+  background:var(--color-background-muted);
+  margin-top:12px;
+}
+
+@media screen and (max-width:850px) {
+
+  .kk-decision-filters {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+
+
+/* kk-decision-compact-v2 */
+
+.kk-decision-stats .stat-card {
+  min-height:100px;
+  padding:16px;
+}
+
+.kk-decision-filters select {
+  appearance:none;
+  -webkit-appearance:none;
+  min-height:44px;
+  height:44px;
+  padding:10px 34px 10px 12px;
+  background-color:var(--color-background-card);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352665E' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  border-radius:9px;
+  font:inherit;
+}
+
+.kk-decision-event {
+  padding:16px;
+}
+
+</style>
+
+<header class="kk-decision-header">
+
+  <div class="section-head">
+
+    <div>
+
+      <h1>Catatan keputusan</h1>
+
+      <p class="muted">
+        Telusuri keputusan HR dan
+        dasar pertimbangannya.
+      </p>
+
+    </div>
+
+    <button class="btn primary"
+            type="button"
+            data-open-dialog="#dlg-keputusan">
+
+      {{ icon('plus',18) }}
+      Catat keputusan
+
+    </button>
+
+  </div>
+
+</header>
+
+{% if error %}
+
+  {% call banner(
+      'error','Belum tersimpan'
+  ) %}
+
+    {{ error }}
+
+  {% endcall %}
+
 {% endif %}
 
-<section class="{{ 'section' if pending else '' }}" aria-labelledby="h-riwayat">
-  <div class="section-head"><h2 id="h-riwayat">Riwayat keputusan</h2></div>
-  {% if decisions %}
-  {% for d in decisions %}
-  <article class="card review-item">
-    <div class="review-head"><strong>{{ d.title }}</strong><span class="muted small">{{ d.decided_at|date }} · {{ d.decided_by }}</span></div>
-    {% if d.rationale %}<p style="margin:0">{{ d.rationale }}</p>{% endif %}
-    {% if d.person_id or d.theme_id %}<p class="small muted" style="margin:0">Terkait: {% if d.person_id %}<a href="/employees/{{ d.person_id }}">{{ d.person_name }}</a>{% endif %}{% if d.person_id and d.theme_id %}, {% endif %}{% if d.theme_id %}<a href="/themes/{{ d.theme_id }}">{{ d.theme_label }}</a>{% endif %}</p>{% endif %}
-  </article>
+{% set related = decisions
+   |map(attribute='person_id')
+   |select|unique|list %}
+
+<div class="grid cols-3 kk-decision-stats">
+
+  <div class="card stat-card">
+
+    {{ icon('book',23) }}
+
+    <span class="stat">
+      {{ decisions|length }}
+    </span>
+
+    <span class="stat-label">
+      Catatan riwayat
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('users',23) }}
+
+    <span class="stat">
+      {{ related|length }}
+    </span>
+
+    <span class="stat-label">
+      Karyawan dalam riwayat
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('plan',23) }}
+
+    <span class="stat">
+      {{ pending|length }}
+    </span>
+
+    <span class="stat-label">
+      Usulan menunggu persetujuan
+    </span>
+
+  </div>
+
+</div>
+
+{% if pending %}
+
+<section class="section">
+
+  <div class="section-head">
+
+    <h2>Usulan menunggu persetujuan</h2>
+
+  </div>
+
+  {% for p in pending %}
+
+    <article class="card">
+
+      <strong>
+        {{ p.payload.title or "Usulan keputusan" }}
+      </strong>
+
+      {% if p.payload.rationale %}
+
+        <details style="margin:12px 0">
+
+          <summary>Lihat dasar usulan</summary>
+
+          <p>{{ p.payload.rationale }}</p>
+
+        </details>
+
+      {% endif %}
+
+      <div class="row" style="margin-top:12px">
+
+        <a class="btn primary"
+           href="/imports/{{ p.import_id }}">
+
+          Tinjau dan setujui
+
+        </a>
+
+      </div>
+
+    </article>
+
   {% endfor %}
-  {% else %}{{ empty("Belum ada keputusan tercatat", "Catat keputusan pertama, misalnya “Tinjau alokasi waktu sebelum memutuskan pelatihan”.", None, None, "book") }}{% endif %}
+
 </section>
+
+{% endif %}
+
+<section class="section">
+
+  <div class="section-head">
+
+    <div>
+
+      <h2>Riwayat keputusan</h2>
+
+      <p class="muted small">
+        Diurutkan dari catatan terbaru.
+      </p>
+
+    </div>
+
+  </div>
+
+  {% if decisions %}
+
+  {% set categories = decisions
+     |map(attribute='category')
+     |unique|list %}
+
+  <div class="kk-decision-filters">
+
+    <input type="search"
+           id="kk-decision-search"
+           aria-label="Cari keputusan"
+           placeholder="Cari karyawan atau keputusan...">
+
+    <select id="kk-decision-category"
+            aria-label="Jenis keputusan">
+
+      <option value="">
+        Semua jenis keputusan
+      </option>
+
+      {% for category in categories %}
+
+        <option value="{{ category }}">
+          {{ category }}
+        </option>
+
+      {% endfor %}
+
+    </select>
+
+    <select id="kk-decision-person"
+            aria-label="Karyawan">
+
+      <option value="">
+        Semua karyawan
+      </option>
+
+      {% for p in people %}
+
+        <option value="{{ p.id }}">
+          {{ p.name }}
+        </option>
+
+      {% endfor %}
+
+    </select>
+
+  </div>
+
+  <div class="card flush kk-decision-timeline">
+
+    {% for d in decisions %}
+
+      <article class="kk-decision-event"
+               data-category="{{ d.category }}"
+               data-person="{{ d.person_id or '' }}">
+
+        <div class="kk-decision-icon">
+
+          {{ icon('check',19)
+             if d.category == 'Persetujuan program'
+             else icon('book',19) }}
+
+        </div>
+
+        <div>
+
+          <div class="row"
+               style="justify-content:space-between;
+                      flex-wrap:wrap">
+
+            {{ badge(d.category,"neutral") }}
+
+            <span class="muted small">
+
+              {{ d.decided_at|date }}
+
+            </span>
+
+          </div>
+
+          <h3>{{ d.title }}</h3>
+
+          {% if d.person_name %}
+
+            <p class="small">
+
+              <strong>{{ d.person_name }}</strong>
+
+              {% if d.indicator %}
+
+                · {{ d.indicator }}
+
+              {% endif %}
+
+            </p>
+
+          {% endif %}
+
+          {% if d.program_title %}
+
+            <p class="small">
+              {{ d.program_title }}
+            </p>
+
+          {% endif %}
+
+          {% if d.cycle %}
+
+            <p class="muted small">
+
+              Periode penilaian:
+              {{ d.cycle|period }}
+
+            </p>
+
+          {% endif %}
+
+          <p class="muted small">
+
+            Dicatat oleh {{ d.decided_by }}
+
+          </p>
+
+          <div class="kk-decision-actions">
+
+            {% if d.person_id %}
+
+              <a class="btn sm"
+                 href="/employees/{{ d.person_id }}">
+
+                Profil karyawan
+
+              </a>
+
+              <a class="btn sm"
+                 href="/employees/{{ d.person_id }}/plan">
+
+                Lihat rencana pengembangan
+
+              </a>
+
+            {% endif %}
+
+            {% if d.program_id %}
+
+              <a class="btn primary sm"
+                 href="/programs/{{ d.program_id }}">
+
+                Detail program
+
+              </a>
+
+            {% endif %}
+
+            {% if d.theme_id %}
+
+              <a class="btn sm"
+                 href="/themes/{{ d.theme_id }}">
+
+                Lihat bukti tema
+
+              </a>
+
+            {% endif %}
+
+          </div>
+
+          {% if d.rationale or d.audit_detail %}
+
+          <details class="kk-decision-detail">
+
+            <summary>
+              Lihat dasar keputusan
+            </summary>
+
+            {% if d.rationale %}
+
+              <div class="kk-decision-text">
+
+                {{ d.rationale }}
+
+              </div>
+
+            {% endif %}
+
+            {% if d.audit_detail.get("cause") %}
+
+              <h4>Penyebab menurut klarifikasi HR</h4>
+
+              <p>
+                {{ d.audit_detail.cause }}
+              </p>
+
+            {% endif %}
+
+            {% if d.audit_detail.get("snapshot") %}
+
+              {% set snap = d.audit_detail.snapshot %}
+
+              <h4>Data saat keputusan dibuat</h4>
+
+              <div class="grid cols-2">
+
+                <div class="card">
+
+                  <span class="muted small">
+                    Nilai aktual
+                  </span>
+
+                  <strong class="stat">
+
+                    {{ snap.actual|num
+                       if snap.actual is not none
+                       else "—" }}
+
+                  </strong>
+
+                </div>
+
+                <div class="card">
+
+                  <span class="muted small">
+                    Standar organisasi
+                  </span>
+
+                  <strong class="stat">
+
+                    {{ snap.target|num
+                       if snap.target is not none
+                       else "—" }}
+
+                  </strong>
+
+                </div>
+
+              </div>
+
+              <h4>Rekomendasi yang ditinjau</h4>
+
+              <p>{{ snap.primary }}</p>
+
+              <p class="small">
+                {{ snap.next_action }}
+              </p>
+
+              {% if snap.evidence %}
+
+                <h4>Kutipan pendukung</h4>
+
+                {% for e in snap.evidence %}
+
+                  <blockquote class="quote">
+                    {{ e.quote }}
+                  </blockquote>
+
+                  <p class="muted small">
+                    Bukti #{{ e.id }}
+                  </p>
+
+                {% endfor %}
+
+              {% endif %}
+
+            {% endif %}
+
+          </details>
+
+          {% endif %}
+
+        </div>
+
+      </article>
+
+    {% endfor %}
+
+  </div>
+
+  <p class="empty"
+     id="kk-decision-empty"
+     hidden>
+
+    Tidak ditemukan keputusan yang sesuai.
+
+  </p>
+
+  {% else %}
+
+    {{ empty(
+      "Belum ada keputusan tercatat",
+      "Keputusan HR dan riwayat program akan tampil di sini.",
+      None,None,"book"
+    ) }}
+
+  {% endif %}
+
+</section>
+
+<script>
+
+(function () {
+
+  const search = document.getElementById(
+    "kk-decision-search"
+  );
+
+  const category = document.getElementById(
+    "kk-decision-category"
+  );
+
+  const person = document.getElementById(
+    "kk-decision-person"
+  );
+
+  if (!search || !category || !person) return;
+
+  const events = document.querySelectorAll(
+    ".kk-decision-event"
+  );
+
+  function update() {
+
+    const term = search.value
+      .toLowerCase().trim();
+
+    let count = 0;
+
+    events.forEach(function(event) {
+
+      const matchText = event.textContent
+        .toLowerCase().includes(term);
+
+      const matchCategory =
+        !category.value
+        || event.dataset.category
+           === category.value;
+
+      const matchPerson =
+        !person.value
+        || event.dataset.person
+           === person.value;
+
+      event.hidden = !(
+        matchText
+        && matchCategory
+        && matchPerson
+      );
+
+      if (!event.hidden) count++;
+
+    });
+
+    document.getElementById(
+      "kk-decision-empty"
+    ).hidden = count !== 0;
+
+  }
+
+  search.addEventListener("input",update);
+
+  category.addEventListener("change",update);
+
+  person.addEventListener("change",update);
+
+})();
+
+</script>
 
 <dialog id="dlg-keputusan" class="dialog" aria-labelledby="t-kep">
   <form method="post" action="/decisions" class="stack">

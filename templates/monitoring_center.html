@@ -1,0 +1,419 @@
+
+{% extends "base.html" %}
+
+{% from "partials/ui.html" import
+  icon, badge with context %}
+
+{% block title %}
+Monitoring & evaluasi · KerjaKitaAI
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+.kk-monitor-hero {
+  background:linear-gradient(115deg,#065B46,#08785E);
+  color:white;
+  border-radius:18px;
+  padding:30px;
+  margin-bottom:24px;
+}
+
+.kk-monitor-hero h1 {
+  color:white;
+  margin:10px 0;
+  font-size:1.9rem;
+}
+
+.kk-monitor-hero p {
+  color:#DDF2E8;
+}
+
+.kk-monitor-cards {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+}
+
+.kk-monitor-card {
+  padding:22px;
+  border-radius:16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.kk-monitor-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin-top:12px;
+}
+
+.kk-monitor-actions .btn {
+  width:100%;
+  justify-content:center;
+  white-space:normal;
+  text-align:center;
+}
+
+.kk-monitor-track {
+  background:var(--color-background-muted);
+  border-radius:8px;
+  height:10px;
+  overflow:hidden;
+}
+
+.kk-monitor-track span {
+  display:block;
+  height:100%;
+  background:#08785E;
+  border-radius:8px;
+}
+
+.kk-monitor-search {
+  margin:20px 0;
+  padding:16px;
+  border:1px solid var(--color-border);
+  border-radius:12px;
+  width:100%;
+}
+
+.kk-monitor-card h3 {
+  margin:8px 0;
+}
+
+@media screen and (max-width:1050px) {
+
+  .kk-monitor-cards {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+@media screen and (max-width:500px) {
+
+  .kk-monitor-actions {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+</style>
+
+<header class="kk-monitor-hero">
+
+  <p class="small">
+    KERJAKITAAI · PENGEMBANGAN KARYAWAN
+  </p>
+
+  <h1>Monitoring &amp; evaluasi</h1>
+
+  <p>
+    Pantau pelaksanaan program dan
+    pencapaian tujuan pengembangan karyawan.
+  </p>
+
+</header>
+
+<div class="grid cols-3">
+
+  <div class="card stat-card">
+
+    {{ icon('plan',24) }}
+
+    <span class="stat">
+      {{ cards|length }}
+    </span>
+
+    <span class="stat-label">
+      Program pengembangan
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('check',24) }}
+
+    <span class="stat">
+      {{ team_verified }}
+    </span>
+
+    <span class="stat-label">
+      Aktivitas terverifikasi
+    </span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('bar-chart',24) }}
+
+    <span class="stat">
+
+      {{ team_progress|percent
+         if team_progress is not none
+         else "—" }}
+
+    </span>
+
+    <span class="stat-label">
+      Progres seluruh tim
+    </span>
+
+  </div>
+
+</div>
+
+<section class="section">
+
+  <div class="section-head">
+
+    <h2>Program pengembangan</h2>
+
+    <a class="btn" href="/employees">
+      {{ icon('plus',18) }}
+      Susun rencana baru
+    </a>
+
+  </div>
+
+  <label for="kk-monitor-search"
+         class="small">
+    Cari program atau karyawan
+  </label>
+
+  <input type="search"
+         id="kk-monitor-search"
+         class="kk-monitor-search"
+         placeholder="Contoh: Budi Santoso">
+
+  
+    {% if selected_person %}
+
+      <div class="row kk-selected-person"
+           style="margin:12px 0">
+
+        <span class="muted small">
+          Menampilkan program karyawan terpilih.
+          Statistik di atas tetap mencakup seluruh tim.
+        </span>
+
+        <a class="btn sm" href="/monitoring-center">
+          Lihat semua program
+        </a>
+
+      </div>
+
+    {% endif %}
+    <div class="kk-monitor-cards">
+
+    {% for c in cards %}
+
+    <article class="card kk-monitor-card">
+
+      <div class="row"
+           style="justify-content:space-between">
+
+        <div>
+
+          {% for person in c.participants %}
+
+            <strong>{{ person.name }}</strong>
+
+            <p class="muted small">
+
+              {{ person.role_name }}
+
+            </p>
+
+          {% endfor %}
+
+        </div>
+
+        {{ badge(
+          c.program.status|status_label,
+          'success'
+          if c.program.status in
+          ['disetujui','berjalan','selesai']
+          else 'neutral'
+        ) }}
+
+      </div>
+
+      <h3>{{ c.program.title }}</h3>
+
+      <p class="muted small">
+
+        {{ c.program.starts_on|date }}
+        sampai {{ c.program.ends_on|date }}
+
+      </p>
+
+      <div class="row"
+           style="justify-content:space-between">
+
+        <span class="small">
+          Progres pelaksanaan
+        </span>
+
+        <strong>
+
+          {{ c.progress|percent
+             if c.progress is not none
+             else "—" }}
+
+        </strong>
+
+      </div>
+
+      <div class="kk-monitor-track"
+           aria-hidden="true">
+
+        <span style="width:{{ c.progress or 0 }}%">
+        </span>
+
+      </div>
+
+      <p class="muted small">
+
+        {{ c.verified }} dari {{ c.total }}
+        aktivitas terverifikasi
+
+      </p>
+
+      <div class="kk-monitor-actions">
+
+        {% if c.program.status == 'Draf' %}
+
+          <a class="btn primary"
+             href="/programs/{{ c.program.id }}#usulan-aktivitas">
+
+            {{ icon('plan',18) }}
+            Tinjau draf
+
+          </a>
+
+        {% else %}
+
+          <a class="btn primary"
+             href="/programs/{{ c.program.id }}#monitoring-aktivitas">
+
+            {{ icon('plan',18) }}
+            Pantau aktivitas
+
+          </a>
+
+        {% endif %}
+
+        {% if c.idp_context %}
+
+          <a class="btn"
+             href="/programs/{{ c.program.id }}#evaluasi-hasil">
+
+            {{ icon('bar-chart',18) }}
+            Evaluasi hasil
+
+          </a>
+
+        {% endif %}
+
+        <a class="btn"
+           href="/programs/{{ c.program.id }}">
+
+          Detail program
+
+        </a>
+
+        {% if c.participants|length == 1 %}
+
+          <a class="btn"
+             href="/employees/{{ c.participants[0].id }}/plan">
+
+            Lihat IDP
+
+          </a>
+
+          <a class="btn"
+             href="/employees/{{ c.participants[0].id }}">
+
+            Profil karyawan
+
+          </a>
+
+        {% endif %}
+
+      </div>
+
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+  {% if not cards %}
+
+    <div class="card">
+
+      <p>Belum tersedia program pengembangan.</p>
+
+      <a class="btn primary" href="/employees">
+        Pilih karyawan
+      </a>
+
+    </div>
+
+  {% endif %}
+
+  <p id="kk-no-results"
+     class="muted"
+     hidden>
+
+    Tidak ditemukan program yang sesuai.
+
+  </p>
+
+</section>
+
+<script>
+
+(function () {
+
+  const field = document.getElementById(
+    "kk-monitor-search"
+  );
+
+  const cards = document.querySelectorAll(
+    ".kk-monitor-card"
+  );
+
+  field.addEventListener("input", function () {
+
+    const term = field.value.toLowerCase().trim();
+
+    let count = 0;
+
+    cards.forEach(function (card) {
+
+      const match = card.textContent
+        .toLowerCase().includes(term);
+
+      card.style.display = match ? "" : "none";
+
+      if (match) count++;
+
+    });
+
+    document.getElementById(
+      "kk-no-results"
+    ).hidden = count !== 0;
+
+  });
+
+})();
+
+</script>
+
+{% endblock %}

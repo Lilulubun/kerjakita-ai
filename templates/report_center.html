@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% from "partials/ui.html" import icon with context %}
+
+{% block title %}
+Pusat laporan · KerjaKitaAI
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+.kk-report-hero {
+  background:#08785E;
+  color:#fff;
+  padding:26px;
+  border-radius:16px;
+  margin-bottom:24px;
+}
+
+.kk-report-hero h1 {
+  font-size:1.85rem;
+  margin:10px 0;
+  color:#fff;
+}
+
+.kk-report-hero p {
+  color:#E0F2E9;
+  margin:6px 0;
+}
+
+.kk-report-kicker {
+  font-size:.75rem;
+  font-weight:700;
+  letter-spacing:1px;
+  color:#DDF2E8;
+}
+
+.kk-report-meta {
+  display:flex;
+  flex-wrap:wrap;
+  gap:16px;
+  margin-top:20px;
+  font-size:.87rem;
+}
+
+.kk-report-meta span {
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.kk-report-section {
+  margin:24px 0;
+}
+
+.kk-report-section h2 {
+  font-size:1.15rem;
+  margin-bottom:14px;
+}
+
+.kk-report-grid {
+  display:grid;
+  grid-template-columns:
+    repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+
+.kk-report-grid.organization {
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+}
+
+.kk-report-card {
+  display:flex;
+  flex-direction:column;
+  padding:20px;
+  gap:14px;
+  margin:0;
+  min-width:0;
+}
+
+.kk-report-icon {
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  border-radius:11px;
+  background:var(--color-background-muted);
+  color:var(--color-text-accent);
+}
+
+.kk-report-card h3 {
+  font-size:1.08rem;
+  margin:0 0 5px;
+}
+
+.kk-report-card p {
+  margin:0;
+  font-size:.85rem;
+  line-height:1.6;
+}
+
+.kk-report-card ul {
+  margin:0;
+  padding-left:20px;
+  font-size:.85rem;
+  line-height:1.7;
+}
+
+.kk-report-card select {
+  appearance:none;
+  -webkit-appearance:none;
+  width:100%;
+  height:44px;
+  padding:10px 34px 10px 12px;
+  border:1px solid var(--color-border);
+  border-radius:9px;
+  background-color:var(--color-background-card);
+  color:var(--color-text-primary);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352665E' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  font:inherit;
+}
+
+.kk-report-actions {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:auto;
+}
+
+.kk-report-actions .btn {
+  font-size:.85rem;
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+}
+
+.kk-report-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+
+.kk-report-note {
+  display:flex;
+  gap:9px;
+  align-items:flex-start;
+  padding:14px;
+  border:1px solid var(--color-border);
+  border-radius:10px;
+  font-size:.85rem;
+}
+
+@media screen and (max-width:1150px) {
+
+  .kk-report-grid.organization {
+    grid-template-columns:
+      repeat(2,minmax(0,1fr));
+  }
+
+}
+
+@media screen and (max-width:750px) {
+
+  .kk-report-grid,
+  .kk-report-grid.organization {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+</style>
+
+<header class="kk-report-hero">
+
+  <div class="kk-report-kicker">
+    KERJAKITAAI / REPORT CENTER
+  </div>
+
+  <h1>Pusat laporan</h1>
+
+  <p>
+    Informasi kinerja dan pengembangan
+    dalam satu tempat.
+  </p>
+
+  <div class="kk-report-meta">
+
+    <span>
+      {{ icon('file',18) }}
+      5 jenis laporan tersedia
+    </span>
+
+    <span>
+      {{ icon('users',18) }}
+      {{ people|length }} karyawan
+    </span>
+
+  </div>
+
+</header>
+
+{% set individual_reports = [
+
+  {
+    "kind":"individual",
+    "icon":"bar-chart",
+    "title":"Profil kinerja individu",
+    "english":"Individual Performance Report",
+    "description":"Pahami kondisi kinerja setiap karyawan.",
+    "items":[
+      "Nilai dibanding standar organisasi",
+      "Kekuatan dan kesenjangan kinerja",
+      "Perbedaan antarpenilai"
+    ],
+    "path":""
+  },
+
+  {
+    "kind":"idp",
+    "icon":"plan",
+    "title":"Rencana pengembangan individu",
+    "english":"Individual Development Plan",
+    "description":"Tinjau rencana dan aktivitas pengembangan.",
+    "items":[
+      "Program pengembangan",
+      "Aktivitas dan tenggat pelaksanaan",
+      "Status rencana pengembangan"
+    ],
+    "path":"/plan"
+  }
+
+] %}
+
+<section class="kk-report-section">
+
+  <h2>Laporan individu</h2>
+
+  <div class="kk-report-grid">
+
+    {% for r in individual_reports %}
+
+    <article class="card kk-report-card"
+             data-report-kind="{{ r.kind }}"
+             data-person-path="{{ r.path }}">
+
+      <div class="kk-report-icon">
+        {{ icon(r.icon,24) }}
+      </div>
+
+      <div>
+
+        <h3>{{ r.title }}</h3>
+
+        <span class="muted small">
+          {{ r.english }}
+        </span>
+
+      </div>
+
+      <p>{{ r.description }}</p>
+
+      <ul class="muted">
+
+        {% for item in r["items"] %}
+
+          <li>{{ item }}</li>
+
+        {% endfor %}
+
+      </ul>
+
+      <label class="small">
+
+        Pilih karyawan
+
+        <select class="kk-report-person">
+
+          <option value="">
+            Pilih nama karyawan
+          </option>
+
+          {% for person in people %}
+
+            <option value="{{ person.id }}">
+              {{ person.name }}
+            </option>
+
+          {% endfor %}
+
+        </select>
+
+      </label>
+
+      <div class="kk-report-actions">
+
+        <button class="btn primary"
+                type="button"
+                data-report-action="view"
+                disabled>
+
+          {{ icon('file',17) }}
+          Lihat analisis
+
+        </button>
+
+        <button class="btn"
+                type="button"
+                data-report-action="print"
+                disabled>
+
+          {{ icon('print',17) }}
+          Pratinjau laporan
+
+        </button>
+
+      </div>
+
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+</section>
+
+{% set organization_reports = [
+
+  {
+    "kind":"priority",
+    "icon":"alert-circle",
+    "title":"Prioritas pengembangan",
+    "english":"Development Priority Report",
+    "description":"Tentukan kebutuhan yang perlu ditinjau.",
+    "items":[
+      "Karyawan yang perlu ditinjau",
+      "Indikator yang membutuhkan perhatian",
+      "Dasar penentuan prioritas"
+    ],
+    "url":"/review"
+  },
+
+  {
+    "kind":"progress",
+    "icon":"bar-chart",
+    "title":"Progres pengembangan",
+    "english":"Development Progress Report",
+    "description":"Pantau pelaksanaan aktivitas pengembangan.",
+    "items":[
+      "Progres aktivitas terverifikasi",
+      "Status program pengembangan",
+      "Perkembangan nilai antarperiode"
+    ],
+    "url":"/plans"
+  },
+
+  {
+    "kind":"org",
+    "icon":"users",
+    "title":"Pengembangan organisasi",
+    "english":"Organizational Development Report",
+    "description":"Pahami gambaran kinerja organisasi.",
+    "items":[
+      "Profil kompetensi tim",
+      "Sebaran nilai karyawan",
+      "Perkembangan kinerja organisasi"
+    ],
+    "url":"/reports/organization"
+  }
+
+] %}
+
+<section class="kk-report-section">
+
+  <h2>Laporan tim dan organisasi</h2>
+
+  <div class="kk-report-grid organization">
+
+    {% for r in organization_reports %}
+
+    <article class="card kk-report-card">
+
+      <div class="kk-report-icon">
+        {{ icon(r.icon,24) }}
+      </div>
+
+      <div>
+
+        <h3>{{ r.title }}</h3>
+
+        <span class="muted small">
+          {{ r.english }}
+        </span>
+
+      </div>
+
+      <p>{{ r.description }}</p>
+
+      <ul class="muted">
+
+        {% for item in r["items"] %}
+
+          <li>{{ item }}</li>
+
+        {% endfor %}
+
+      </ul>
+
+      <div class="kk-report-actions">
+
+        <a class="btn primary"
+           href="{{ r.url }}">
+
+          {{ icon('file',17) }}
+          Lihat analisis
+
+        </a>
+
+        <a class="btn"
+           href="/reports/print?kind={{ r.kind }}">
+
+          {{ icon('print',17) }}
+          Pratinjau laporan
+
+        </a>
+
+      </div>
+
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+</section>
+
+<section class="kk-report-section">
+
+  <h2>Analisis pendukung</h2>
+
+  <div class="kk-report-links">
+
+    <a class="btn" href="/reports/patterns">
+
+      {{ icon('bar-chart',18) }}
+      Pola penilaian tim
+
+    </a>
+
+    <a class="btn" href="/reports/basis">
+
+      {{ icon('info',18) }}
+      Dasar perhitungan
+
+    </a>
+
+    <a class="btn" href="/decisions">
+
+      {{ icon('book',18) }}
+      Catatan keputusan
+
+    </a>
+
+  </div>
+
+</section>
+
+<div class="kk-report-note muted">
+
+  {{ icon('info',18) }}
+
+  <span>
+    Laporan merupakan bahan pertimbangan
+    pengembangan karyawan.
+    Keputusan akhir tetap berada
+    dalam kewenangan HR.
+  </span>
+
+</div>
+
+<script>
+
+(function () {
+
+  document.querySelectorAll(
+    "[data-report-kind]"
+  ).forEach(function(card) {
+
+    const select = card.querySelector(
+      ".kk-report-person"
+    );
+
+    const buttons = card.querySelectorAll(
+      "[data-report-action]"
+    );
+
+    function update() {
+
+      buttons.forEach(function(button) {
+
+        button.disabled = !select.value;
+
+      });
+
+    }
+
+    select.addEventListener("change",update);
+
+    buttons.forEach(function(button) {
+
+      button.addEventListener("click",function() {
+
+        const id = select.value;
+
+        if (!id) return;
+
+        if (button.dataset.reportAction === "view") {
+
+          window.location.href =
+            "/employees/" + encodeURIComponent(id)
+            + card.dataset.personPath;
+
+        } else {
+
+          window.location.href =
+            "/reports/print?kind="
+            + encodeURIComponent(card.dataset.reportKind)
+            + "&person_id="
+            + encodeURIComponent(id);
+
+        }
+
+      });
+
+    });
+
+    update();
+
+  });
+
+})();
+
+</script>
+
+{% endblock %}

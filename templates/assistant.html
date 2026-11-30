@@ -1,32 +1,539 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import icon, page_header, empty, csrf with context %}
-{% block title %}Asisten · KerjaKitaAI{% endblock %}
+
+{% from "partials/ui.html" import
+  icon, page_header, empty, csrf with context %}
+
+{% block title %}
+Tanya Asisten · KerjaKitaAI
+{% endblock %}
+
 {% block content %}
-{% call page_header("Asisten", "Tanyakan apa saja tentang karyawan, tema, atau bukti. Jawaban hanya berasal dari data yang sudah masuk dan selalu menyertakan kutipan.") %}{% endcall %}
 
-<div id="chat" class="chat" aria-live="polite">
-  {% for m in messages if m.role in ("user", "assistant") %}
-    {% if m.role == "user" %}<div class="bubble user">{{ m.content.text }}</div>
-    {% else %}<div class="bubble bot answer"><p class="answer-text">{{ m.content.text }}</p>
-      {% if m.content.citations %}<ul class="list">{% for s in m.content.citations %}<li><blockquote class="quote">{{ s.quote }}</blockquote><span class="chips">{% for part in [s.person_name, s.theme_label, (s.assessor_role|label("rater")) if s.assessor_role else ""] if part %}<span class="cite">{{ part }}</span>{% endfor %}</span></li>{% endfor %}</ul>{% endif %}</div>{% endif %}
-  {% endfor %}
-  {% if not messages %}
-  <div class="card" id="mulai">
-    <h2>Mulai dari salah satu pertanyaan ini</h2>
-    <div class="chips" style="margin-top:var(--sp-3)">
-      {% for q in ["Siapa saja karyawan?", "Ana bagus di aspek apa?", "Bagaimana komunikasi klien Budi Santoso?", "Bagaimana dokumentasi keputusan di tim?"] %}
-      <button class="chip" type="button" hx-post="/assistant/ask" hx-vals='{"question": "{{ q }}"}' hx-include="[name=csrf_token]" hx-target="#chat" hx-swap="beforeend" hx-indicator="#mencari">{{ q }}</button>
-      {% endfor %}
+<style>
+
+/* kk-assistant-v2 */
+
+.kk-assistant-hero {
+  background:#08785E;
+  color:#fff;
+  padding:24px;
+  border-radius:16px;
+  margin-bottom:22px;
+}
+
+.kk-assistant-brand {
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+
+.kk-assistant-logo {
+  display:grid;
+  place-items:center;
+  width:48px;
+  height:48px;
+  flex-shrink:0;
+  border-radius:12px;
+  background:#fff;
+  color:#08785E;
+}
+
+.kk-assistant-hero h1 {
+  margin:0 0 4px;
+  color:#fff;
+  font-size:1.6rem;
+}
+
+.kk-assistant-hero p {
+  color:#DDF2E8;
+  margin:12px 0 0;
+}
+
+.kk-assistant-welcome {
+  padding:24px;
+}
+
+.kk-assistant-welcome-head {
+  text-align:center;
+  margin-bottom:22px;
+}
+
+.kk-assistant-welcome-head h2 {
+  font-size:1.25rem;
+  margin:12px 0 6px;
+}
+
+.kk-assistant-welcome-icon {
+  display:grid;
+  place-items:center;
+  width:54px;
+  height:54px;
+  border-radius:14px;
+  background:var(--color-background-muted);
+  color:var(--color-text-accent);
+  margin:0 auto;
+}
+
+.kk-assistant-questions {
+  display:grid;
+  grid-template-columns:
+    repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+
+.kk-assistant-question {
+  background:var(--color-background-card);
+  color:var(--color-text-primary);
+  border:1px solid var(--color-border);
+  border-radius:10px;
+  text-align:left;
+  padding:16px;
+  font:inherit;
+  cursor:pointer;
+}
+
+.kk-assistant-question:hover {
+  border-color:#08785E;
+  background:var(--color-background-muted);
+}
+
+.kk-assistant-question strong {
+  display:block;
+  font-size:.9rem;
+  margin:8px 0 4px;
+}
+
+.kk-assistant-question .icon {
+  color:#08785E;
+}
+
+.kk-assistant-question span {
+  display:block;
+  font-size:.8rem;
+  line-height:1.5;
+}
+
+.kk-assistant-shell .bubble {
+  border-radius:13px;
+  max-width:90%;
+}
+
+.kk-assistant-shell .bubble.user {
+  background:#08785E;
+  color:#fff;
+}
+
+.kk-assistant-shell .bubble.bot {
+  background:var(--color-background-card);
+  border:1px solid var(--color-border);
+  padding:20px;
+}
+
+.kk-assistant-shell .answer-text {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.75;
+  font-size:.93rem;
+}
+
+.kk-assistant-shell .quote {
+  font-size:.85rem;
+  border-left:3px solid #08785E;
+  padding:10px 12px;
+  background:var(--color-background-muted);
+}
+
+.kk-assistant-composer {
+  margin-top:20px;
+  padding:18px;
+}
+
+.kk-assistant-composer textarea {
+  border:1px solid var(--color-border);
+  border-radius:9px;
+  width:100%;
+  padding:13px;
+  min-height:85px;
+  resize:vertical;
+  font:inherit;
+}
+
+.kk-assistant-composer .btn {
+  min-width:115px;
+  justify-content:center;
+}
+
+.kk-assistant-disclaimer {
+  display:flex;
+  gap:8px;
+  align-items:flex-start;
+  margin-top:14px;
+  font-size:.8rem;
+}
+
+@media screen and (max-width:700px) {
+
+  .kk-assistant-questions {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .kk-assistant-shell .bubble {
+    max-width:100%;
+  }
+
+}
+
+</style>
+
+<header class="kk-assistant-hero">
+
+  <div class="kk-assistant-brand">
+
+    <div class="kk-assistant-logo">
+
+      {{ icon('chat',26) }}
+
     </div>
-    <p class="muted small" style="margin-top:var(--sp-3)">Asisten tidak menebak. Bila datanya tidak ada, ia akan mengatakannya.</p>
-  </div>
-  {% endif %}
-</div>
-<p id="mencari" class="htmx-indicator muted" role="status">{{ icon('search', 16) }} Sedang mencari di data Anda…</p>
 
-<form class="card composer stack" hx-post="/assistant/ask" hx-target="#chat" hx-swap="beforeend" hx-indicator="#mencari" hx-on::after-request="if(event.detail.successful){this.reset(); var m=document.getElementById('mulai'); if(m) m.remove(); window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});}">
+    <div>
+
+      <h1>KerjaKita AI Assistant</h1>
+
+      <span class="small">
+        Asisten kinerja dan pengembangan karyawan
+      </span>
+
+    </div>
+
+  </div>
+
+  <p>
+    Telusuri informasi kinerja, pahami hasil
+    penilaian, dan pertimbangkan langkah pengembangan.
+  </p>
+
+</header>
+
+<div class="kk-assistant-shell">
+
+<div id="chat"
+     class="chat"
+     aria-live="polite">
+
+  {% for m in messages
+     if m.role in ("user","assistant") %}
+
+    {% if m.role == "user" %}
+
+      <div class="bubble user">
+
+        {{ m.content.text }}
+
+      </div>
+
+    {% else %}
+
+      <div class="bubble bot answer">
+
+        <strong class="small"
+                style="color:#08785E">
+
+          KerjaKita AI Assistant
+
+        </strong>
+
+        <p class="answer-text">
+
+          {{ m.content.text }}
+
+        </p>
+
+        {% if m.content.citations %}
+
+          <details>
+
+            <summary class="small">
+
+              Lihat {{ m.content.citations|length }}
+              kutipan pendukung
+
+            </summary>
+
+            {% for s in m.content.citations %}
+
+              <blockquote class="quote">
+
+                {{ s.quote }}
+
+              </blockquote>
+
+              <p class="muted small">
+
+                {{ s.person_name }}
+
+                {% if s.assessor_role %}
+
+                  · {{ s.assessor_role|label("rater") }}
+
+                {% endif %}
+
+                {% if s.theme_label %}
+
+                  · {{ s.theme_label }}
+
+                {% endif %}
+
+              </p>
+
+            {% endfor %}
+
+          </details>
+
+        {% endif %}
+
+        {% if m.content.suggestions %}
+
+          <details style="margin-top:12px">
+
+            <summary class="small">
+
+              Saran tindak lanjut
+
+            </summary>
+
+            <ul>
+
+              {% for suggestion in m.content.suggestions %}
+
+                <li>{{ suggestion }}</li>
+
+              {% endfor %}
+
+            </ul>
+
+          </details>
+
+        {% endif %}
+
+      </div>
+
+    {% endif %}
+
+  {% endfor %}
+
+  {% if not messages %}
+
+    <div class="card kk-assistant-welcome"
+         id="mulai">
+
+      <div class="kk-assistant-welcome-head">
+
+        <div class="kk-assistant-welcome-icon">
+
+          {{ icon('chat',28) }}
+
+        </div>
+
+        <h2>Apa yang ingin Anda ketahui?</h2>
+
+        <p class="muted small">
+
+          Mulai dengan pertanyaan tentang
+          data kinerja karyawan.
+
+        </p>
+
+      </div>
+
+      {% set examples = [
+
+        {
+          "icon":"bar-chart",
+          "title":"Analisis kinerja",
+          "question":"Bagaimana profil kinerja Budi Santoso?"
+        },
+
+        {
+          "icon":"users",
+          "title":"Informasi karyawan",
+          "question":"Siapa saja karyawan?"
+        },
+
+        {
+          "icon":"file",
+          "title":"Penelusuran bukti",
+          "question":"Apa bukti terkait ketelitian dokumen Budi Santoso?"
+        },
+
+        {
+          "icon":"chat",
+          "title":"Analisis umpan balik",
+          "question":"Bagaimana dokumentasi keputusan di tim?"
+        }
+
+      ] %}
+
+
+      {% set examples = examples + [
+
+        {
+          "icon":"plan",
+          "title":"Rencana pengembangan",
+          "question":"Apa program pengembangan Budi Santoso?"
+        },
+
+        {
+          "icon":"bar-chart",
+          "title":"Monitoring pengembangan",
+          "question":"Bagaimana progres pengembangan Budi Santoso?"
+        },
+
+        {
+          "icon":"book",
+          "title":"Riwayat keputusan",
+          "question":"Apa keputusan HR terkait Budi Santoso?"
+        },
+
+        {
+          "icon":"users",
+          "title":"Kebutuhan pengembangan tim",
+          "question":"Apa kebutuhan pengembangan tim?"
+        }
+
+      ] %}
+
+      <div class="kk-assistant-questions">
+
+        {% for q in examples %}
+
+        <button type="button"
+                class="kk-assistant-question"
+                data-question="{{ q.question }}">
+
+          {{ icon(q.icon,23) }}
+
+          <strong>{{ q.title }}</strong>
+
+          <span class="muted">
+
+            {{ q.question }}
+
+          </span>
+
+        </button>
+
+        {% endfor %}
+
+      </div>
+
+    </div>
+
+  {% endif %}
+
+</div>
+
+<p id="mencari"
+   class="htmx-indicator muted"
+   role="status">
+
+  {{ icon('search',16) }}
+  Sedang menelusuri data kinerja...
+
+</p>
+
+<form id="kk-assistant-form"
+      class="card composer stack kk-assistant-composer"
+      hx-post="/assistant/ask"
+      hx-target="#chat"
+      hx-swap="beforeend"
+      hx-indicator="#mencari"
+      hx-disabled-elt="find button[type='submit']"
+      hx-on::after-request="if(event.detail.successful){this.reset();var m=document.getElementById('mulai');if(m)m.remove();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});}">
+
   {{ csrf() }}
-  <label><span class="sr-only">Pertanyaan Anda</span><textarea name="question" rows="2" required placeholder="Tulis pertanyaan, mis. “Bagaimana komunikasi klien Budi Santoso?”">{{ question }}</textarea></label>
-  <div class="row" style="justify-content:space-between"><span class="guard">Bahan diskusi pengembangan, bukan dasar promosi atau sanksi.</span><button class="btn primary" type="submit">{{ icon('chat', 18) }}Tanya</button></div>
+
+  <label>
+
+    <span class="sr-only">Pertanyaan Anda</span>
+
+    <textarea name="question"
+              rows="3"
+              required
+              placeholder="Tanyakan tentang kinerja dan pengembangan karyawan...">{{ question }}</textarea>
+
+  </label>
+
+  <div class="row"
+       style="justify-content:space-between;
+              flex-wrap:wrap">
+
+    <span class="muted small">
+
+      Jawaban mengikuti data yang tersedia.
+
+    </span>
+
+    <button class="btn primary"
+            type="submit">
+
+      {{ icon('chat',18) }}
+      Kirim
+
+    </button>
+
+  </div>
+
 </form>
+
+<div class="kk-assistant-disclaimer muted">
+
+  {{ icon('info',18) }}
+
+  <span>
+
+    Asisten mendukung proses analisis
+    dan pengembangan karyawan.
+
+    Jawaban dan rekomendasi perlu
+    ditinjau HR sebelum digunakan
+    sebagai dasar keputusan.
+
+  </span>
+
+</div>
+
+</div>
+
+<script>
+
+(function () {
+
+  const form = document.getElementById(
+    "kk-assistant-form"
+  );
+
+  if (!form) return;
+
+  const textarea = form.querySelector(
+    "textarea[name='question']"
+  );
+
+  document.querySelectorAll(
+    ".kk-assistant-question"
+  ).forEach(function(button) {
+
+    button.addEventListener("click",function() {
+
+      textarea.value = button.dataset.question;
+
+      textarea.focus();
+
+    });
+
+  });
+
+})();
+
+</script>
+
 {% endblock %}

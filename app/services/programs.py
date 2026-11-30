@@ -82,6 +82,29 @@ def update_activity_status(
     plan = one("select * from plans where id = %s", (plan_id,))
     if plan is None:
         raise ValueError(f"Rencana {plan_id} tidak ditemukan.")
+
+    # kk_idp_verification_guard
+    if plan.get("program_id"):
+
+        from .idp_activities import get_idp_context
+
+        context = get_idp_context(
+            plan["program_id"]
+        )
+
+        if context:
+
+            if (
+                activity_status
+                == "selesai terverifikasi"
+                and not (note or "").strip()
+            ):
+                raise ValueError(
+                    "Catatan bukti pemeriksaan "
+                    "wajib diisi sebelum verifikasi."
+                )
+
+
     with connect() as conn, conn.cursor() as cur:
         if activity_status == "selesai terverifikasi":
             cur.execute(

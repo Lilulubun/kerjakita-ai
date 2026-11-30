@@ -1,0 +1,877 @@
+
+{% include "partials/report_styles.html" %}
+
+<style>
+
+.kk-progress-print-track {
+  height:10px;
+  background:#E4EEE8;
+  border-radius:5px;
+  overflow:hidden;
+  margin:7px 0;
+}
+
+.kk-progress-print-fill {
+  height:100%;
+  background:#08785E;
+}
+
+.kk-progress-print-distribution {
+  display:flex;
+  height:18px;
+  border-radius:5px;
+  overflow:hidden;
+  margin:14px 0;
+}
+
+.kk-progress-print-legend {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  font-size:11px;
+}
+
+.kk-progress-print-legend > div {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.kk-progress-print-dot {
+  width:10px;
+  height:10px;
+  border-radius:2px;
+}
+
+.kk-progress-print-program {
+  border:1px solid #DCE7E0;
+  border-radius:8px;
+  padding:15px;
+  margin:16px 0;
+}
+
+.kk-progress-print-program h3 {
+  font-size:16px;
+  color:#17392F;
+  margin:8px 0;
+}
+
+.kk-progress-print-warning {
+  background:#FFF4DE;
+  padding:12px;
+  border-left:3px solid #D5A34C;
+  margin:10px 0;
+}
+
+.kk-progress-print-person {
+  padding:10px 0;
+  border-bottom:1px solid #DCE7E0;
+}
+
+.kk-progress-print-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+
+@media print {
+
+  .kk-progress-print-person,
+  .kk-progress-print-warning {
+    break-inside:avoid;
+  }
+
+  .kk-progress-print-program h3,
+  .kk-progress-print-program h4 {
+    break-after:avoid;
+  }
+
+}
+
+</style>
+
+<article class="kk-print-report">
+
+  <header class="kk-print-brand">
+
+    <div class="kk-print-logo">K</div>
+
+    <strong>KerjaKitaAI</strong>
+
+    <span class="kk-print-confidential">
+      RAHASIA · INTERNAL HR
+    </span>
+
+  </header>
+
+  <div class="kk-print-kicker">
+    DEVELOPMENT PROGRESS REPORT
+  </div>
+
+  <h1>Laporan Progres Pengembangan</h1>
+
+  <div class="kk-print-info">
+
+    <div>
+
+      <small>Cakupan laporan</small>
+      <strong>Seluruh karyawan dalam sistem</strong>
+
+    </div>
+
+    <div>
+
+      <small>Tanggal penerbitan</small>
+      <strong>{{ generated_at|date }}</strong>
+
+    </div>
+
+    <div>
+
+      <small>Jumlah program</small>
+      <strong>{{ monitoring.programs|length }}</strong>
+
+    </div>
+
+    <div>
+
+      <small>Jenis dokumen</small>
+      <strong>Monitoring pengembangan</strong>
+
+    </div>
+
+  </div>
+
+  <h2>01. Ringkasan pelaksanaan</h2>
+
+  <div class="kk-print-stats">
+
+    <div class="kk-print-stat">
+
+      <strong>
+        {{ monitoring.programs|length }}
+      </strong>
+
+      <span>Total program</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>
+        {{ monitoring.team_denominator }}
+      </strong>
+
+      <span>Aktivitas dalam cakupan progres</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>
+        {{ monitoring.team_verified }}
+      </strong>
+
+      <span>Aktivitas terverifikasi</span>
+
+    </div>
+
+    <div class="kk-print-stat neutral">
+
+      <strong>
+        {{ monitoring.team_progress|percent }}
+      </strong>
+
+      <span>Progres pelaksanaan</span>
+
+    </div>
+
+  </div>
+
+  <p>
+
+    Sebanyak {{ monitoring.team_verified }}
+    dari {{ monitoring.team_denominator }}
+    aktivitas dalam cakupan progres
+    telah selesai dan terverifikasi.
+
+  </p>
+
+  <div class="kk-print-note">
+
+    Progres pelaksanaan menunjukkan
+    penyelesaian aktivitas pengembangan.
+    Pencapaian tujuan dinilai secara terpisah
+    melalui evaluasi hasil.
+
+  </div>
+
+  <h2>02. Distribusi status aktivitas</h2>
+
+  {% if monitoring.activity_total %}
+
+  <div class="kk-progress-print-distribution">
+
+    {% for st in monitoring.activity_distribution %}
+
+      <div style="
+        width:{{ st.count /
+        monitoring.activity_total * 100 }}%;
+        background:{{ st.color }};
+      "></div>
+
+    {% endfor %}
+
+  </div>
+
+  <div class="kk-progress-print-legend">
+
+    {% for st in monitoring.activity_distribution %}
+
+      <div>
+
+        <span class="kk-progress-print-dot"
+              style="background:{{ st.color }}">
+        </span>
+
+        {{ st.label }}:
+
+        <strong>{{ st.count }}</strong>
+
+      </div>
+
+    {% endfor %}
+
+  </div>
+
+  {% else %}
+
+    <p>Belum tersedia aktivitas pengembangan.</p>
+
+  {% endif %}
+
+  <p class="kk-print-source">
+
+    Aktivitas yang dibatalkan tetap tercatat,
+    tetapi tidak masuk penyebut
+    perhitungan progres.
+
+  </p>
+
+  <h2>03. Progres pengembangan per karyawan</h2>
+
+  {% for e in monitoring.employee_progress %}
+
+    <div class="kk-progress-print-person">
+
+      <div class="kk-progress-print-head">
+
+        <div>
+
+          <strong>{{ e.name }}</strong>
+
+          <div class="kk-print-source">
+            {{ e.role }}
+          </div>
+
+        </div>
+
+        <strong>{{ e.progress|percent }}</strong>
+
+      </div>
+
+      <div class="kk-progress-print-track">
+
+        <div class="kk-progress-print-fill"
+             style="width:{{ e.progress or 0 }}%">
+        </div>
+
+      </div>
+
+      <span class="kk-print-source">
+
+        {{ e.verified }} dari {{ e.total }}
+        aktivitas terverifikasi.
+
+      </span>
+
+    </div>
+
+  {% else %}
+
+    <p>Belum tersedia progres individu.</p>
+
+  {% endfor %}
+
+  <h2>04. Aktivitas yang membutuhkan perhatian</h2>
+
+  <div class="kk-print-info">
+
+    <div>
+
+      <small>Melampaui tenggat</small>
+
+      <strong>
+        {{ monitoring.overdue_activities|length }}
+        aktivitas
+      </strong>
+
+    </div>
+
+    <div>
+
+      <small>Menunggu verifikasi</small>
+
+      <strong>
+        {{ monitoring.waiting_activities|length }}
+        aktivitas
+      </strong>
+
+    </div>
+
+  </div>
+
+  {% if monitoring.overdue_activities %}
+
+    <h3>Aktivitas melampaui tenggat</h3>
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>Karyawan</th>
+          <th>Aktivitas</th>
+          <th>Tenggat</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for a in monitoring.overdue_activities %}
+
+        <tr>
+
+          <td>{{ a.person_name }}</td>
+          <td>{{ a.item }}</td>
+          <td>{{ a.due_on|date }}</td>
+          <td>{{ a.activity_status|status_label }}</td>
+
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+    <div class="kk-progress-print-warning">
+
+      Tinjau hambatan pelaksanaan
+      bersama karyawan dan pihak terkait
+      sebelum menetapkan tindakan korektif.
+
+    </div>
+
+  {% endif %}
+
+  {% if monitoring.waiting_activities %}
+
+    <h3>Aktivitas menunggu verifikasi</h3>
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>Karyawan</th>
+          <th>Aktivitas</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for a in monitoring.waiting_activities %}
+
+        <tr>
+          <td>{{ a.person_name }}</td>
+          <td>{{ a.item }}</td>
+          <td>{{ a.activity_status|status_label }}</td>
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+    <p>
+      HR perlu memeriksa bukti pelaksanaan
+      sebelum mencatat aktivitas
+      sebagai selesai terverifikasi.
+    </p>
+
+  {% endif %}
+
+  {% if not monitoring.overdue_activities
+     and not monitoring.waiting_activities %}
+
+    <p>
+
+      Tidak ditemukan aktivitas
+      yang melampaui tenggat atau
+      menunggu verifikasi pada data saat ini.
+
+    </p>
+
+  {% endif %}
+
+  <h2>05. Rincian pelaksanaan program</h2>
+
+  {% for pr in monitoring.report_programs %}
+
+  {% set ctx = pr.development_context %}
+
+  <section class="kk-progress-print-program">
+
+    <h3>{{ pr.title }}</h3>
+
+    <p class="kk-print-source">
+
+      Status program: {{ pr.status|status_label }}
+
+    </p>
+
+    <p>
+
+      <strong>Peserta:</strong>
+
+      {% for p in pr.participants_list %}
+
+        {{ p.name }}{% if not loop.last %}, {% endif %}
+
+      {% else %}
+
+        Belum tersedia
+
+      {% endfor %}
+
+    </p>
+
+    <p>
+
+      <strong>Tujuan:</strong>
+
+      {{ pr.goal or "Belum ditetapkan" }}
+
+    </p>
+
+    {% if pr.report_activities %}
+
+    <table>
+
+      <thead>
+
+        <tr>
+          <th>Aktivitas</th>
+          <th>Karyawan</th>
+          <th>Tenggat</th>
+          <th>Status</th>
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        {% for a in pr.report_activities %}
+
+        <tr>
+
+          <td>{{ a.item }}</td>
+
+          <td>{{ a.person_name }}</td>
+
+          <td>
+            {{ a.due_on|date
+               if a.due_on else "—" }}
+          </td>
+
+          <td>
+            {{ a.activity_status|status_label }}
+          </td>
+
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+    {% else %}
+
+      <p>Belum tersedia aktivitas program.</p>
+
+    {% endif %}
+
+    <h4>Bukti dan verifikasi aktivitas</h4>
+
+    {% set ns = namespace(has_notes=false) %}
+
+    {% for a in pr.report_activities %}
+
+      {% if a.evidence_notes or a.verified_at %}
+
+        {% set ns.has_notes = true %}
+
+        <div class="kk-print-evidence">
+
+          <strong>{{ a.item }}</strong>
+
+          {% for note in a.evidence_notes %}
+
+            <p>
+
+              {{ note.get("note")
+                 or note.get("evidence_text")
+                 or "Catatan bukti tersimpan dalam sistem." }}
+
+            </p>
+
+            {% if note.created_at %}
+
+              <span class="kk-print-source">
+                {{ note.created_at|date }}
+              </span>
+
+            {% endif %}
+
+          {% endfor %}
+
+          {% if a.verified_at %}
+
+            <p class="kk-print-source">
+
+              Diverifikasi:
+              {{ a.verified_at|date }}
+
+              {% if a.verified_by %}
+
+                · {{ a.verified_by }}
+
+              {% endif %}
+
+            </p>
+
+          {% endif %}
+
+        </div>
+
+      {% endif %}
+
+    {% endfor %}
+
+    {% if not ns.has_notes %}
+
+      <p>
+        Belum tersedia catatan bukti
+        atau verifikasi aktivitas.
+      </p>
+
+    {% endif %}
+
+    <h4>Dasar evaluasi hasil</h4>
+
+    <div class="kk-print-info">
+
+      <div>
+
+        <small>Kondisi awal</small>
+
+        <strong>
+
+          {{ ctx.get("baseline")
+             if ctx.get("baseline") is not none
+             else "Belum tersedia" }}
+
+        </strong>
+
+      </div>
+
+      <div>
+
+        <small>Target keberhasilan</small>
+
+        <strong>
+
+          {{ ctx.get("target")
+             if ctx.get("target") is not none
+             else "Belum tersedia" }}
+
+        </strong>
+
+      </div>
+
+    </div>
+
+    <p>
+
+      <strong>Indikator keberhasilan:</strong>
+
+      {{ pr.success_indicator
+         or "Belum ditetapkan" }}
+
+    </p>
+
+    <p class="kk-print-source">
+
+      Hasil evaluasi program perlu
+      diperiksa melalui detail program
+      pada pusat Monitoring & Evaluasi.
+
+      Penyelesaian aktivitas tidak
+      menggantikan pengukuran hasil.
+
+    </p>
+
+  </section>
+
+  {% else %}
+
+    <p>Belum tersedia program pengembangan.</p>
+
+  {% endfor %}
+
+  {% if monitoring.standalone_activities %}
+
+  <h3>Aktivitas di luar program</h3>
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Aktivitas</th>
+        <th>Karyawan</th>
+        <th>Status</th>
+        <th>Tenggat</th>
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      {% for a in monitoring.standalone_activities %}
+
+      <tr>
+
+        <td>{{ a.item }}</td>
+        <td>{{ a.person_name }}</td>
+        <td>{{ a.activity_status|status_label }}</td>
+
+        <td>
+
+          {{ a.due_on|date
+             if a.due_on else "—" }}
+
+        </td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  {% endif %}
+
+  <h2>06. Perkembangan nilai kinerja</h2>
+
+  {% if monitoring.changes %}
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Indikator</th>
+        <th>Standar</th>
+        <th>Nilai awal</th>
+        <th>Nilai terbaru</th>
+        <th>Perubahan</th>
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      {% for c in monitoring.changes %}
+
+      <tr>
+
+        <td>{{ c.indicator }}</td>
+
+        <td>
+          {{ c.target|num
+             if c.target is not none else "—" }}
+        </td>
+
+        <td>
+          {{ c.first[1]|num
+             if c.first[1] is not none else "—" }}
+        </td>
+
+        <td>
+          {{ c.latest[1]|num
+             if c.latest[1] is not none else "—" }}
+        </td>
+
+        <td>
+
+          {{ c.change|signed
+             if c.change is not none
+             else "Belum tersedia" }}
+
+        </td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  {% else %}
+
+    <p>Belum tersedia data perkembangan kinerja.</p>
+
+  {% endif %}
+
+  <div class="kk-print-note">
+
+    Perubahan nilai penilaian kinerja
+    merupakan informasi deskriptif.
+
+    Perubahan tersebut tidak otomatis
+    membuktikan bahwa program pengembangan
+    menjadi penyebab peningkatan atau
+    penurunan kinerja.
+
+  </div>
+
+  {% if history %}
+
+  <h3>Riwayat penilaian {{ history.person.name }}</h3>
+
+  <table>
+
+    <thead>
+
+      <tr>
+
+        <th>Indikator</th>
+
+        {% for c in history.cycles %}
+
+          <th>{{ c|period }}</th>
+
+        {% endfor %}
+
+        <th>Perubahan</th>
+
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      {% for r in history.table %}
+
+      <tr>
+
+        <td>{{ r.indicator }}</td>
+
+        {% for lab,val in r.points %}
+
+          <td>
+            {{ val|num
+               if val is not none else "—" }}
+          </td>
+
+        {% endfor %}
+
+        <td>
+          {{ r.change|signed
+             if r.change is not none else "—" }}
+        </td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  {% endif %}
+
+  <h2>07. Usulan tindak lanjut HR</h2>
+
+  <ul>
+
+    {% if monitoring.overdue_activities %}
+
+      <li>
+        Klarifikasi hambatan pada aktivitas
+        yang melampaui tenggat.
+      </li>
+
+    {% endif %}
+
+    {% if monitoring.waiting_activities %}
+
+      <li>
+        Lakukan pemeriksaan bukti
+        untuk aktivitas yang menunggu verifikasi.
+      </li>
+
+    {% endif %}
+
+    <li>
+      Pastikan dukungan dan sumber daya
+      pengembangan tersedia.
+    </li>
+
+    <li>
+      Lakukan pengukuran hasil sesuai
+      indikator keberhasilan yang disepakati.
+    </li>
+
+    <li>
+      Tinjau kembali program berdasarkan
+      hasil evaluasi dan kebutuhan aktual.
+    </li>
+
+  </ul>
+
+  <footer class="kk-print-footer">
+
+    <strong>KerjaKitaAI</strong>
+
+    <p>
+
+      Dokumen pendukung monitoring
+      dan evaluasi pengembangan karyawan.
+
+      Keputusan tindak lanjut berada
+      dalam kewenangan HR.
+
+    </p>
+
+  </footer>
+
+</article>
+

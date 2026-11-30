@@ -1,0 +1,869 @@
+
+{% include "partials/report_styles.html" %}
+
+<style>
+
+.kk-org-bars {
+  margin:15px 0;
+}
+
+.kk-org-bar-row {
+  margin:13px 0;
+}
+
+.kk-org-bar-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:6px;
+}
+
+.kk-org-bar-track {
+  height:11px;
+  background:#E4EEE8;
+  border-radius:5px;
+  overflow:hidden;
+}
+
+.kk-org-bar-fill {
+  height:100%;
+  background:#08785E;
+  border-radius:5px;
+}
+
+.kk-org-bar-fill.warning {
+  background:#D5A34C;
+}
+
+.kk-org-recommendation {
+  padding:14px;
+  border:1px solid #DCE7E0;
+  border-left:3px solid #08785E;
+  border-radius:5px;
+  margin:12px 0;
+  background:#F4F7F5;
+}
+
+.kk-org-recommendation h3 {
+  margin:0 0 8px;
+}
+
+.kk-org-recommendation p {
+  margin:6px 0;
+}
+
+@media print {
+
+  .kk-org-bar-row,
+  .kk-org-recommendation {
+    break-inside:avoid;
+  }
+
+}
+
+</style>
+
+<article class="kk-print-report">
+
+  <header class="kk-print-brand">
+
+    <div class="kk-print-logo">K</div>
+
+    <strong>KerjaKitaAI</strong>
+
+    <span class="kk-print-confidential">
+      RAHASIA · INTERNAL HR
+    </span>
+
+  </header>
+
+  <div class="kk-print-kicker">
+    ORGANIZATIONAL DEVELOPMENT REPORT
+  </div>
+
+  <h1>Laporan Pengembangan Organisasi</h1>
+
+  <div class="kk-print-info">
+
+    <div>
+
+      <small>Cakupan laporan</small>
+
+      <strong>Seluruh karyawan dalam sistem</strong>
+
+    </div>
+
+    <div>
+
+      <small>Tanggal penerbitan</small>
+
+      <strong>{{ generated_at|date }}</strong>
+
+    </div>
+
+    <div>
+
+      <small>Periode penilaian tersedia</small>
+
+      <strong>
+
+        {% for c in overview.cycles %}
+
+          {{ c|period }}
+
+          {% if not loop.last %}, {% endif %}
+
+        {% else %}
+
+          Belum tersedia
+
+        {% endfor %}
+
+      </strong>
+
+    </div>
+
+    <div>
+
+      <small>Jenis dokumen</small>
+
+      <strong>Analisis pengembangan organisasi</strong>
+
+    </div>
+
+  </div>
+
+  <h2>01. Ringkasan eksekutif</h2>
+
+  <div class="kk-print-stats">
+
+    <div class="kk-print-stat">
+
+      <strong>{{ overview.people_count }}</strong>
+
+      <span>Total karyawan</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>{{ overview.assessed_people }}</strong>
+
+      <span>Karyawan dengan data indikator</span>
+
+    </div>
+
+    <div class="kk-print-stat warning">
+
+      <strong>{{ overview.needs_review }}</strong>
+
+      <span>Karyawan perlu ditinjau</span>
+
+    </div>
+
+    <div class="kk-print-stat neutral">
+
+      <strong>{{ overview.program_count }}</strong>
+
+      <span>Program pengembangan</span>
+
+    </div>
+
+  </div>
+
+  <p>
+
+    Dari {{ overview.people_count }}
+    karyawan dalam sistem,
+    {{ overview.assessed_people }}
+    memiliki data indikator penilaian.
+
+    Sebanyak {{ overview.needs_review }}
+    karyawan memerlukan peninjauan
+    berdasarkan aturan analisis yang berlaku.
+
+  </p>
+
+  <h3>Distribusi kebutuhan peninjauan</h3>
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Tingkat urgensi</th>
+        <th>Jumlah karyawan</th>
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      <tr>
+
+        <td>Perlu ditinjau segera</td>
+
+        <td>
+          {{ overview.priority_summary.high }}
+        </td>
+
+      </tr>
+
+      <tr>
+
+        <td>Perlu perhatian</td>
+
+        <td>
+          {{ overview.priority_summary.medium }}
+        </td>
+
+      </tr>
+
+      <tr>
+
+        <td>Peninjauan lanjutan</td>
+
+        <td>
+          {{ overview.priority_summary.low }}
+        </td>
+
+      </tr>
+
+    </tbody>
+
+  </table>
+
+  <p class="kk-print-source">
+
+    Urgensi merupakan penanda kebutuhan
+    peninjauan dan bukan klasifikasi
+    kualitas karyawan secara keseluruhan.
+
+  </p>
+
+  <h2>02. Sebaran nilai kinerja</h2>
+
+  {% if overview.band_count %}
+
+    <div class="kk-org-bars">
+
+      {% for label,count in overview.bands.items() %}
+
+        <div class="kk-org-bar-row">
+
+          <div class="kk-org-bar-heading">
+
+            <strong>{{ label }}</strong>
+
+            <span>{{ count }} karyawan</span>
+
+          </div>
+
+          <div class="kk-org-bar-track">
+
+            <div class="kk-org-bar-fill"
+                 style="
+                 width:{{ count /
+                 overview.band_count * 100 }}%">
+            </div>
+
+          </div>
+
+        </div>
+
+      {% endfor %}
+
+    </div>
+
+    <p class="kk-print-source">
+
+      Sebaran mencakup {{ overview.band_count }}
+      karyawan dengan nilai gabungan yang tersedia
+      pada periode terbaru organisasi.
+
+      Nilai mengikuti metode penyetaraan
+      skala pada backend laporan.
+
+      Rentang nilai bukan kategori kelulusan
+      atau standar kompetensi yang tervalidasi.
+
+    </p>
+
+  {% else %}
+
+    <p>Belum tersedia data sebaran nilai.</p>
+
+  {% endif %}
+
+  <h2>03. Profil kinerja antarperiode</h2>
+
+  {% if overview.trend_table %}
+
+  <table>
+
+    <thead>
+
+      <tr>
+
+        <th>Indikator</th>
+
+        <th>Standar</th>
+
+        {% for c in overview.cycles %}
+
+          <th>{{ c|period }}</th>
+
+        {% endfor %}
+
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      {% for r in overview.trend_table %}
+
+      <tr>
+
+        <td>{{ r.indicator }}</td>
+
+        <td>
+
+          {{ r.target|num
+             if r.target is not none else "—" }}
+
+        </td>
+
+        {% for label,value in r.points %}
+
+          <td>
+
+            {{ value|num
+               if value is not none else "—" }}
+
+          </td>
+
+        {% endfor %}
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  <p class="kk-print-source">
+
+    Perbandingan nilai bersifat deskriptif.
+    Kesetaraan indikator, skala, jabatan,
+    dan cakupan karyawan perlu diperiksa
+    sebelum menyimpulkan perubahan kinerja.
+
+  </p>
+
+  {% else %}
+
+    <p>Belum tersedia data antarperiode.</p>
+
+  {% endif %}
+
+  <h2>04. Indikasi kebutuhan pengembangan bersama</h2>
+
+  {% if overview.shared_gaps %}
+
+    <p>
+
+      Indikator berikut berada di bawah
+      standar pada sebagian karyawan
+      dengan data yang dapat dibandingkan.
+
+    </p>
+
+    {% for g in overview.shared_gaps %}
+
+      <div class="kk-org-bar-row">
+
+        <div class="kk-org-bar-heading">
+
+          <strong>{{ g.indicator }}</strong>
+
+          <span>
+
+            {{ g.count }}/{{ g.measured }}
+            karyawan
+
+          </span>
+
+        </div>
+
+        <div class="kk-org-bar-track">
+
+          <div class="kk-org-bar-fill warning"
+               style="width:{{ g.percentage }}%">
+          </div>
+
+        </div>
+
+      </div>
+
+    {% endfor %}
+
+    <table>
+
+      <thead>
+
+        <tr>
+
+          <th>Indikator</th>
+
+          <th>Di bawah standar</th>
+
+          <th>Data dapat dibandingkan</th>
+
+          <th>Persentase</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        {% for g in overview.shared_gaps %}
+
+          <tr>
+
+            <td>{{ g.indicator }}</td>
+
+            <td>{{ g.count }}</td>
+
+            <td>{{ g.measured }}</td>
+
+            <td>{{ g.percentage|percent }}</td>
+
+          </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+    <div class="kk-print-note">
+
+      Kesenjangan pada beberapa karyawan
+      tidak otomatis menunjukkan bahwa
+      mereka membutuhkan intervensi
+      pengembangan yang sama.
+
+      Penyebab perlu diklarifikasi terlebih
+      dahulu oleh HR dan pihak terkait.
+
+    </div>
+
+  {% else %}
+
+    <p>
+
+      Belum ditemukan kesenjangan
+      pada data indikator yang
+      dapat dibandingkan.
+
+    </p>
+
+  {% endif %}
+
+  <h3>Indikator yang memerlukan klarifikasi</h3>
+
+  {% if overview.shared_unclear %}
+
+    <table>
+
+      <thead>
+
+        <tr>
+
+          <th>Indikator</th>
+
+          <th>Jumlah karyawan</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        {% for r in overview.shared_unclear %}
+
+          <tr>
+
+            <td>{{ r.indicator }}</td>
+
+            <td>{{ r.count }}</td>
+
+          </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+    <p class="kk-print-source">
+
+      Klarifikasi dapat diperlukan karena
+      perbedaan antarpenilai atau standar
+      organisasi yang belum tersedia.
+
+    </p>
+
+  {% else %}
+
+    <p>
+
+      Tidak ditemukan indikator terukur
+      dalam kategori klarifikasi ini.
+
+    </p>
+
+  {% endif %}
+
+  <h2>05. Pola umpan balik organisasi</h2>
+
+  {% if overview.feedback_themes
+     and overview.total_feedback %}
+
+    {% set highest =
+      overview.feedback_themes[0].n or 1 %}
+
+    {% for t in overview.feedback_themes %}
+
+      <div class="kk-org-bar-row">
+
+        <div class="kk-org-bar-heading">
+
+          <strong>{{ t.label }}</strong>
+
+          <span>{{ t.n }} kutipan</span>
+
+        </div>
+
+        <div class="kk-org-bar-track">
+
+          <div class="kk-org-bar-fill"
+               style="width:{{ t.n /
+               highest * 100 }}%">
+          </div>
+
+        </div>
+
+      </div>
+
+    {% endfor %}
+
+    <p class="kk-print-source">
+
+      Panjang batang relatif terhadap
+      frekuensi tema tertinggi.
+
+      Terdapat {{ overview.total_feedback }}
+      bukti umpan balik dalam cakupan data.
+
+      Satu kutipan dapat berkaitan
+      dengan beberapa tema.
+
+      Frekuensi tema tidak langsung
+      menunjukkan tingkat urgensi atau
+      besarnya kesenjangan kinerja.
+
+    </p>
+
+  {% else %}
+
+    <p>
+
+      Belum tersedia pola umpan balik tertulis.
+
+    </p>
+
+  {% endif %}
+
+  <h2>06. Pelaksanaan pengembangan organisasi</h2>
+
+  {% set dev = overview.development %}
+
+  <div class="kk-print-stats">
+
+    <div class="kk-print-stat">
+
+      <strong>{{ dev.programs|length }}</strong>
+
+      <span>Total program</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>{{ dev.team_denominator }}</strong>
+
+      <span>Aktivitas dalam cakupan</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>{{ dev.team_verified }}</strong>
+
+      <span>Aktivitas terverifikasi</span>
+
+    </div>
+
+    <div class="kk-print-stat neutral">
+
+      <strong>{{ dev.team_progress|percent }}</strong>
+
+      <span>Progres pelaksanaan</span>
+
+    </div>
+
+  </div>
+
+  <h3>Daftar program pengembangan</h3>
+
+  {% if dev.programs %}
+
+  <table>
+
+    <thead>
+
+      <tr>
+
+        <th>Program</th>
+
+        <th>Jumlah peserta</th>
+
+        <th>Metode</th>
+
+        <th>Status</th>
+
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      {% for p in dev.programs %}
+
+      <tr>
+
+        <td>{{ p.title }}</td>
+
+        <td>{{ p.participants_list|length }}</td>
+
+        <td>{{ p.method or "—" }}</td>
+
+        <td>{{ p.status|status_label }}</td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  {% else %}
+
+    <p>Belum tersedia program pengembangan.</p>
+
+  {% endif %}
+
+  <p class="kk-print-source">
+
+    Progres pelaksanaan dihitung dari
+    aktivitas yang selesai dan terverifikasi.
+
+    Pencapaian tujuan perlu dinilai
+    secara terpisah melalui evaluasi hasil.
+
+  </p>
+
+  <h2>07. Usulan pengembangan organisasi</h2>
+
+  {% set shared = overview.shared_gaps
+     |selectattr("count","ge",2)|list %}
+
+  {% if shared %}
+
+    <div class="kk-org-recommendation">
+
+      <h3>Peninjauan kebutuhan pengembangan bersama</h3>
+
+      <p>
+
+        Indikator berikut ditemukan
+        di bawah standar pada lebih
+        dari satu karyawan:
+
+      </p>
+
+      <ul>
+
+        {% for r in shared %}
+
+          <li>
+
+            {{ r.indicator }}:
+            {{ r.count }} karyawan
+
+          </li>
+
+        {% endfor %}
+
+      </ul>
+
+      <p>
+
+        HR disarankan mengklarifikasi
+        apakah kesenjangan tersebut
+        berkaitan dengan kebutuhan
+        yang sejenis.
+
+      </p>
+
+    </div>
+
+    <div class="kk-org-recommendation">
+
+      <h3>Identifikasi faktor sistem kerja</h3>
+
+      <p>
+
+        Tinjau prosedur kerja,
+        kejelasan peran, ketersediaan
+        sumber daya, beban kerja,
+        dukungan atasan, dan kompetensi
+        sebelum memilih intervensi.
+
+      </p>
+
+    </div>
+
+  {% endif %}
+
+  {% if overview.shared_unclear %}
+
+    <div class="kk-org-recommendation">
+
+      <h3>Perbaikan kualitas informasi penilaian</h3>
+
+      <p>
+
+        Lakukan klarifikasi terhadap
+        indikator dengan perbedaan
+        antarpenilai dan periksa
+        ketersediaan standar penilaian.
+
+      </p>
+
+    </div>
+
+  {% endif %}
+
+  <div class="kk-org-recommendation">
+
+    <h3>Evaluasi program pengembangan</h3>
+
+    <p>
+
+      Pastikan setiap program memiliki
+      tujuan, indikator keberhasilan,
+      dukungan pelaksanaan, dan
+      pengukuran hasil yang jelas.
+
+    </p>
+
+  </div>
+
+  <h2>08. Dasar interpretasi dan keterbatasan</h2>
+
+  <div class="kk-print-note">
+
+    <ul>
+
+      <li>
+
+        Analisis menggunakan data
+        yang tersedia dalam sistem.
+
+      </li>
+
+      <li>
+
+        Pemetaan kesenjangan menggunakan
+        periode terbaru masing-masing
+        karyawan.
+
+      </li>
+
+      <li>
+
+        Indikator bernama sama dapat
+        berasal dari jabatan berbeda
+        dan perlu diperiksa kesetaraannya.
+
+      </li>
+
+      <li>
+
+        Frekuensi tema bukan ukuran
+        tingkat keparahan masalah.
+
+      </li>
+
+      <li>
+
+        Perubahan nilai tidak membuktikan
+        dampak kausal program.
+
+      </li>
+
+      <li>
+
+        Rekomendasi merupakan usulan
+        peninjauan awal, bukan keputusan
+        pengembangan otomatis.
+
+      </li>
+
+      <li>
+
+        Dokumen mengandung informasi internal.
+        Distribusi dan akses perlu dibatasi
+        sesuai kebijakan organisasi.
+
+      </li>
+
+    </ul>
+
+  </div>
+
+  <footer class="kk-print-footer">
+
+    <strong>KerjaKitaAI</strong>
+
+    <p>
+
+      Dokumen pendukung pengembangan
+      organisasi berbasis data.
+
+      Keputusan akhir tetap menjadi
+      kewenangan HR dan manajemen.
+
+    </p>
+
+  </footer>
+
+</article>
+
