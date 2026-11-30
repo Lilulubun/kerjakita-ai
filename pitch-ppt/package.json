@@ -3,7 +3,7 @@
   "private": true,
   "description": "Generator deck pitch KerjaKitaAI (PowerPoint)",
   "scripts": {
-    "build": "NODE_PATH=./node_modules node build.js && (zip -dq KerjaKitaAI-Pitch-ANGEL-2026.pptx '*/' || true)"
+    "build": "NODE_PATH=./node_modules node build.js && node make-naskah.js && (zip -dq KerjaKitaAI-Pitch-ANGEL-2026.pptx '*/' || true)"
   },
   "dependencies": {
     "pptxgenjs": "3.12.0",

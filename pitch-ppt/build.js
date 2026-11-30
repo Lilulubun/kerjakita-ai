@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const pptxgen = require('pptxgenjs');
+const NASKAH = require('./naskah');
 
 const APPLY_THEME =
   process.env.APPLY_THEME ||
@@ -117,7 +118,7 @@ async function main() {
   s.addShape(pres.ShapeType.line, { x: 9.25, y: 6.32, w: W - 9.25, h: 0, line: { color: C.text1, width: 0.5 }, objectName: 'Garis sampul' });
   s.addShape(pres.ShapeType.line, { x: 9.25, y: 6.6, w: 0.45, h: 0, line: { color: C.text1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah sampul' });
   text(s, 'Track AI · 1 Desember 2026', { x: M, y: 6.85, w: 4, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Tanggal' });
-  s.addNotes('0:20 — Sapa juri. Jangan jelaskan produk dulu. Kalimat pembuka: "Saya ingin menceritakan seseorang bernama Budi."');
+  s.addNotes(`(${NASKAH[0].waktu}) ${NASKAH[0].teks}`);
 
   /* ═════════ 2 — Kenalkan Budi ═════════ */
   pres.addSection({ title: 'Cerita Budi' });
@@ -131,7 +132,7 @@ async function main() {
   text(s, 'B', { x: 9.65, y: 2.95, w: 2.6, h: 2.6, fontSize: 120, align: 'center', valign: 'middle', color: C.background1, objectName: 'Inisial Budi' });
   pixels(s, 9.0, 2.3, 0.65, ['p.....', '......', '......', 'm.....', '.....m', '....pd'], 'Piksel Budi');
   tagline(s, 'Budi tokoh fiktif dari data demo.\nAngka dan kutipan berasal dari data itu.');
-  s.addNotes('0:45 — Budi adalah salah satu karyawan di data demo kami. Semesternya baru selesai; penilaian 360 sudah terkumpul dari atasan, rekan, dan dirinya sendiri, termasuk 36 komentar tertulis. Sejauh ini semuanya normal.');
+  s.addNotes(`(${NASKAH[1].waktu}) ${NASKAH[1].teks}`);
 
   /* ═════════ 3 — Konflik ═════════ */
   s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Cerita Budi' });
@@ -146,7 +147,7 @@ async function main() {
   bigNum(s, '3,0', 'terlihat biasa saja', 7.25, 3.95, C.accent1, 2.2, 66);
   pixels(s, 11.08, 5.3, 0.55, ['...e', '..mp', '.p.d'], 'Piksel konflik');
   tagline(s, 'Rata-rata menyembunyikan\nceritanya.');
-  s.addNotes('0:50 — Ini konfliknya. Untuk Komunikasi klien, atasan memberi 2, rekan memberi 4, Budi memberi dirinya 3. Di spreadsheet, tiga angka ini dirata-rata menjadi 3,0. Terlihat biasa saja. Tidak ada yang bertanya kenapa atasan dan rekan melihat Budi begitu berbeda. Jeda di kalimat terakhir.');
+  s.addNotes(`(${NASKAH[2].waktu}) ${NASKAH[2].teks}`);
 
   /* ═════════ 4 — Diarsipkan ═════════ */
   s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Cerita Budi' });
@@ -168,7 +169,7 @@ async function main() {
   text(s, 'kutipan umpan balik untuk hanya 8 orang dalam 2 periode.', { x: 9.05, y: 3.8, w: 3.6, h: 0.9, fontSize: 16, color: C.background1, objectName: 'Arti 244' });
   text(s, 'Siapa yang sempat membacanya?', { x: 9.05, y: 4.85, w: 3.6, h: 0.9, fontSize: 22, color: C.accent5, objectName: 'Pertanyaan' });
   text(s, 'Data demo KerjaKitaAI', { x: 9.05, y: 6.8, w: 3.6, h: 0.3, fontSize: 10, color: C.accent5, objectName: 'Sumber' });
-  s.addNotes('0:50 — Ini yang terjadi hari ini, bukan hanya pada Budi. Skor diarsipkan, komentar tertulis tidak dibaca, Budi tidak mendapat rencana, dan semester depan terulang. Di data demo kami saja ada 244 kutipan untuk 8 orang. Bayangkan perusahaan dengan ratusan karyawan. Tanyakan ke juri: siapa yang sempat membacanya?');
+  s.addNotes(`(${NASKAH[3].waktu}) ${NASKAH[3].teks}`);
 
   /* ═════════ 5 — Titik balik ═════════ */
   pres.addSection({ title: 'Dengan KerjaKitaAI' });
@@ -181,7 +182,7 @@ async function main() {
   text(s, 'Begitu hasil 360 diunggah, KerjaKitaAI membaca semuanya, menandai siapa yang perlu ditinjau, dan menjelaskan alasannya.', { x: M, y: 3.4, w: 5.4, h: 1.3, fontSize: 16, color: C.accent5, objectName: 'Penjelasan' });
   shot(s, 'budi-ditandai.png', 7.35, 2.05, 5.4, 5.4 / 1.788, 'Layar Budi ditandai');
   text(s, 'Tangkapan layar asli aplikasi, data demo', { x: 7.35, y: 5.25, w: 5.4, h: 0.3, fontSize: 10, color: C.text2, objectName: 'Keterangan layar' });
-  s.addNotes('0:50 — Titik balik. Sekarang dengan KerjaKitaAI: begitu data diunggah, sistem membaca semuanya dan menandai Budi, dengan alasannya, sebelum HR bertanya. Ini layar asli aplikasi kami. Kalimat kunci: GPT menunggu kamu bertanya; KerjaKitaAI bekerja sebelum kamu bertanya.');
+  s.addNotes(`(${NASKAH[4].waktu}) ${NASKAH[4].teks}`);
 
   /* ═════════ 6 — Bukti ═════════ */
   s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Dengan KerjaKitaAI' });
@@ -208,7 +209,7 @@ async function main() {
     { text: 'klien puas saat dilayani, tapi follow-up sering tidak tercatat. Itu yang perlu diklarifikasi, bukan langsung dinilai.', options: { color: C.text1 } },
   ], { x: M, y: 5.75, w: 12.1, h: 0.5, fontSize: 17, objectName: 'Pola' });
   text(s, 'Kutipan asli dari data demo. Nama penilai disembunyikan; hanya perannya yang tampil.', { x: M, y: 6.85, w: 9, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Sumber kutipan' });
-  s.addNotes('0:55 — HR bertanya ke asisten: bukti apa yang mendukung Komunikasi klien Budi? Asisten menemukan 20 kutipan, lengkap dengan peran penilai. Atasan melihat follow-up yang terlewat; rekan melihat klien yang puas. Dua-duanya benar. Masalahnya bukan kemampuan bicara Budi, tapi follow-up yang tidak tercatat. Angka 3,0 tidak pernah bisa menunjukkan ini.');
+  s.addNotes(`(${NASKAH[5].waktu}) ${NASKAH[5].teks}`);
 
   /* ═════════ 7 — Klarifikasi dulu ═════════ */
   s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Dengan KerjaKitaAI' });
@@ -224,7 +225,7 @@ async function main() {
     text(s, body, { x, y: 5.88, w: 3.7, h: 0.6, fontSize: 12, color: C.accent4, valign: 'top', objectName: 'Isi ' + n });
   });
   text(s, '“Bahan diskusi pengembangan, bukan dasar promosi atau sanksi.” — tertulis di profil karyawan', { x: M, y: 6.85, w: 10, h: 0.3, fontSize: 10, color: C.accent1, objectName: 'Kalimat penjaga' });
-  s.addNotes('0:50 — Di profil Budi, perbedaan penilai tidak dirata-rata; ditandai untuk diklarifikasi. HR mengklarifikasi dulu, lalu menyepakati rencana yang menjawab penyebabnya, dan periode berikutnya sistem membaca data baru terhadap rencana itu. Kalimat di bawah tertulis di aplikasi: ini bahan diskusi pengembangan, bukan dasar promosi atau sanksi. AI tidak memutuskan; HR yang memutuskan.');
+  s.addNotes(`(${NASKAH[6].waktu}) ${NASKAH[6].teks}`);
 
   /* ═════════ 8 — Kenapa berhasil ═════════ */
   pres.addSection({ title: 'Kenapa berhasil' });
@@ -244,7 +245,7 @@ async function main() {
   text(s, 'Ada\nbuktinya', { x: 7.6, y: 4.75, w: 1.9, h: 0.8, fontSize: 15, align: 'center', color: C.text1, objectName: 'Label lingkaran 2' });
   text(s, 'Aman untuk\norangnya', { x: 11.0, y: 4.75, w: 2.0, h: 0.8, fontSize: 15, align: 'center', color: C.text1, objectName: 'Label lingkaran 3' });
   text(s, 'KerjaKitaAI', { x: 9.35, y: 3.75, w: 2.0, h: 0.4, fontSize: 14, bold: true, align: 'center', color: C.text2, objectName: 'Label irisan' });
-  s.addNotes('0:45 — Modelnya AI umum; bedanya apa yang mengelilinginya. Satu: bekerja sebelum ditanya. Dua: setiap kesimpulan ada buktinya, jadi bisa dipakai untuk keputusan. Tiga: aman untuk orangnya, karena di produk HR kepercayaan adalah segalanya. KerjaKitaAI ada di irisan ketiganya.');
+  s.addNotes(`(${NASKAH[7].waktu}) ${NASKAH[7].teks}`);
 
   /* ═════════ 9 — Model bisnis ═════════ */
   pres.addSection({ title: 'Bisnis' });
@@ -264,7 +265,7 @@ async function main() {
     s.addShape(pres.ShapeType.line, { x: x + 0.3, y: 5.65, w: 0.42, h: 0, line: { color: C.text1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah ' + head });
   });
   text(s, 'Prototipe saat ini melayani satu perusahaan; multi-perusahaan ada di roadmap.', { x: M, y: 6.85, w: 9, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Catatan prototipe' });
-  s.addNotes('0:45 — Model bisnis kami SaaS. Perusahaan mulai dari file yang sudah mereka punya, tanpa integrasi. Berlangganan, satu aplikasi untuk banyak perusahaan. Pembelinya tim HR yang sudah menjalankan 360: datanya sudah ada, yang belum ada adalah waktu untuk membacanya. Jangan sebut harga; bila ditanya, jawab lisan.');
+  s.addNotes(`(${NASKAH[8].waktu}) ${NASKAH[8].teks}`);
 
   /* ═════════ 10 — Sudah berjalan ═════════ */
   s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Bisnis' });
@@ -279,7 +280,7 @@ async function main() {
     text(s, [{ text: when, options: { fontSize: 10, color: i === 3 ? C.accent5 : C.accent4, breakLine: true } }, { text: what, options: { fontSize: 14, color } }], { x: x + 0.18, y: y + 0.15, w: 2.15, h: 0.9, valign: 'top', objectName: 'Isi ' + when });
   });
   pixels(s, 11.4, 5.1, 0.45, ['..p', '.md', 'e.p', 'pd.', 'm.e'], 'Piksel tangga');
-  s.addNotes('0:45 — Ini bukan konsep. Aplikasi yang Anda lihat sudah berjalan, dibangun dalam 4 hari, dengan 225 tes otomatis. Berikutnya Demo Day, lalu pilot satu periode penilaian bersama problem owner, dengan metrik yang kami tetapkan bersama. Setelah itu: banyak perusahaan, satu aplikasi.');
+  s.addNotes(`(${NASKAH[9].waktu}) ${NASKAH[9].teks}`);
 
   /* ═════════ 11 — Penutup ═════════ */
   pres.addSection({ title: 'Penutup' });
@@ -294,7 +295,7 @@ async function main() {
   text(s, 'GPT menunggu kamu bertanya.', { x: 5.4, y: 5.3, w: 7.33, h: 0.4, fontSize: 16, color: C.accent5, objectName: 'Pitch 1' });
   text(s, 'KerjaKitaAI bekerja sebelum kamu bertanya.', { x: 5.4, y: 5.7, w: 7.33, h: 0.7, fontSize: 28, color: C.background1, charSpacing: -1, objectName: 'Pitch 2' });
   text(s, 'Terima kasih · Tanya jawab', { x: 5.4, y: 6.75, w: 7.33, h: 0.35, fontSize: 12, color: C.accent5, objectName: 'Terima kasih' });
-  s.addNotes('0:30 — Kembali ke Budi. Ia tidak butuh angka 3,0; ia butuh seseorang yang membaca ceritanya. Itu yang dilakukan KerjaKitaAI, untuk setiap karyawan, sebelum HR bertanya. Terima kasih. Buka tanya jawab (±5 menit).');
+  s.addNotes(`(${NASKAH[10].waktu}) ${NASKAH[10].teks}`);
 
   await pres.writeFile({ fileName: OUT });
   const { applyTheme } = require(APPLY_THEME);
