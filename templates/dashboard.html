@@ -1,73 +1,249 @@
+
 {% extends "base.html" %}
-{% from "partials/ui.html" import icon, page_header, status_badge, severity_badge, badge, empty, infotip with context %}
+{% from "partials/ui.html" import icon, page_header, severity_badge, badge, empty, infotip with context %}
 {% block title %}Beranda · KerjaKitaAI{% endblock %}
+
 {% block content %}
-{% call page_header("Beranda", "Ringkasan pekerjaan HR hari ini: siapa yang perlu ditinjau, apa yang menunggu persetujuan, dan pola yang muncul di tim.") %}
-  <a class="btn primary" href="/review">{{ icon('flag', 18) }}Lihat yang perlu ditinjau</a>
+
+{% call page_header("Ringkasan Kinerja", "Tinjau hasil penilaian, temukan prioritas, dan pantau pengembangan karyawan dalam satu tempat.") %}
+  <a class="btn primary" href="/review">
+    {{ icon('flag', 18) }} Lihat prioritas
+  </a>
 {% endcall %}
 
-<h2 class="sr-only">Hari ini</h2>
 <div class="grid cols-3">
+
   <a class="card card-link stat-card {{ 'tone-warning' if today.review_count else '' }}" href="/review">
+    <div style="color:var(--color-text-accent)">
+      {{ icon('users', 26) }}
+    </div>
     <span class="stat-label">Karyawan perlu ditinjau</span>
     <span class="stat">{{ today.review_count }}</span>
-    <span class="muted small">{% if today.review_count %}Mulai dari yang paling mendesak{% else %}Tidak ada yang perlu ditinjau saat ini{% endif %}</span>
+    <span class="muted small">Tinjau berdasarkan tingkat prioritas</span>
   </a>
+
   <a class="card card-link stat-card {{ 'tone-info' if today.pending_imports else '' }}" href="/imports">
-    <span class="stat-label">Unggahan menunggu persetujuan</span>
+    <div style="color:var(--color-text-accent)">
+      {{ icon('upload', 26) }}
+    </div>
+    <span class="stat-label">Menunggu persetujuan</span>
     <span class="stat">{{ today.pending_imports }}</span>
-    <span class="muted small">{% if today.pending_imports %}Periksa lalu setujui agar masuk analisis{% else %}Semua unggahan sudah diproses{% endif %}</span>
+    <span class="muted small">
+      {% if today.pending_imports %}
+        Unggahan perlu diperiksa
+      {% else %}
+        Semua unggahan sudah diproses
+      {% endif %}
+    </span>
   </a>
+
   <a class="card card-link stat-card {{ 'tone-error' if today.overdue else '' }}" href="/plans">
+    <div style="color:var(--color-text-accent)">
+      {{ icon('plan', 26) }}
+    </div>
     <span class="stat-label">Aktivitas lewat tenggat</span>
     <span class="stat">{{ today.overdue }}</span>
-    <span class="muted small">{{ today.open_actions }} aktivitas masih berjalan</span>
+    <span class="muted small">
+      {{ today.open_actions }} aktivitas masih berjalan
+    </span>
   </a>
+
+</div>
+
+<div class="card">
+  <div class="section-head">
+    <h2>Akses Cepat</h2>
+  </div>
+
+  <div class="row">
+    <a class="btn" href="/employees">
+      {{ icon('users', 20) }} Profil Karyawan
+    </a>
+    <a class="btn" href="/plans">
+      {{ icon('plan', 20) }} Pengembangan
+    </a>
+    <a class="btn" href="/reports">
+      {{ icon('bar-chart', 20) }} Laporan
+    </a>
+    <a class="btn" href="/assistant">
+      {{ icon('chat', 20) }} Tanya KerjaKitaAI
+    </a>
+  </div>
 </div>
 
 <div class="two-col section">
+
   <section aria-labelledby="h-review">
-    <div class="section-head"><h2 id="h-review">Perlu ditinjau</h2><a href="/review">Lihat semua</a></div>
+    <div class="section-head">
+      <h2 id="h-review">Temuan Prioritas</h2>
+      <a href="/review">Lihat semua</a>
+    </div>
+
     {% if review %}
       {% for item in review %}
-      <a class="card card-link review-item {{ 'tone-error' if item.severity == 'high' else ('tone-warning' if item.severity == 'medium' else '') }}" href="/employees/{{ item.person_id }}">
-        <div class="review-head"><span class="avatar" aria-hidden="true">{{ item.name[:1] }}</span><strong>{{ item.name }}</strong>{{ severity_badge(item.severity) }}</div>
-        <p class="muted" style="margin:0">{{ item.reasons[0].reason|ptext }}{% if item.reasons|length > 1 %} <span class="small">dan {{ item.reasons|length - 1 }} hal lain</span>{% endif %}</p>
+
+      <a class="card card-link review-item {{ 'tone-error' if item.severity == 'high' else ('tone-warning' if item.severity == 'medium' else '') }}"
+         href="/employees/{{ item.person_id }}">
+
+        <div class="review-head">
+          <span class="avatar" aria-hidden="true">
+            {{ item.name[:1] }}
+          </span>
+          <strong>{{ item.name }}</strong>
+          {{ severity_badge(item.severity) }}
+        </div>
+
+        <p class="muted" style="margin:0">
+          {{ item.reasons[0].reason|ptext }}
+          {% if item.reasons|length > 1 %}
+            <span class="small">
+              dan {{ item.reasons|length - 1 }} temuan lainnya
+            </span>
+          {% endif %}
+        </p>
+
+        <span class="small" style="color:var(--color-text-accent)">
+          Lihat detail profil {{ icon('chevron-right', 14) }}
+        </span>
+
       </a>
+
       {% endfor %}
     {% else %}
-      {{ empty("Belum ada yang perlu ditinjau", "Unggah hasil 360 agar sistem bisa menunjukkan siapa yang perlu perhatian.", "/imports", "Unggah hasil 360", "upload") }}
+
+      {{ empty("Belum ada yang perlu ditinjau", "Temuan akan muncul berdasarkan hasil penilaian yang tersedia.", "/imports", "Unggah data penilaian", "upload") }}
+
     {% endif %}
   </section>
 
   <aside aria-label="Pola di tim">
-    <div class="section-head"><h2>Pola di tim</h2></div>
+
+    <div class="section-head">
+      <h2>Pola di Tim</h2>
+    </div>
+
     <div class="card">
+
+      <p class="muted small">
+        Tema yang muncul berdasarkan jumlah kutipan umpan balik.
+      </p>
+
       {% if themes %}
-      <ul class="list">{% for t in themes[:6] %}
-        <li><div class="row" style="justify-content:space-between"><a href="/themes/{{ t.id }}">{{ t.label }}</a><span class="muted small">{{ t.evidence_count }} kutipan</span></div>
-          {{ badge(t.kind|label("theme_kind"), 'success' if t.kind == 'strength' else ('warning' if t.kind == 'risk' else 'neutral')) }}</li>
-      {% endfor %}</ul>
-      {% else %}<p class="muted">Pola akan muncul setelah ada umpan balik tertulis.</p>{% endif %}
+        {% set max_count = themes[:6]|map(attribute='evidence_count')|max %}
+
+        {% for t in themes[:6] %}
+
+        <div style="margin-bottom:20px">
+
+          <div class="row" style="justify-content:space-between;gap:6px">
+            <a href="/themes/{{ t.id }}">
+              <strong>{{ t.label }}</strong>
+            </a>
+            <span class="muted small">
+              {{ t.evidence_count }} kutipan
+            </span>
+          </div>
+
+          <div style="height:8px;background:var(--color-background-muted);border-radius:8px;overflow:hidden;margin:9px 0">
+            <div style="height:100%;width:{{ (t.evidence_count / max_count * 100)|round if max_count else 0 }}%;background:var(--color-accent);border-radius:8px">
+            </div>
+          </div>
+
+          {{ badge(t.kind|label("theme_kind"), 'success' if t.kind == 'strength' else ('warning' if t.kind == 'risk' else 'neutral')) }}
+
+        </div>
+
+        {% endfor %}
+
+        <p class="muted small">
+          Panjang batang menunjukkan jumlah kutipan relatif terhadap tema terbanyak, bukan tingkat keparahan masalah.
+        </p>
+
+      {% else %}
+
+        <p class="muted">
+          Pola akan muncul setelah tersedia umpan balik tertulis.
+        </p>
+
+      {% endif %}
+
     </div>
+
     <div class="card">
-      <h2>Tugas otomatis {{ infotip("Langkah baku yang dijalankan agen pada data Anda. Agen hanya membaca dan menyiapkan bahan; semua tindakan terhadap orang tetap lewat manusia.", "Tentang tugas otomatis") }}</h2>
-      {% for r in recipes %}<details><summary><strong>{{ r.title }}</strong></summary><p class="muted small">{{ r.body }}</p></details>{% endfor %}
+
+      <h2>
+        Tugas Otomatis
+        {{ infotip("Asisten menyiapkan bahan analisis. Keputusan akhir tetap berada pada HR dan manajer.", "Tentang tugas otomatis") }}
+      </h2>
+
+      {% for r in recipes %}
+
+        <details style="margin-bottom:12px">
+          <summary>
+            <strong>{{ r.title }}</strong>
+          </summary>
+          <p class="muted small">{{ r.body }}</p>
+        </details>
+
+      {% endfor %}
+
     </div>
+
   </aside>
+
 </div>
 
 <section class="section" aria-labelledby="h-act">
-  <div class="section-head"><h2 id="h-act">Aktivitas pengembangan yang berjalan</h2><a href="/plans">Lihat rencana</a></div>
+
+  <div class="section-head">
+    <h2 id="h-act">Aktivitas Pengembangan Berjalan</h2>
+    <a href="/plans">Lihat rencana</a>
+  </div>
+
   {% if actions %}
-  <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>Karyawan</th><th>Aktivitas</th><th>Periode</th><th>Tenggat</th></tr></thead>
-    <tbody>{% for p in actions %}<tr>
-      <td data-label="Karyawan"><a href="/employees/{{ p.person_id }}/plan">{{ p.person_name }}</a></td>
-      <td data-label="Aktivitas">{{ p.item }}</td>
-      <td data-label="Periode">{{ p.cycle_label|period }}</td>
-      <td data-label="Tenggat">{{ p.due_on|date }}</td>
-    </tr>{% endfor %}</tbody></table></div>
-  {% else %}{{ empty("Belum ada aktivitas berjalan", "Aktivitas muncul setelah rencana pengembangan disusun.", None, None, "plan") }}{% endif %}
+
+  <div class="card flush table-wrap">
+
+    <table class="table-cards">
+
+      <thead>
+        <tr>
+          <th>Karyawan</th>
+          <th>Aktivitas</th>
+          <th>Periode</th>
+          <th>Tenggat</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for p in actions %}
+
+        <tr>
+          <td data-label="Karyawan">
+            <a href="/employees/{{ p.person_id }}/plan">
+              {{ p.person_name }}
+            </a>
+          </td>
+          <td data-label="Aktivitas">{{ p.item }}</td>
+          <td data-label="Periode">{{ p.cycle_label|period }}</td>
+          <td data-label="Tenggat">{{ p.due_on|date }}</td>
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  {% else %}
+
+    {{ empty("Belum ada aktivitas berjalan", "Aktivitas muncul setelah rencana pengembangan disusun.", None, None, "plan") }}
+
+  {% endif %}
+
 </section>
+
 {% endblock %}
