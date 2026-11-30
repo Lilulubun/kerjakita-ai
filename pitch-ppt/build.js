@@ -1,13 +1,11 @@
 /* Deck pitch KerjaKitaAI — ANGEL Innovation Hackathon 2026 (1 Desember 2026).
    Cerita satu karyawan demo (Budi) dari masalah sampai solusi. Semua angka dan
    kutipan berasal dari data demo aplikasi; gambar layar adalah tangkapan asli.
+   Gaya: headline grotesk ringan, kata kunci berwarna, motif kotak piksel, warna aplikasi.
    Jalankan: npm install && npm run build  →  KerjaKitaAI-Pitch-ANGEL-2026.pptx */
+const fs = require('fs');
 const path = require('path');
 const pptxgen = require('pptxgenjs');
-const React = require('react');
-const { renderToStaticMarkup } = require('react-dom/server');
-const sharp = require('sharp');
-const Fi = require('react-icons/fi');
 
 const APPLY_THEME =
   process.env.APPLY_THEME ||
@@ -15,47 +13,29 @@ const APPLY_THEME =
 const OUT = path.join(__dirname, 'KerjaKitaAI-Pitch-ANGEL-2026.pptx');
 const IMG = (f) => path.join(__dirname, 'images', f);
 
-/* Emerald dari brand aplikasi (static/app.css, Emerald Theme). */
+/* Warna aplikasi (static/app.css, Emerald Theme + tint mint di UI). */
 const THEME = {
-  name: 'KerjaKitaAI Emerald',
-  headFontFace: 'Cambria',
-  bodyFontFace: 'Calibri',
+  name: 'KerjaKitaAI',
+  headFontFace: 'Arial',
+  bodyFontFace: 'Arial',
   colors: {
-    dk1: '172B25', // teks
+    dk1: '172B25', // teks aplikasi
     lt1: 'FFFFFF',
-    dk2: '064C3C', // latar gelap
-    lt2: 'E6F3EE', // tint mint
+    dk2: '065C48', // emerald gelap (hover/hero)
+    lt2: 'F4F7F5', // latar halaman aplikasi
     accent1: '08785E', // emerald brand
-    accent2: '0E9E7C',
-    accent3: 'D9902B', // amber: konflik / rata-rata
+    accent2: 'DFF2EA', // mint pucat (item aktif di sidebar)
+    accent3: 'A8DCC6', // mint sedang
     accent4: '5B6F68', // teks redup
-    accent5: 'BFE3D5',
-    accent6: 'B5432F',
+    accent5: 'B7E6D3', // mint terang untuk teks di latar gelap
+    accent6: 'D9902B', // amber (badge "perlu perhatian")
     hlink: '08785E',
-    folHlink: '064C3C',
+    folHlink: '065C48',
   },
 };
-const HEX = THEME.colors;
-
-async function icon(Comp, hex, size = 256) {
-  const svg = renderToStaticMarkup(
-    React.createElement(Comp, { color: '#' + hex, size: String(size) })
-  );
-  const buf = await sharp(Buffer.from(svg)).png().toBuffer();
-  return 'image/png;base64,' + buf.toString('base64');
-}
-
-const shadow = () => ({
-  type: 'outer',
-  color: '0B3B2E',
-  opacity: 0.16,
-  blur: 14,
-  offset: 4,
-  angle: 90,
-});
 
 async function main() {
-  if (!require('fs').existsSync(APPLY_THEME)) {
+  if (!fs.existsSync(APPLY_THEME)) {
     throw new Error('apply_theme.js tidak ditemukan. Set APPLY_THEME ke path skrip itu; tanpa langkah tema, warna deck jatuh ke palet bawaan Office. File .pptx yang sudah ada di repo tetap bisa dipakai.');
   }
   const pres = new pptxgen();
@@ -64,298 +44,256 @@ async function main() {
   pres.author = 'Tim KerjaKitaAI';
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
   const C = pres.SchemeColor;
-
   const W = 13.333;
-  const M = 0.7; // margin
+  const M = 0.6;
 
-  /* ── Layouts ─────────────────────────────────────────────── */
-  pres.defineSlideMaster({
-    title: 'Sampul',
-    background: { color: C.text2 },
-    objects: [
-      { placeholder: { options: { name: 'kicker', type: 'body', x: M, y: 2.0, w: 7.6, h: 0.45, fontSize: 13, bold: true, charSpacing: 3, color: C.accent5, margin: 0 }, text: '' } },
-      { placeholder: { options: { name: 'title', type: 'title', x: M, y: 2.5, w: 7.8, h: 1.5, fontFace: THEME.headFontFace, fontSize: 66, bold: true, color: C.background1, margin: 0, valign: 'top' }, text: '' } },
-      { placeholder: { options: { name: 'body', type: 'body', x: M, y: 4.05, w: 7.6, h: 1.1, fontSize: 24, color: C.background1, margin: 0, valign: 'top' }, text: '' } },
-    ],
-  });
-  pres.defineSlideMaster({
-    title: 'Konten',
-    background: { color: C.background1 },
-    margin: [0.5, M, 0.6, M],
-    objects: [
-      { placeholder: { options: { name: 'title', type: 'title', x: M, y: 0.45, w: W - 2 * M, h: 0.95, fontFace: THEME.headFontFace, fontSize: 36, bold: true, color: C.text1, margin: 0, valign: 'middle' }, text: '' } },
-      { text: { text: 'KerjaKitaAI · ANGEL Innovation Hackathon 2026', options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent4, margin: 0 } } },
-    ],
-    slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: C.accent4, align: 'right' },
-  });
-  pres.defineSlideMaster({
-    title: 'Gelap',
-    background: { color: C.text2 },
-    objects: [
-      { placeholder: { options: { name: 'title', type: 'title', x: M, y: 0.45, w: W - 2 * M, h: 0.95, fontFace: THEME.headFontFace, fontSize: 36, bold: true, color: C.background1, margin: 0, valign: 'middle' }, text: '' } },
-      { text: { text: 'KerjaKitaAI · ANGEL Innovation Hackathon 2026', options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent5, margin: 0 } } },
-    ],
-    slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: C.accent5, align: 'right' },
+  /* ── Chrome per layout: logo kiri atas, pil nomor kanan atas ── */
+  const chrome = (dark) => [
+    { rect: { x: M, y: 0.42, w: 0.24, h: 0.24, fill: { color: dark ? C.accent2 : C.accent1 } } },
+    { text: { text: 'K', options: { x: M, y: 0.42, w: 0.24, h: 0.24, align: 'center', valign: 'middle', fontSize: 10, bold: true, color: dark ? C.accent1 : C.background1, margin: 0 } } },
+    { text: { text: 'KerjaKitaAI', options: { x: M + 0.32, y: 0.39, w: 2.5, h: 0.3, fontSize: 12, color: dark ? C.background1 : C.text1, margin: 0, valign: 'middle' } } },
+    { rect: { x: W - M - 0.5, y: 0.4, w: 0.5, h: 0.28, fill: { color: dark ? C.text2 : C.accent2 } } },
+  ];
+  const num = (dark) => ({ x: W - M - 0.5, y: 0.4, w: 0.5, h: 0.28, fontSize: 9, color: dark ? C.accent5 : C.accent1, align: 'center', valign: 'middle', margin: 0 });
+  const titlePh = (dark, w = 8.2) => ({
+    placeholder: { options: { name: 'title', type: 'title', x: M, y: 1.0, w, h: 1.75, fontFace: 'Arial', fontSize: 40, color: dark ? C.background1 : C.text1, margin: 0, valign: 'top', align: 'left', lineSpacingMultiple: 0.9, charSpacing: -1 }, text: '' },
   });
 
-  /* ── Icons ───────────────────────────────────────────────── */
-  const ic = {
-    calendar: await icon(Fi.FiCalendar, 'FFFFFF'),
-    users: await icon(Fi.FiUsers, 'FFFFFF'),
-    message: await icon(Fi.FiMessageSquare, 'FFFFFF'),
-    archive: await icon(Fi.FiArchive, HEX.accent4),
-    eyeOff: await icon(Fi.FiEyeOff, HEX.accent4),
-    xCircle: await icon(Fi.FiXCircle, HEX.accent4),
-    repeat: await icon(Fi.FiRepeat, HEX.accent4),
-    zap: await icon(Fi.FiZap, 'FFFFFF'),
-    search: await icon(Fi.FiSearch, 'FFFFFF'),
-    shield: await icon(Fi.FiShield, 'FFFFFF'),
-    upload: await icon(Fi.FiUpload, 'FFFFFF'),
-    refresh: await icon(Fi.FiRefreshCw, 'FFFFFF'),
-    briefcase: await icon(Fi.FiBriefcase, 'FFFFFF'),
-    down: await icon(Fi.FiArrowDown, HEX.accent1),
-    right: await icon(Fi.FiArrowRight, HEX.accent3),
-  };
+  pres.defineSlideMaster({ title: 'Sampul', background: { color: C.accent2 }, objects: chrome(false) });
+  pres.defineSlideMaster({ title: 'Terang', background: { color: C.background2 }, objects: [...chrome(false), titlePh(false)], slideNumber: num(false) });
+  pres.defineSlideMaster({ title: 'Gelap', background: { color: C.text2 }, objects: [...chrome(true), titlePh(true, 9.6)], slideNumber: num(true) });
 
-  /* Ikon dalam lingkaran berwarna (motif deck). */
-  const iconDot = (slide, img, x, y, d, fill, name) => {
-    slide.addShape(pres.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color: fill }, line: { type: 'none' }, objectName: name + ' lingkaran' });
-    const p = d * 0.27;
-    slide.addImage({ data: img, x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, objectName: name + ' ikon' });
+  /* ── Helpers ─────────────────────────────────────────────── */
+  const ink = (dark) => (dark ? C.background1 : C.text1);
+  const hi = (dark) => (dark ? C.accent5 : C.accent1);
+  /* Judul dua warna: [teks biasa, kata kunci] per baris. */
+  const title = (s, lines, dark = false) =>
+    s.addText(
+      lines.flatMap(([plain, key], i) => {
+        const last = i === lines.length - 1;
+        const runs = [];
+        if (plain) runs.push({ text: plain, options: { color: ink(dark), breakLine: !key && !last } });
+        if (key) runs.push({ text: key, options: { color: hi(dark), breakLine: !last } });
+        return runs;
+      }),
+      { placeholder: 'title' }
+    );
+  const text = (s, t, o) => s.addText(t, { margin: 0, isTextBox: true, fontFace: 'Arial', ...o });
+  /* Tagline kiri bawah: dua baris kecil, garis tipis, panah. */
+  const tagline = (s, t, dark = false, x = M, y = 6.35, w = 3.2) => {
+    text(s, t, { x, y, w, h: 0.42, fontSize: 10.5, color: dark ? C.accent5 : C.text1, valign: 'bottom', lineSpacingMultiple: 0.95, objectName: 'Tagline' });
+    s.addShape(pres.ShapeType.line, { x, y: y + 0.52, w, h: 0, line: { color: dark ? C.accent5 : C.text1, width: 0.5 }, objectName: 'Garis tagline' });
+    s.addShape(pres.ShapeType.line, { x, y: y + 0.72, w: 0.42, h: 0, line: { color: dark ? C.accent5 : C.text1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah tagline' });
   };
-  /* Avatar "B" — tokoh cerita. */
-  const avatar = (slide, x, y, d, fill, ink, size) => {
-    slide.addShape(pres.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color: fill }, line: { type: 'none' }, objectName: 'Avatar Budi' });
-    slide.addText('B', { x, y, w: d, h: d, align: 'center', valign: 'middle', fontFace: THEME.headFontFace, fontSize: size, bold: true, color: ink, margin: 0, isTextBox: true, objectName: 'Inisial Budi' });
+  /* Motif kotak piksel: pola baris string, tiap huruf = warna, '.' = kosong. */
+  const pixels = (s, x, y, cell, rows, name) => {
+    const col = { d: C.text2, e: C.accent1, m: C.accent3, p: C.accent2, w: C.background1 };
+    rows.forEach((r, ri) =>
+      [...r].forEach((ch, ci) => {
+        if (ch === '.') return;
+        s.addShape(pres.ShapeType.rect, { x: x + ci * cell, y: y + ri * cell, w: cell, h: cell, fill: { color: col[ch] }, line: { type: 'none' }, objectName: `${name} ${ri}-${ci}` });
+      })
+    );
   };
-  /* Tangkapan layar dalam bingkai putih berbayang. */
-  const shot = (slide, file, x, y, w, h, name) => {
-    const pad = 0.12;
-    slide.addShape(pres.ShapeType.roundRect, { x: x - pad, y: y - pad, w: w + 2 * pad, h: h + 2 * pad, rectRadius: 0.12, fill: { color: C.background1 }, line: { color: C.accent5, width: 0.75 }, shadow: shadow(), objectName: name + ' bingkai' });
-    slide.addImage({ path: IMG(file), x, y, w, h, objectName: name });
+  /* Angka besar tipis dengan label kecil (gaya skor). */
+  const bigNum = (s, value, label, x, y, color, w = 1.8, size = 60) => {
+    text(s, value, { x, y, w, h: 0.95, fontSize: size, color, charSpacing: -2, valign: 'bottom', objectName: 'Angka ' + label });
+    text(s, label, { x, y: y + 1.0, w, h: 0.5, fontSize: 11, color: C.accent4, valign: 'top', objectName: 'Label ' + label });
   };
-  const caption = (slide, text, x, y, w, color = C.accent4) =>
-    slide.addText(text, { x, y, w, h: 0.32, fontSize: 11, italic: true, color, margin: 0, isTextBox: true, objectName: 'Keterangan' });
+  const shot = (s, file, x, y, w, h, name) => {
+    s.addShape(pres.ShapeType.rect, { x: x - 0.08, y: y - 0.08, w: w + 0.16, h: h + 0.16, fill: { color: C.background1 }, line: { type: 'none' }, shadow: { type: 'outer', color: '06392D', opacity: 0.22, blur: 18, offset: 6, angle: 90 }, objectName: name + ' bingkai' });
+    s.addImage({ path: IMG(file), x, y, w, h, objectName: name });
+  };
 
   /* ═════════ 1 — Sampul ═════════ */
   pres.addSection({ title: 'Pembuka' });
   let s = pres.addSlide({ masterName: 'Sampul', sectionTitle: 'Pembuka' });
-  s.addText('ANGEL INNOVATION HACKATHON 2026 · TRACK AI', { placeholder: 'kicker' });
-  s.addText('KerjaKitaAI', { placeholder: 'title', align: 'left' });
-  s.addText('Penilaian kinerja yang dibaca, lalu dipakai', { placeholder: 'body' });
-  s.addText('1 Desember 2026', { x: M, y: 6.55, w: 4, h: 0.35, fontSize: 14, color: C.accent5, margin: 0, isTextBox: true, objectName: 'Tanggal' });
-  s.addShape(pres.ShapeType.ellipse, { x: 8.7, y: 1.15, w: 5.2, h: 5.2, fill: { color: C.accent1, transparency: 35 }, line: { type: 'none' }, objectName: 'Lingkaran besar' });
-  s.addShape(pres.ShapeType.ellipse, { x: 9.75, y: 2.2, w: 3.1, h: 3.1, fill: { color: C.accent2, transparency: 20 }, line: { type: 'none' }, objectName: 'Lingkaran tengah' });
-  s.addShape(pres.ShapeType.ellipse, { x: 10.7, y: 3.15, w: 1.2, h: 1.2, fill: { color: C.background1 }, line: { type: 'none' }, objectName: 'Titik putih' });
+  text(s, 'ANGEL 2026', { x: W - M - 1.4, y: 0.4, w: 1.4, h: 0.3, fontSize: 10, align: 'center', valign: 'middle', color: C.text1, fill: { color: C.background1 }, objectName: 'Pil acara' });
+  text(s, [
+    { text: 'Penilaian yang', options: { breakLine: true } },
+    { text: 'dibaca.', options: { color: C.accent1 } },
+  ], { x: M - 0.05, y: 3.25, w: 8.6, h: 3.4, fontSize: 92, color: C.text2, charSpacing: -4, lineSpacingMultiple: 0.86, valign: 'bottom', objectName: 'Judul sampul' });
+  text(s, 'KerjaKitaAI membaca hasil penilaian kinerja, lalu menjadikannya keputusan pengembangan.', { x: 9.25, y: 5.05, w: 3.5, h: 1.1, fontSize: 17, color: C.text1, valign: 'bottom', objectName: 'Subjudul sampul' });
+  s.addShape(pres.ShapeType.line, { x: 9.25, y: 6.32, w: W - 9.25, h: 0, line: { color: C.text1, width: 0.5 }, objectName: 'Garis sampul' });
+  s.addShape(pres.ShapeType.line, { x: 9.25, y: 6.6, w: 0.45, h: 0, line: { color: C.text1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah sampul' });
+  text(s, 'Track AI · 1 Desember 2026', { x: M, y: 6.85, w: 4, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Tanggal' });
   s.addNotes('0:20 — Sapa juri. Jangan jelaskan produk dulu. Kalimat pembuka: "Saya ingin menceritakan seseorang bernama Budi."');
 
   /* ═════════ 2 — Kenalkan Budi ═════════ */
   pres.addSection({ title: 'Cerita Budi' });
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Cerita Budi' });
-  s.addText('Kenalkan Budi', { placeholder: 'title' });
-  avatar(s, M + 0.35, 2.0, 2.7, C.background2, C.accent1, 110);
-  s.addText([
-    { text: 'Budi Santoso', options: { fontSize: 26, bold: true, color: C.text1, breakLine: true } },
-    { text: 'Business Development', options: { fontSize: 16, color: C.accent4 } },
-  ], { x: M, y: 4.95, w: 3.4, h: 0.95, align: 'center', margin: 0, isTextBox: true, objectName: 'Nama Budi' });
-  const rows2 = [
-    [ic.calendar, 'Semester 2 2026 baru selesai', 'Hasil penilaian 360 untuk 4 indikator kinerja sudah terkumpul.'],
-    [ic.users, 'Tiga sudut pandang', 'Atasan, rekan kerja, dan Budi sendiri. Penilai anonim, hanya perannya yang tercatat.'],
-    [ic.message, '36 komentar tertulis', 'Tentang cara Budi bekerja selama dua semester.'],
-  ];
-  rows2.forEach(([img, head, body], i) => {
-    const y = 2.0 + i * 1.5;
-    iconDot(s, img, 5.0, y, 0.8, C.accent1, 'Poin ' + (i + 1));
-    s.addText([
-      { text: head, options: { fontSize: 20, bold: true, color: C.text1, breakLine: true } },
-      { text: body, options: { fontSize: 16, color: C.accent4 } },
-    ], { x: 6.1, y: y - 0.1, w: 6.5, h: 1.05, valign: 'top', margin: 0, isTextBox: true, objectName: 'Teks poin ' + (i + 1) });
-  });
-  caption(s, 'Budi adalah karakter fiktif dari data demo KerjaKitaAI. Semua angka dan kutipan dalam cerita ini berasal dari data itu.', M, 6.4, 11.9);
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Cerita Budi' });
+  title(s, [['Kenalkan Budi.', ''], ['', 'Satu karyawan, satu semester.']]);
+  text(s, 'Budi Santoso, Business Development. Semester 2 2026 baru selesai, dan hasil penilaian 360-nya sudah terkumpul.', { x: M, y: 2.95, w: 5.6, h: 0.8, fontSize: 15, color: C.accent4, objectName: 'Konteks' });
+  bigNum(s, '04', 'indikator kinerja', M, 3.95, C.text1);
+  bigNum(s, '03', 'sudut pandang penilai', M + 2.0, 3.95, C.text1);
+  bigNum(s, '36', 'komentar tertulis', M + 4.0, 3.95, C.accent1);
+  s.addShape(pres.ShapeType.rect, { x: 9.65, y: 2.95, w: 2.6, h: 2.6, fill: { color: C.accent1 }, line: { type: 'none' }, objectName: 'Avatar Budi' });
+  text(s, 'B', { x: 9.65, y: 2.95, w: 2.6, h: 2.6, fontSize: 120, align: 'center', valign: 'middle', color: C.background1, objectName: 'Inisial Budi' });
+  pixels(s, 9.0, 2.3, 0.65, ['p.....', '......', '......', 'm.....', '.....m', '....pd'], 'Piksel Budi');
+  tagline(s, 'Budi tokoh fiktif dari data demo.\nAngka dan kutipan berasal dari data itu.');
   s.addNotes('0:45 — Budi adalah salah satu karyawan di data demo kami. Semesternya baru selesai; penilaian 360 sudah terkumpul dari atasan, rekan, dan dirinya sendiri, termasuk 36 komentar tertulis. Sejauh ini semuanya normal.');
 
   /* ═════════ 3 — Konflik ═════════ */
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Cerita Budi' });
-  s.addText('Atasan memberi 2. Rekan memberi 4', { placeholder: 'title' });
-  s.addText('Indikator Komunikasi klien · Semester 2 2026 · skala 1–5', { x: M, y: 1.4, w: 11.9, h: 0.4, fontSize: 16, color: C.accent4, margin: 0, isTextBox: true, objectName: 'Subjudul' });
-  const scores = [['Atasan', '2,0'], ['Rekan', '4,0'], ['Diri sendiri', '3,0']];
-  scores.forEach(([who, val], i) => {
-    const x = M + i * 2.75;
-    s.addShape(pres.ShapeType.roundRect, { x, y: 2.2, w: 2.45, h: 2.6, rectRadius: 0.15, fill: { color: C.background2 }, line: { type: 'none' }, objectName: 'Kartu ' + who });
-    s.addText(who, { x, y: 2.45, w: 2.45, h: 0.45, align: 'center', fontSize: 18, color: C.accent4, margin: 0, isTextBox: true, objectName: 'Label ' + who });
-    s.addText(val, { x, y: 3.0, w: 2.45, h: 1.3, align: 'center', valign: 'middle', fontFace: THEME.headFontFace, fontSize: 66, bold: true, color: C.text1, margin: 0, isTextBox: true, objectName: 'Nilai ' + who });
-  });
-  s.addImage({ data: ic.right, x: 8.95, y: 3.15, w: 0.7, h: 0.7, objectName: 'Panah ke rata-rata' });
-  s.addShape(pres.ShapeType.roundRect, { x: 9.85, y: 2.2, w: 2.78, h: 2.6, rectRadius: 0.15, fill: { color: C.accent3 }, line: { type: 'none' }, objectName: 'Kartu rata-rata' });
-  s.addText('Rata-rata di Excel', { x: 9.85, y: 2.45, w: 2.78, h: 0.45, align: 'center', fontSize: 18, bold: true, color: C.background1, margin: 0, isTextBox: true, objectName: 'Label rata-rata' });
-  s.addText('3,0', { x: 9.85, y: 3.0, w: 2.78, h: 1.3, align: 'center', valign: 'middle', fontFace: THEME.headFontFace, fontSize: 66, bold: true, color: C.background1, margin: 0, isTextBox: true, objectName: 'Nilai rata-rata' });
-  s.addText('Rata-rata menyembunyikan ceritanya.', { x: M, y: 5.35, w: 11.9, h: 0.7, fontFace: THEME.headFontFace, fontSize: 28, italic: true, color: C.accent1, margin: 0, isTextBox: true, objectName: 'Kalimat kunci' });
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Cerita Budi' });
+  title(s, [['Atasan memberi 2.', ''], ['Rekan memberi ', '4.']]);
+  text(s, 'Komunikasi klien · Semester 2 2026 · skala 1–5', { x: M, y: 2.85, w: 6, h: 0.35, fontSize: 13, color: C.accent4, objectName: 'Subjudul' });
+  text(s, 'Penilai', { x: M, y: 3.6, w: 2, h: 0.3, fontSize: 12, color: C.text1, objectName: 'Label penilai' });
+  bigNum(s, '2,0', 'atasan', M, 3.95, C.text1, 1.9, 66);
+  bigNum(s, '4,0', 'rekan', M + 2.0, 3.95, C.text1, 1.9, 66);
+  bigNum(s, '3,0', 'diri sendiri', M + 4.0, 3.95, C.text1, 1.9, 66);
+  s.addShape(pres.ShapeType.line, { x: 6.85, y: 3.65, w: 0, h: 1.85, line: { color: C.accent3, width: 0.75 }, objectName: 'Pemisah' });
+  text(s, 'Rata-rata di Excel', { x: 7.25, y: 3.6, w: 3, h: 0.3, fontSize: 12, color: C.accent1, objectName: 'Label rata-rata' });
+  bigNum(s, '3,0', 'terlihat biasa saja', 7.25, 3.95, C.accent1, 2.2, 66);
+  pixels(s, 11.08, 5.3, 0.55, ['...e', '..mp', '.p.d'], 'Piksel konflik');
+  tagline(s, 'Rata-rata menyembunyikan\nceritanya.');
   s.addNotes('0:50 — Ini konfliknya. Untuk Komunikasi klien, atasan memberi 2, rekan memberi 4, Budi memberi dirinya 3. Di spreadsheet, tiga angka ini dirata-rata menjadi 3,0. Terlihat biasa saja. Tidak ada yang bertanya kenapa atasan dan rekan melihat Budi begitu berbeda. Jeda di kalimat terakhir.');
 
-  /* ═════════ 4 — Yang terjadi hari ini ═════════ */
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Cerita Budi' });
-  s.addText('Lalu angka 3,0 itu diarsipkan', { placeholder: 'title' });
-  const steps4 = [
-    [ic.archive, 'Skor masuk arsip', 'Satu angka per indikator, disimpan untuk administrasi.'],
-    [ic.eyeOff, 'Komentar tertulis tidak dibaca', 'Tidak ada yang sempat membaca 36 komentar tentang Budi.'],
-    [ic.xCircle, 'Budi tidak mendapat rencana', 'Tidak ada yang tahu apa yang sebenarnya perlu diperbaiki.'],
-    [ic.repeat, 'Semester depan terulang', 'Penilaian lagi, angka lagi, arsip lagi.'],
-  ];
-  steps4.forEach(([img, head, body], i) => {
-    const y = 1.75 + i * 1.18;
-    iconDot(s, img, M, y, 0.75, C.background2, 'Langkah ' + (i + 1));
-    s.addText([
-      { text: head, options: { fontSize: 19, bold: true, color: C.text1, breakLine: true } },
-      { text: body, options: { fontSize: 15, color: C.accent4 } },
-    ], { x: M + 1.0, y: y - 0.08, w: 5.9, h: 0.95, valign: 'top', margin: 0, isTextBox: true, objectName: 'Teks langkah ' + (i + 1) });
+  /* ═════════ 4 — Diarsipkan ═════════ */
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Cerita Budi' });
+  s.addImage({ path: IMG('bg-dark.png'), x: 8.45, y: 0, w: W - 8.45, h: 7.5, sizing: { type: 'cover', w: W - 8.45, h: 7.5 }, objectName: 'Panel gelap' });
+  s.addShape(pres.ShapeType.rect, { x: W - M - 0.5, y: 0.4, w: 0.5, h: 0.28, fill: { color: C.accent2 }, line: { type: 'none' }, objectName: 'Pil di panel' });
+  s.slideNumber = num(false);
+  title(s, [['Lalu angka 3,0 itu', ''], ['', 'diarsipkan.']]);
+  const rows4 = [['Skor masuk arsip', 'satu angka per indikator'], ['Komentar tertulis tidak dibaca', '36 komentar tentang Budi'], ['Budi tidak mendapat rencana', 'tidak ada arah perbaikan'], ['Semester depan terulang', 'penilaian lagi, angka lagi, arsip lagi']];
+  rows4.forEach(([head, sub], i) => {
+    const y = 3.0 + i * 0.78;
+    s.addShape(pres.ShapeType.line, { x: M, y, w: 7.2, h: 0, line: { color: C.accent3, width: 0.5 }, objectName: 'Garis ' + (i + 1) });
+    s.addShape(pres.ShapeType.line, { x: M, y: y + 0.38, w: 0.3, h: 0, line: { color: C.accent1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah ' + (i + 1) });
+    text(s, [
+      { text: head, options: { color: C.text1 } },
+      { text: '   ' + sub, options: { color: C.accent4, fontSize: 13 } },
+    ], { x: M + 0.5, y: y + 0.12, w: 6.7, h: 0.52, fontSize: 18, valign: 'middle', objectName: 'Baris ' + (i + 1) });
   });
-  s.addShape(pres.ShapeType.roundRect, { x: 8.0, y: 1.75, w: 4.63, h: 4.55, rectRadius: 0.18, fill: { color: C.text2 }, line: { type: 'none' }, shadow: shadow(), objectName: 'Kartu angka' });
-  s.addText('244', { x: 8.0, y: 2.05, w: 4.63, h: 1.5, align: 'center', valign: 'middle', fontFace: THEME.headFontFace, fontSize: 80, bold: true, color: C.background1, margin: 0, isTextBox: true, objectName: 'Angka 244' });
-  s.addText('kutipan umpan balik untuk hanya 8 orang dalam 2 periode', { x: 8.35, y: 3.6, w: 3.93, h: 0.95, align: 'center', fontSize: 18, color: C.background1, margin: 0, isTextBox: true, objectName: 'Arti angka' });
-  s.addText('Siapa yang sempat membacanya?', { x: 8.35, y: 4.7, w: 3.93, h: 0.75, align: 'center', fontFace: THEME.headFontFace, fontSize: 20, italic: true, bold: true, color: C.accent5, margin: 0, isTextBox: true, objectName: 'Pertanyaan' });
-  s.addText('Data demo KerjaKitaAI', { x: 8.35, y: 5.7, w: 3.93, h: 0.3, align: 'center', fontSize: 11, color: C.accent5, margin: 0, isTextBox: true, objectName: 'Sumber angka' });
+  text(s, '244', { x: 9.0, y: 2.0, w: 3.8, h: 1.6, fontSize: 104, color: C.background1, charSpacing: -4, valign: 'bottom', objectName: 'Angka 244' });
+  text(s, 'kutipan umpan balik untuk hanya 8 orang dalam 2 periode.', { x: 9.05, y: 3.8, w: 3.6, h: 0.9, fontSize: 16, color: C.background1, objectName: 'Arti 244' });
+  text(s, 'Siapa yang sempat membacanya?', { x: 9.05, y: 4.85, w: 3.6, h: 0.9, fontSize: 22, color: C.accent5, objectName: 'Pertanyaan' });
+  text(s, 'Data demo KerjaKitaAI', { x: 9.05, y: 6.8, w: 3.6, h: 0.3, fontSize: 10, color: C.accent5, objectName: 'Sumber' });
   s.addNotes('0:50 — Ini yang terjadi hari ini, bukan hanya pada Budi. Skor diarsipkan, komentar tertulis tidak dibaca, Budi tidak mendapat rencana, dan semester depan terulang. Di data demo kami saja ada 244 kutipan untuk 8 orang. Bayangkan perusahaan dengan ratusan karyawan. Tanyakan ke juri: siapa yang sempat membacanya?');
 
   /* ═════════ 5 — Titik balik ═════════ */
   pres.addSection({ title: 'Dengan KerjaKitaAI' });
   s = pres.addSlide({ masterName: 'Gelap', sectionTitle: 'Dengan KerjaKitaAI' });
-  s.addText('Sebelum HR bertanya, Budi sudah ditandai', { placeholder: 'title' });
-  s.addText([
-    { text: 'Begitu hasil 360 diunggah, KerjaKitaAI membaca semuanya.', options: { breakLine: true } },
-    { text: ' ', options: { fontSize: 10, breakLine: true } },
-    { text: 'Ia menandai siapa yang perlu ditinjau, dan menjelaskan alasannya.', options: {} },
-  ], { x: M, y: 2.1, w: 4.6, h: 2.6, fontSize: 22, color: C.background1, valign: 'top', margin: 0, isTextBox: true, objectName: 'Penjelasan' });
-  // 1162x650 → rasio 1.788
-  shot(s, 'budi-ditandai.png', 5.95, 1.95, 6.6, 6.6 / 1.788, 'Layar Budi ditandai');
-  caption(s, 'Tangkapan layar asli aplikasi, data demo', 5.95, 5.95, 6.6, C.accent5);
+  s.addImage({ path: IMG('panel-mint.png'), x: 6.75, y: 0, w: W - 6.75, h: 7.5, sizing: { type: 'cover', w: W - 6.75, h: 7.5 }, objectName: 'Panel gradasi' });
+  s.addImage({ path: IMG('dots.png'), x: 0, y: 4.6, w: 4.4, h: 2.9, transparency: 30, objectName: 'Titik-titik' });
+  s.addShape(pres.ShapeType.rect, { x: W - M - 0.5, y: 0.4, w: 0.5, h: 0.28, fill: { color: C.text2 }, line: { type: 'none' }, objectName: 'Pil di panel' });
+  s.slideNumber = num(true);
+  title(s, [['Sebelum HR', ''], ['bertanya, ', 'Budi'], ['', 'sudah ditandai.']], true);
+  text(s, 'Begitu hasil 360 diunggah, KerjaKitaAI membaca semuanya, menandai siapa yang perlu ditinjau, dan menjelaskan alasannya.', { x: M, y: 3.4, w: 5.4, h: 1.3, fontSize: 16, color: C.accent5, objectName: 'Penjelasan' });
+  shot(s, 'budi-ditandai.png', 7.35, 2.05, 5.4, 5.4 / 1.788, 'Layar Budi ditandai');
+  text(s, 'Tangkapan layar asli aplikasi, data demo', { x: 7.35, y: 5.25, w: 5.4, h: 0.3, fontSize: 10, color: C.text2, objectName: 'Keterangan layar' });
   s.addNotes('0:50 — Titik balik. Sekarang dengan KerjaKitaAI: begitu data diunggah, sistem membaca semuanya dan menandai Budi, dengan alasannya, sebelum HR bertanya. Ini layar asli aplikasi kami. Kalimat kunci: GPT menunggu kamu bertanya; KerjaKitaAI bekerja sebelum kamu bertanya.');
 
   /* ═════════ 6 — Bukti ═════════ */
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Dengan KerjaKitaAI' });
-  s.addText('Buktinya bercerita lain', { placeholder: 'title' });
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Dengan KerjaKitaAI' });
+  title(s, [['Buktinya bercerita', ''], ['', 'lain.']]);
+  text(s, 'HR bertanya ke asisten. Asisten menemukan 20 kutipan tentang Komunikasi klien, lengkap dengan peran penilainya.', { x: 7.4, y: 1.05, w: 5.33, h: 1.0, fontSize: 14, color: C.accent4, objectName: 'Konteks asisten' });
   const cols6 = [
     ['Kata atasan', ['Janji check-in mingguan dengan klien terlewat dua kali.', 'Email klien dibalas dua hari kemudian tanpa penjelasan.', 'Follow-up penawaran tidak tercatat, klien menunggu tanpa kabar.']],
     ['Kata rekan kerja', ['Klien memuji respons yang cepat dan solutif.', 'Penjelasan ke klien mudah dipahami, tidak bertele-tele.', 'Penawaran dijelaskan dengan sabar sampai klien paham.']],
   ];
   cols6.forEach(([head, quotes], i) => {
-    const x = M + i * 6.05;
-    s.addShape(pres.ShapeType.roundRect, { x, y: 1.6, w: 5.85, h: 3.55, rectRadius: 0.15, fill: { color: C.background2 }, line: { type: 'none' }, objectName: 'Kartu ' + head });
-    s.addText(head, { x: x + 0.35, y: 1.8, w: 5.2, h: 0.45, fontSize: 18, bold: true, color: C.accent1, margin: 0, isTextBox: true, objectName: 'Judul ' + head });
-    s.addText(
-      quotes.map((q, k) => ({ text: '“' + q + '”', options: { breakLine: k < quotes.length - 1, paraSpaceAfter: 10 } })),
-      { x: x + 0.35, y: 2.35, w: 5.2, h: 2.65, fontSize: 17, italic: true, color: C.text1, valign: 'top', margin: 0, isTextBox: true, objectName: 'Kutipan ' + head }
-    );
+    const x = M + i * 6.17;
+    text(s, head, { x, y: 2.85, w: 5.9, h: 0.35, fontSize: 13, color: i ? C.accent1 : C.text1, objectName: 'Judul ' + head });
+    quotes.forEach((q, k) => {
+      const y = 3.3 + k * 0.78;
+      s.addShape(pres.ShapeType.rect, { x, y, w: 5.97, h: 0.66, fill: { color: i ? C.accent2 : C.background1 }, line: { type: 'none' }, objectName: `Kotak ${head} ${k + 1}` });
+      text(s, [
+        { text: '0' + (k + 1) + '   ', options: { color: C.accent4, fontSize: 11 } },
+        { text: q, options: { color: C.text1 } },
+      ], { x: x + 0.2, y, w: 5.6, h: 0.66, fontSize: 15, valign: 'middle', objectName: `Kutipan ${head} ${k + 1}` });
+    });
   });
-  s.addText([
-    { text: 'Polanya: ', options: { bold: true, color: C.accent1 } },
+  text(s, [
+    { text: 'Polanya: ', options: { color: C.accent1 } },
     { text: 'klien puas saat dilayani, tapi follow-up sering tidak tercatat. Itu yang perlu diklarifikasi, bukan langsung dinilai.', options: { color: C.text1 } },
-  ], { x: M, y: 5.4, w: 11.9, h: 0.75, fontSize: 19, margin: 0, isTextBox: true, objectName: 'Pola' });
-  caption(s, 'Kutipan asli dari data demo, ditemukan asisten KerjaKitaAI. Nama penilai disembunyikan; hanya perannya yang tampil.', M, 6.35, 11.9);
+  ], { x: M, y: 5.75, w: 12.1, h: 0.5, fontSize: 17, objectName: 'Pola' });
+  text(s, 'Kutipan asli dari data demo. Nama penilai disembunyikan; hanya perannya yang tampil.', { x: M, y: 6.85, w: 9, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Sumber kutipan' });
   s.addNotes('0:55 — HR bertanya ke asisten: bukti apa yang mendukung Komunikasi klien Budi? Asisten menemukan 20 kutipan, lengkap dengan peran penilai. Atasan melihat follow-up yang terlewat; rekan melihat klien yang puas. Dua-duanya benar. Masalahnya bukan kemampuan bicara Budi, tapi follow-up yang tidak tercatat. Angka 3,0 tidak pernah bisa menunjukkan ini.');
 
-  /* ═════════ 7 — Keputusan ═════════ */
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Dengan KerjaKitaAI' });
-  s.addText('Klarifikasi dulu, baru putuskan', { placeholder: 'title' });
-  // 1300x692 → rasio 1.879
-  shot(s, 'budi-klarifikasi.png', M + 0.12, 1.85, 6.2, 6.2 / 1.879, 'Layar klarifikasi Budi');
-  caption(s, 'Layar profil Budi: perbedaan penilai ditinjau terpisah, tidak dirata-rata', M, 5.35, 6.4);
-  const steps7 = [
-    ['1', 'Klarifikasi perbedaan penilai', 'Atasan, rekan, dan Budi membahasnya dengan bukti di meja.'],
-    ['2', 'Sepakati rencana pengembangan', 'Rencana menjawab penyebabnya, bukan skornya.'],
-    ['3', 'Pantau di periode berikutnya', 'Data baru dibaca terhadap rencana itu: apakah gap-nya tertutup?'],
-  ];
+  /* ═════════ 7 — Klarifikasi dulu ═════════ */
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Dengan KerjaKitaAI' });
+  title(s, [['Klarifikasi dulu,', ''], ['', 'baru putuskan.']]);
+  s.addShape(pres.ShapeType.rect, { x: 7.0, y: 1.0, w: 5.73, h: 3.15, fill: { color: C.accent2 }, line: { type: 'none' }, objectName: 'Panel layar' });
+  shot(s, 'budi-klarifikasi.png', 7.3, 1.3, 5.13, 5.13 / 1.879, 'Layar klarifikasi Budi');
+  const steps7 = [['01', 'Klarifikasi perbedaan penilai', 'Atasan, rekan, dan Budi membahasnya dengan bukti di meja.'], ['02', 'Sepakati rencana pengembangan', 'Rencana menjawab penyebabnya, bukan skornya.'], ['03', 'Pantau periode berikutnya', 'Data baru dibaca terhadap rencana: apakah gap-nya tertutup?']];
   steps7.forEach(([n, head, body], i) => {
-    const y = 1.75 + i * 1.3;
-    s.addShape(pres.ShapeType.ellipse, { x: 7.6, y, w: 0.7, h: 0.7, fill: { color: C.accent1 }, line: { type: 'none' }, objectName: 'Nomor ' + n });
-    s.addText(n, { x: 7.6, y, w: 0.7, h: 0.7, align: 'center', valign: 'middle', fontSize: 20, bold: true, color: C.background1, margin: 0, isTextBox: true, objectName: 'Angka ' + n });
-    s.addText([
-      { text: head, options: { fontSize: 19, bold: true, color: C.text1, breakLine: true } },
-      { text: body, options: { fontSize: 15, color: C.accent4 } },
-    ], { x: 8.5, y: y - 0.05, w: 4.13, h: 1.15, valign: 'top', margin: 0, isTextBox: true, objectName: 'Teks keputusan ' + n });
+    const x = M + i * 4.1;
+    text(s, n, { x, y: 4.55, w: 1, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Nomor ' + n });
+    text(s, head, { x, y: 4.85, w: 3.7, h: 0.85, fontSize: 21, color: C.text1, lineSpacingMultiple: 0.92, valign: 'top', objectName: 'Langkah ' + n });
+    s.addShape(pres.ShapeType.line, { x, y: 5.78, w: 3.7, h: 0, line: { color: C.text1, width: 0.5 }, objectName: 'Garis ' + n });
+    text(s, body, { x, y: 5.88, w: 3.7, h: 0.6, fontSize: 12, color: C.accent4, valign: 'top', objectName: 'Isi ' + n });
   });
-  s.addText('“Bahan diskusi pengembangan, bukan dasar promosi atau sanksi.”', { x: M, y: 5.95, w: 11.9, h: 0.5, fontFace: THEME.headFontFace, fontSize: 18, italic: true, color: C.accent1, margin: 0, isTextBox: true, objectName: 'Kalimat penjaga' });
+  text(s, '“Bahan diskusi pengembangan, bukan dasar promosi atau sanksi.” — tertulis di profil karyawan', { x: M, y: 6.85, w: 10, h: 0.3, fontSize: 10, color: C.accent1, objectName: 'Kalimat penjaga' });
   s.addNotes('0:50 — Di profil Budi, perbedaan penilai tidak dirata-rata; ditandai untuk diklarifikasi. HR mengklarifikasi dulu, lalu menyepakati rencana yang menjawab penyebabnya, dan periode berikutnya sistem membaca data baru terhadap rencana itu. Kalimat di bawah tertulis di aplikasi: ini bahan diskusi pengembangan, bukan dasar promosi atau sanksi. AI tidak memutuskan; HR yang memutuskan.');
 
   /* ═════════ 8 — Kenapa berhasil ═════════ */
   pres.addSection({ title: 'Kenapa berhasil' });
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Kenapa berhasil' });
-  s.addText('AI biasa menunggu ditanya. KerjaKitaAI tidak', { placeholder: 'title' });
-  const cards8 = [
-    [ic.zap, 'Bekerja sebelum ditanya', 'Setiap data baru dibaca otomatis. HR langsung tahu siapa yang perlu ditinjau, dan kenapa.'],
-    [ic.search, 'Setiap kesimpulan ada buktinya', 'Angka dihitung dengan rumus yang terlihat. Rangkuman selalu menunjuk ke kutipan aslinya.'],
-    [ic.shield, 'Aman untuk orangnya', 'Penilai anonim, data tetap di sistem perusahaan, dan keputusan tetap di tangan HR.'],
-  ];
-  cards8.forEach(([img, head, body], i) => {
-    const x = M + i * 4.05;
-    s.addShape(pres.ShapeType.roundRect, { x, y: 1.85, w: 3.75, h: 4.2, rectRadius: 0.15, fill: { color: C.background1 }, line: { color: C.accent5, width: 1 }, shadow: shadow(), objectName: 'Kartu ' + head });
-    iconDot(s, img, x + 0.4, 2.25, 0.95, C.accent1, head);
-    s.addText(head, { x: x + 0.4, y: 3.45, w: 3.0, h: 0.95, fontSize: 21, bold: true, color: C.text1, valign: 'top', margin: 0, isTextBox: true, objectName: 'Judul ' + head });
-    s.addText(body, { x: x + 0.4, y: 4.4, w: 3.0, h: 1.45, fontSize: 15, color: C.accent4, valign: 'top', margin: 0, isTextBox: true, objectName: 'Isi ' + head });
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Kenapa berhasil' });
+  title(s, [['AI biasa menunggu', ''], ['ditanya. ', 'KerjaKitaAI'], ['', 'tidak.']]);
+  const why = [['Bekerja sebelum ditanya', 'data baru dibaca otomatis'], ['Setiap kesimpulan ada buktinya', 'rumus dan kutipan asli terlihat'], ['Aman untuk orangnya', 'penilai anonim, HR yang memutuskan']];
+  why.forEach(([head, sub], i) => {
+    const y = 4.0 + i * 0.66;
+    s.addShape(pres.ShapeType.line, { x: M, y: y + 0.25, w: 0.3, h: 0, line: { color: C.accent1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah alasan ' + (i + 1) });
+    text(s, [{ text: head, options: { color: C.text1 } }, { text: '   ' + sub, options: { color: C.accent4, fontSize: 12 } }], { x: M + 0.5, y, w: 6.4, h: 0.5, fontSize: 16, valign: 'middle', objectName: 'Alasan ' + (i + 1) });
   });
-  s.addNotes('0:45 — Modelnya AI umum; bedanya apa yang mengelilinginya. Satu: bekerja sebelum ditanya. Dua: setiap kesimpulan ada buktinya, jadi bisa dipakai untuk keputusan. Tiga: aman untuk orangnya, karena di produk HR kepercayaan adalah segalanya.');
+  const venn = [['Bekerja sebelum\nditanya', 8.85, 1.15, C.accent2], ['Ada\nbuktinya', 7.45, 3.35, C.accent3], ['Aman untuk\norangnya', 10.15, 3.35, C.accent5]];
+  venn.forEach(([label, x, y, fill], i) => {
+    s.addShape(pres.ShapeType.ellipse, { x, y, w: 3.0, h: 3.0, fill: { color: fill, transparency: 25 }, line: { type: 'none' }, objectName: 'Lingkaran ' + (i + 1) });
+  });
+  text(s, 'Bekerja sebelum\nditanya', { x: 8.85, y: 1.55, w: 3.0, h: 0.8, fontSize: 15, align: 'center', color: C.text1, objectName: 'Label lingkaran 1' });
+  text(s, 'Ada\nbuktinya', { x: 7.6, y: 4.75, w: 1.9, h: 0.8, fontSize: 15, align: 'center', color: C.text1, objectName: 'Label lingkaran 2' });
+  text(s, 'Aman untuk\norangnya', { x: 11.0, y: 4.75, w: 2.0, h: 0.8, fontSize: 15, align: 'center', color: C.text1, objectName: 'Label lingkaran 3' });
+  text(s, 'KerjaKitaAI', { x: 9.35, y: 3.75, w: 2.0, h: 0.4, fontSize: 14, bold: true, align: 'center', color: C.text2, objectName: 'Label irisan' });
+  s.addNotes('0:45 — Modelnya AI umum; bedanya apa yang mengelilinginya. Satu: bekerja sebelum ditanya. Dua: setiap kesimpulan ada buktinya, jadi bisa dipakai untuk keputusan. Tiga: aman untuk orangnya, karena di produk HR kepercayaan adalah segalanya. KerjaKitaAI ada di irisan ketiganya.');
 
   /* ═════════ 9 — Model bisnis ═════════ */
   pres.addSection({ title: 'Bisnis' });
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Bisnis' });
-  s.addText('Model bisnis: SaaS', { placeholder: 'title' });
-  const rows9 = [
-    [ic.upload, 'Mulai dari file yang sudah ada', 'Perusahaan mengunggah Excel hasil 360 mereka. Tanpa integrasi, tanpa instalasi.'],
-    [ic.refresh, 'Berlangganan', 'Satu aplikasi untuk banyak perusahaan; pembaruan sampai ke semua pelanggan sekaligus.'],
-    [ic.briefcase, 'Untuk tim HR yang sudah menjalankan 360', 'Datanya sudah ada. Yang belum ada: waktu untuk membacanya.'],
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Bisnis' });
+  title(s, [['SaaS sederhana.', ''], ['', 'Mulai dari Excel.']]);
+  const cards9 = [
+    ['Mulai', 'Unggah Excel', 'Hasil 360 yang sudah ada. Tanpa integrasi, tanpa instalasi.', C.background1, C.text1],
+    ['Bayar', 'Berlangganan', 'Satu aplikasi untuk banyak perusahaan; pembaruan untuk semua sekaligus.', C.background1, C.text1],
+    ['Pembeli', 'Tim HR', 'Yang sudah menjalankan 360: datanya ada, waktu membacanya belum.', C.accent2, C.accent1],
   ];
-  rows9.forEach(([img, head, body], i) => {
-    const y = 1.85 + i * 1.35;
-    iconDot(s, img, M, y, 0.8, C.accent1, 'Bisnis ' + (i + 1));
-    s.addText([
-      { text: head, options: { fontSize: 19, bold: true, color: C.text1, breakLine: true } },
-      { text: body, options: { fontSize: 15, color: C.accent4 } },
-    ], { x: M + 1.1, y: y - 0.08, w: 6.0, h: 1.15, valign: 'top', margin: 0, isTextBox: true, objectName: 'Teks bisnis ' + (i + 1) });
+  cards9.forEach(([k, head, body, fill, headColor], i) => {
+    const x = M + i * 4.1;
+    s.addShape(pres.ShapeType.rect, { x, y: 3.3, w: 3.9, h: 2.65, fill: { color: fill }, line: { type: 'none' }, objectName: 'Kartu ' + head });
+    text(s, k, { x: x + 0.3, y: 3.5, w: 3.3, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Label ' + head });
+    text(s, head, { x: x + 0.3, y: 3.85, w: 3.3, h: 0.7, fontSize: 30, color: headColor, charSpacing: -1, objectName: 'Judul ' + head });
+    text(s, body, { x: x + 0.3, y: 4.6, w: 3.3, h: 0.9, fontSize: 13, color: C.accent4, valign: 'top', objectName: 'Isi ' + head });
+    s.addShape(pres.ShapeType.line, { x: x + 0.3, y: 5.65, w: 0.42, h: 0, line: { color: C.text1, width: 0.75, endArrowType: 'arrow' }, objectName: 'Panah ' + head });
   });
-  const flow = [['Excel hasil 360', C.background2, C.text1], ['KerjaKitaAI', C.accent1, C.background1], ['Keputusan pengembangan', C.background2, C.text1]];
-  flow.forEach(([label, fill, ink], i) => {
-    const y = 1.85 + i * 1.55;
-    s.addShape(pres.ShapeType.roundRect, { x: 8.6, y, w: 4.03, h: 0.95, rectRadius: 0.12, fill: { color: fill }, line: { type: 'none' }, objectName: 'Alur ' + label });
-    s.addText(label, { x: 8.6, y, w: 4.03, h: 0.95, align: 'center', valign: 'middle', fontSize: 19, bold: true, color: ink, margin: 0, isTextBox: true, objectName: 'Label alur ' + label });
-    if (i < flow.length - 1) s.addImage({ data: ic.down, x: 10.37, y: y + 1.0, w: 0.5, h: 0.5, objectName: 'Panah alur ' + (i + 1) });
-  });
-  caption(s, 'Prototipe saat ini melayani satu perusahaan; multi-perusahaan ada di roadmap.', M, 6.35, 11.9);
+  text(s, 'Prototipe saat ini melayani satu perusahaan; multi-perusahaan ada di roadmap.', { x: M, y: 6.85, w: 9, h: 0.3, fontSize: 10, color: C.accent4, objectName: 'Catatan prototipe' });
   s.addNotes('0:45 — Model bisnis kami SaaS. Perusahaan mulai dari file yang sudah mereka punya, tanpa integrasi. Berlangganan, satu aplikasi untuk banyak perusahaan. Pembelinya tim HR yang sudah menjalankan 360: datanya sudah ada, yang belum ada adalah waktu untuk membacanya. Jangan sebut harga; bila ditanya, jawab lisan.');
 
-  /* ═════════ 10 — Bukti eksekusi dan langkah berikutnya ═════════ */
-  s = pres.addSlide({ masterName: 'Konten', sectionTitle: 'Bisnis' });
-  s.addText('Sudah berjalan, siap diuji', { placeholder: 'title' });
-  s.addShape(pres.ShapeType.roundRect, { x: M, y: 1.85, w: 4.6, h: 4.2, rectRadius: 0.18, fill: { color: C.background2 }, line: { type: 'none' }, objectName: 'Kartu eksekusi' });
-  s.addText('4 hari', { x: M, y: 2.2, w: 4.6, h: 1.4, align: 'center', valign: 'middle', fontFace: THEME.headFontFace, fontSize: 72, bold: true, color: C.accent1, margin: 0, isTextBox: true, objectName: 'Angka 4 hari' });
-  s.addText('untuk membangun aplikasi yang Anda lihat di cerita ini (repo dimulai 27 November 2026)', { x: M + 0.4, y: 3.7, w: 3.8, h: 1.1, align: 'center', fontSize: 16, color: C.text1, margin: 0, isTextBox: true, objectName: 'Arti 4 hari' });
-  s.addText('225 tes otomatis lulus', { x: M + 0.4, y: 5.05, w: 3.8, h: 0.5, align: 'center', fontSize: 16, bold: true, color: C.accent4, margin: 0, isTextBox: true, objectName: 'Tes' });
-  const tl = [
-    ['Hari ini', 'Aplikasi berjalan dengan data demo'],
-    ['Desember 2026', 'Demo Day'],
-    ['Berikutnya', 'Pilot satu periode penilaian bersama problem owner'],
-    ['Kemudian', 'Banyak perusahaan, satu aplikasi'],
-  ];
-  s.addShape(pres.ShapeType.line, { x: 6.55, y: 2.1, w: 0, h: 3.6, line: { color: C.accent5, width: 2 }, objectName: 'Garis waktu' });
-  tl.forEach(([when, what], i) => {
-    const y = 1.9 + i * 1.08;
-    s.addShape(pres.ShapeType.ellipse, { x: 6.38, y: y + 0.12, w: 0.34, h: 0.34, fill: { color: i === 0 ? C.accent1 : C.background1 }, line: { color: C.accent1, width: 2 }, objectName: 'Titik ' + when });
-    s.addText([
-      { text: when, options: { fontSize: 14, bold: true, color: C.accent1, breakLine: true } },
-      { text: what, options: { fontSize: 18, color: C.text1 } },
-    ], { x: 7.0, y, w: 5.63, h: 0.95, valign: 'top', margin: 0, isTextBox: true, objectName: 'Tahap ' + when });
+  /* ═════════ 10 — Sudah berjalan ═════════ */
+  s = pres.addSlide({ masterName: 'Terang', sectionTitle: 'Bisnis' });
+  title(s, [['Sudah berjalan.', ''], ['', 'Siap diuji.']]);
+  text(s, '4 hari', { x: 8.6, y: 0.95, w: 4.13, h: 1.25, fontSize: 80, color: C.accent1, align: 'right', charSpacing: -3, valign: 'bottom', objectName: 'Angka 4 hari' });
+  text(s, 'membangun aplikasi di cerita ini\n(repo dimulai 27 November 2026) · 225 tes otomatis lulus', { x: 7.6, y: 2.25, w: 5.13, h: 0.6, fontSize: 11, color: C.accent4, align: 'right', objectName: 'Arti 4 hari' });
+  const stairs = [['Hari ini', 'Aplikasi berjalan dengan data demo', 1.25, C.background1, C.text1], ['Desember 2026', 'Demo Day', 1.95, C.accent2, C.text1], ['Berikutnya', 'Pilot bersama problem owner', 2.65, C.accent3, C.text1], ['Kemudian', 'Banyak perusahaan, satu aplikasi', 3.35, C.accent1, C.background1]];
+  stairs.forEach(([when, what, h, fill, color], i) => {
+    const x = M + i * 2.62;
+    const y = 7.5 - h;
+    s.addShape(pres.ShapeType.rect, { x, y, w: 2.5, h, fill: { color: fill }, line: { type: 'none' }, objectName: 'Tangga ' + when });
+    text(s, [{ text: when, options: { fontSize: 10, color: i === 3 ? C.accent5 : C.accent4, breakLine: true } }, { text: what, options: { fontSize: 14, color } }], { x: x + 0.18, y: y + 0.15, w: 2.15, h: 0.9, valign: 'top', objectName: 'Isi ' + when });
   });
+  pixels(s, 11.4, 5.1, 0.45, ['..p', '.md', 'e.p', 'pd.', 'm.e'], 'Piksel tangga');
   s.addNotes('0:45 — Ini bukan konsep. Aplikasi yang Anda lihat sudah berjalan, dibangun dalam 4 hari, dengan 225 tes otomatis. Berikutnya Demo Day, lalu pilot satu periode penilaian bersama problem owner, dengan metrik yang kami tetapkan bersama. Setelah itu: banyak perusahaan, satu aplikasi.');
 
   /* ═════════ 11 — Penutup ═════════ */
   pres.addSection({ title: 'Penutup' });
   s = pres.addSlide({ masterName: 'Gelap', sectionTitle: 'Penutup' });
-  s.addText('Budi tidak butuh angka 3,0', { placeholder: 'title', align: 'left' });
-  avatar(s, 9.6, 1.9, 2.9, C.accent1, C.background1, 120);
-  s.addText('Ia butuh seseorang yang membaca ceritanya.', { x: M, y: 1.75, w: 8.2, h: 1.4, fontFace: THEME.headFontFace, fontSize: 32, italic: true, color: C.accent5, valign: 'top', margin: 0, isTextBox: true, objectName: 'Kalimat penutup' });
-  s.addText([
-    { text: 'GPT menunggu kamu bertanya.', options: { breakLine: true } },
-    { text: 'KerjaKitaAI bekerja sebelum kamu bertanya.', options: { bold: true } },
-  ], { x: M, y: 3.55, w: 8.2, h: 1.2, fontSize: 24, color: C.background1, valign: 'top', margin: 0, isTextBox: true, objectName: 'Kalimat pitch' });
-  s.addText('Terima kasih · Tanya jawab', { x: M, y: 5.6, w: 8.2, h: 0.5, fontSize: 20, bold: true, color: C.accent5, margin: 0, isTextBox: true, objectName: 'Terima kasih' });
+  s.addImage({ path: IMG('bg-dark.png'), x: 0, y: 0, w: W, h: 7.5, objectName: 'Latar gradasi' });
+  s.addImage({ path: IMG('dots.png'), x: 0, y: 4.4, w: 4.6, h: 3.1, transparency: 35, objectName: 'Titik-titik' });
+  s.addShape(pres.ShapeType.rect, { x: M, y: 0.42, w: 0.24, h: 0.24, fill: { color: C.accent2 }, line: { type: 'none' }, objectName: 'Logo' });
+  text(s, 'K', { x: M, y: 0.42, w: 0.24, h: 0.24, align: 'center', valign: 'middle', fontSize: 10, bold: true, color: C.accent1, objectName: 'Logo huruf' });
+  text(s, 'KerjaKitaAI', { x: M + 0.32, y: 0.39, w: 2.5, h: 0.3, fontSize: 12, color: C.background1, valign: 'middle', objectName: 'Logo nama' });
+  title(s, [['Budi tidak butuh angka 3,0.', ''], ['', 'Ia butuh seseorang yang'], ['', 'membaca ceritanya.']], true);
+  s.addShape(pres.ShapeType.line, { x: 5.4, y: 5.15, w: W - 5.4, h: 0, line: { color: C.accent5, width: 0.5 }, objectName: 'Garis penutup' });
+  text(s, 'GPT menunggu kamu bertanya.', { x: 5.4, y: 5.3, w: 7.33, h: 0.4, fontSize: 16, color: C.accent5, objectName: 'Pitch 1' });
+  text(s, 'KerjaKitaAI bekerja sebelum kamu bertanya.', { x: 5.4, y: 5.7, w: 7.33, h: 0.7, fontSize: 28, color: C.background1, charSpacing: -1, objectName: 'Pitch 2' });
+  text(s, 'Terima kasih · Tanya jawab', { x: 5.4, y: 6.75, w: 7.33, h: 0.35, fontSize: 12, color: C.accent5, objectName: 'Terima kasih' });
   s.addNotes('0:30 — Kembali ke Budi. Ia tidak butuh angka 3,0; ia butuh seseorang yang membaca ceritanya. Itu yang dilakukan KerjaKitaAI, untuk setiap karyawan, sebelum HR bertanya. Terima kasih. Buka tanya jawab (±5 menit).');
 
   await pres.writeFile({ fileName: OUT });
