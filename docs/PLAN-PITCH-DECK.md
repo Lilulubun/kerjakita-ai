@@ -3,17 +3,20 @@
 Status: rencana saja, belum ada kode. Ditulis 30 Nov 2026 untuk pitching ANGEL 1 Des 2026.
 Ditulis supaya model yang lebih murah bisa mengerjakannya langkah demi langkah tanpa menebak.
 
+Keputusan tim (30 Nov 2026): tanpa slide tim, tanpa slide permintaan (ask), model bisnis **SaaS**,
+durasi **15 menit termasuk tanya jawab** → ±10 menit presentasi + ±5 menit tanya jawab.
+
 ## 0. Sudut pandang investor: apa yang membuat saya mau mendanai
 
-Investor tidak mendanai fitur. Mereka mendanai lima hal, dan deck ini disusun untuk menjawab kelimanya:
+Investor tidak mendanai fitur. Deck ini disusun untuk menjawab lima hal:
 
 1. **Masalah yang terasa, dengan angka.** "Penilaian ada, tapi tidak dibaca dan tidak dipakai."
-2. **Produk nyata, bukan janji.** Data masuk, keputusan keluar, setiap klaim bisa ditelusuri ke bukti. Tunjukkan layar asli, bukan mockup.
-3. **Alasan HR berani membeli (kepercayaan).** Anonim, bukan alat pengawasan, bukan dasar sanksi, AI tidak menulis langsung ke data. Untuk produk HR, ini moat, bukan catatan kaki.
+2. **Produk nyata, bukan janji.** Data masuk, keputusan keluar, setiap klaim bisa ditelusuri ke bukti. Layar asli, bukan mockup.
+3. **Alasan HR berani membeli (kepercayaan).** Anonim, bukan alat pengawasan, bukan dasar sanksi, AI tidak menulis langsung ke data. Untuk produk HR, ini moat.
 4. **Bukti eksekusi tim.** Repo mulai 27 Nov 2026; per 30 Nov: 146 commit, 225 tes otomatis lulus, live di satu VPS.
-5. **Model bisnis, pasar, dan permintaan yang jelas.** **Ini yang belum ada di repo.** Tanpa ini investor tidak bisa bilang ya. Lihat §6, jangan dikarang.
+5. **Bisnis yang bisa tumbuh.** SaaS: satu produk dipakai banyak perusahaan, data masuk lewat Excel atau MCP tanpa integrasi khusus.
 
-Aturan keras: semua angka di deck berasal dari repo/PRD (sumbernya disebut di §4) atau dari tim. Tidak ada angka pasar, harga, kutipan pelanggan, atau nama yang dikarang.
+Aturan keras: semua angka di deck berasal dari repo/PRD (sumbernya di §4). Tidak ada angka pasar, harga, kutipan pelanggan, atau nama yang dikarang. Harga SaaS **tidak ditampilkan** karena belum ditetapkan.
 
 ## 1. Tempat dan cara membangun
 
@@ -21,7 +24,7 @@ Aturan keras: semua angka di deck berasal dari repo/PRD (sumbernya disebut di §
 - **Isolasi:** `pitch/` tidak ikut Docker/app. Tambahkan `pitch/` ke `.dockerignore` (bila ada) dan pastikan `ruff`/pytest tidak menyentuhnya.
 - **Jalankan:** `cd pitch && npm install && npm run dev`. Build: `npm run build` → `pitch/dist/`. Set `base: './'` di `vite.config.ts` supaya `dist/` bisa dibuka dari path mana pun.
 - **Ikuti skill Bolt Slides** (`.bolt/skills/slides/SKILL.md` di repo asal): jangan sentuh `src/deck/`, hapus semua slide demo di `src/App.tsx`, tema hanya lewat blok `:root` di `src/styles/tokens.css`.
-- **Bagikan:** publikasikan `dist/` sebagai tautan (Artifact claude.ai privat) untuk juri/investor; presentasi dari laptop dengan `npm run dev` atau `npm run preview`.
+- **Bagikan:** publikasikan `dist/` sebagai tautan (Artifact claude.ai privat); presentasi dari laptop dengan `npm run preview`.
 
 ## 2. Tema (dari brand emerald di `static/app.css`)
 
@@ -34,7 +37,7 @@ Aturan keras: semua angka di deck berasal dari repo/PRD (sumbernya disebut di §
 | `--font-head`, `--font-body` | Figtree (Google Fonts, `@import` di `base.css`) | `--font-family-heading/body` di tema Astryx |
 
 - Mode terang (`color-scheme: light`), satu aksen emerald, dipakai hemat.
-- `index.html`: `<title>KerjaKitaAI — Pitch ANGEL 2026</title>`, favicon emoji 🌿 (atau 📈).
+- `index.html`: `<title>KerjaKitaAI — Pitch ANGEL 2026</title>`, favicon emoji 🌿.
 - Gambar sampul: `static/images/login-cover.jpg` (1014×590, sudah ada di repo) → `pitch/public/cover.jpg`.
 
 ## 3. Bahan visual yang harus disiapkan dulu
@@ -45,8 +48,8 @@ Tangkapan layar aplikasi asli, bukan mockup. Jalankan app lokal dengan seed demo
 |---|---|---|
 | `public/shot-beranda.png` | `/` | 6 |
 | `public/shot-profil.png` | `/employees/<id Ana>` (gulir ke "Profil kinerja per indikator" + "Dari mana angka ini") | 7 |
-| `public/shot-bukti.png` | `/evidence` atau jejak bukti di profil | 7 (cadangan) |
-| `public/shot-laporan.png` | `/reports/organization` (radar + sebaran) | 10 (opsional) |
+| `public/shot-unggah.png` | `/imports` (langkah unggah hasil 360) | 11 |
+| `public/shot-laporan.png` | `/reports/organization` (radar + sebaran) | L3 |
 
 Untuk slide 8 (Chat): jalankan dua pertanyaan di `/assistant` pada app lokal/live dan **salin jawaban aslinya** (boleh dipotong, jangan diubah isinya): "Budi bagus di aspek apa?" lalu satu pertanyaan bukti, mis. "Bukti apa yang mendukung Komunikasi klien Budi?".
 
@@ -62,51 +65,71 @@ Untuk slide 8 (Chat): jalankan dua pertanyaan di `/assistant` pada app lokal/liv
 | MCP | 13 tool (10 baca, 3 tulis ke staging), Bearer per customer, `/mcp/v1` | PRD v2 hlm. 11 |
 | Eksekusi | repo mulai 27 Nov 2026; 146 commit; 225 tes lulus (4 dilewati); ruff bersih; smoke lulus | `git log`, `make check`, 30 Nov |
 | Infrastruktur | satu VPS, Dokploy Compose 2 service, ±250–350 MB RAM | PRD v2 hlm. 11 |
+| Stack | Python 3.12 + FastAPI + Postgres 16 (graph sebagai tabel), Jinja2 + HTMX, FastMCP | PRD v2 hlm. 11 |
 | Kalimat penjaga | "bahan diskusi pengembangan, bukan dasar promosi atau sanksi" | ADR 0006 / `app/copy.py` |
+| Status SaaS | prototipe saat ini melayani satu perusahaan; multi-perusahaan ada di roadmap (non-goal prototipe) | PRD v2 hlm. 9, `wayfinder/ship-priority.md` |
 
 Catatan: 8 orang dan 244 kutipan adalah **data demo**, bukan traksi. Selalu sebut "data demo".
 
-## 5. Alur slide (14 slide, ±6–7 menit)
+## 5. Alur slide: 15 slide utama (±10 menit) + 3 lampiran untuk tanya jawab
 
-Bahasa slide: Indonesia. Setiap slide wajib punya `notes` (poin bicara). Tidak ada `Agenda`, `Section`, `Globe`, `Pricing` (kecuali harga sudah diputuskan), `Quote` (tidak ada kutipan pelanggan nyata).
+Bahasa slide: Indonesia. Setiap slide wajib punya `notes` (poin bicara + target waktu). Tidak dipakai: `Agenda`, `Section`, `Globe`, `Pricing` (harga belum ditetapkan), `Quote` (tidak ada kutipan pelanggan nyata), `Team` (keputusan tim). Tiap komponen spesialis paling banyak sekali; dua slide berdampingan tidak boleh berbentuk sama.
 
-| # | Komponen | Isi (judul → isi) | Build / catatan |
-|---|---|---|---|
-| 1 | `Cover` + `image` | Kicker "ANGEL Innovation Hackathon 2026 · Track AI". Judul **KerjaKitaAI**. Subjudul "Penilaian kinerja yang dibaca, lalu dipakai." Foot: nama tim · 1 Desember 2026 | gambar `cover.jpg` |
-| 2 | `Slide center` | "Penilaian ada. **Tapi tidak dibaca.**" | Build 1–3: (1) penilai mengandalkan ingatan terakhir, (2) ratusan feedback tertulis tidak pernah dibaca, (3) hasil berhenti jadi arsip, bukan keputusan |
-| 3 | `BigNumber` + `CountUp` | Angka dramatis satu saja. **Pilihan A:** statistik eksternal bersumber (tugas riset, wajib dikutip di `foot`). **Pilihan B (cadangan, nyata):** **244** "kutipan feedback hanya untuk 8 orang dalam 2 periode (data demo). Siapa yang membacanya?" | Pakai B bila A tidak menemukan sumber kredibel |
-| 4 | `Contrast` | Sekarang (feedback dibaca manual/tidak dibaca; skor jadi arsip) vs Dengan KerjaKitaAI (semua data satu periode terbaca; tiap kesimpulan bisa ditelusuri; jadi rencana pengembangan) | Dari tabel PRD hlm. 3 |
-| 5 | `Steps` | "Dari Excel ke keputusan, dalam 4 langkah": Unggah (Excel/HRIS) → HR menyetujui (staging) → AI membaca (profil, tema, bukti) → Keputusan (rencana pengembangan, pemantauan, catatan keputusan) | connector draw-in |
-| 6 | `Split` + `BrowserFrame` | "Bekerja **sebelum** ditanya." Beranda: siapa perlu ditinjau dan kenapa, muncul sendiri setelah impor | `shot-beranda.png` |
-| 7 | `Split flip` + `BrowserFrame` | "Setiap angka **punya asal-usul**." Profil per indikator vs standar + "Dari mana angka ini" | `shot-profil.png` |
-| 8 | `Chat` | "Tanya datanya, dapat buktinya." Dua giliran tanya-jawab asli dari `/assistant` | Syarat `Chat` terpenuhi: produk memang punya asisten percakapan |
-| 9 | `Bento` | "Dirancang agar HR berani memakainya": anonim (hanya peran penilai) · bukan dasar promosi atau sanksi · angka dihitung deterministik + rumus · AI tidak menulis langsung (staging + persetujuan HR) · data tetap di sistem perusahaan | tile besar = anonimitas |
-| 10 | `Comparison` | KerjaKitaAI vs Spreadsheet vs Chatbot AI umum vs Dashboard memori; baris: baca feedback tertulis, punya konteks & proses, jejak audit, bekerja tanpa diminta, data tetap di perusahaan | kolom KerjaKitaAI di-highlight |
-| 11 | `Bento` atau `Tabs` | "Masuk lewat pintu yang sudah ada": Excel fleksibel (klien tanpa HRIS, sudah jalan) · MCP 13 tool + copy prompt (HRIS custom seperti milik Javan, sudah jalan) · connector layer (rencana) | tandai jelas mana yang sudah jalan dan mana rencana |
-| 12 | `StatGrid` + `CountUp` | "Dibangun dalam 4 hari": 146 commit · 225 tes otomatis lulus · live di 1 VPS · ±250–350 MB RAM | angka dari §4 |
-| 13 | `Timeline` | 1 Des: pitching (kerangka hidup) → Demo Day Des 2026: demo penuh → pilot 1 periode penilaian bersama PT Javan (metrik pilot ditetapkan bersama) → connector layer → multi-perusahaan | jangan beri tanggal yang belum diputuskan |
-| 14 | `Slide center` (CTA) | Permintaan: "Pilot satu periode penilaian bersama PT Javan." + permintaan dana/dukungan dari tim (§6) + tautan/QR ke app live | penutup; ulang kalimat pitch |
+| # | Waktu | Komponen | Isi (judul → isi) | Build / catatan |
+|---|---|---|---|---|
+| 1 | 0:20 | `Cover` + `image` | Kicker "ANGEL Innovation Hackathon 2026 · Track AI". Judul **KerjaKitaAI**. Subjudul "Penilaian kinerja yang dibaca, lalu dipakai." Foot: "1 Desember 2026" | gambar `cover.jpg` |
+| 2 | 0:45 | `Slide center` | "Penilaian ada. **Tapi tidak dibaca.**" | Build 1–3: (1) penilai mengandalkan ingatan terakhir, (2) ratusan feedback tertulis tidak pernah dibaca, (3) hasil berhenti jadi arsip, bukan keputusan |
+| 3 | 0:30 | `BigNumber` + `CountUp` | **Pilihan A:** satu statistik eksternal bersumber tentang penilaian kinerja (tugas riset, wajib dikutip di `foot`). **Pilihan B (cadangan, nyata):** **244** "kutipan feedback hanya untuk 8 orang dalam 2 periode (data demo). Siapa yang membacanya?" | Pakai B bila A tidak menemukan sumber kredibel |
+| 4 | 0:40 | `Contrast` | Sekarang (feedback dibaca manual/tidak dibaca; skor jadi arsip) vs Dengan KerjaKitaAI (semua data satu periode terbaca; tiap kesimpulan bisa ditelusuri; jadi rencana pengembangan) | dari tabel PRD hlm. 3 |
+| 5 | 0:45 | `Steps` | "Dari Excel ke keputusan, dalam 4 langkah": Unggah (Excel/HRIS) → HR menyetujui (staging) → AI membaca (profil, tema, bukti) → Keputusan (rencana pengembangan, pemantauan, catatan keputusan) | connector draw-in |
+| 6 | 0:45 | `Split` + `BrowserFrame` | "Bekerja **sebelum** ditanya." Beranda: siapa perlu ditinjau dan kenapa, muncul sendiri setelah impor | `shot-beranda.png` |
+| 7 | 0:45 | `Split flip` + `BrowserFrame` | "Setiap angka **punya asal-usul**." Profil per indikator vs standar + "Dari mana angka ini" | `shot-profil.png` |
+| 8 | 0:50 | `Chat` | "Tanya datanya, dapat buktinya." Dua giliran tanya-jawab asli dari `/assistant` | syarat `Chat` terpenuhi: produk punya asisten percakapan |
+| 9 | 0:50 | `Bento` | "Dirancang agar HR berani memakainya": anonim (hanya peran penilai) · bukan dasar promosi atau sanksi · angka dihitung deterministik + rumus · AI tidak menulis langsung (staging + persetujuan HR) · data tetap di sistem perusahaan | tile besar = anonimitas |
+| 10 | 0:40 | `Comparison` | KerjaKitaAI vs Spreadsheet vs Chatbot AI umum vs Dashboard memori; baris: baca feedback tertulis, punya konteks & proses, jejak audit, bekerja tanpa diminta, data tetap di perusahaan | kolom KerjaKitaAI di-highlight |
+| 11 | 0:40 | `Tabs` | "Masuk lewat pintu yang sudah ada": tab Excel (klien tanpa HRIS, **sudah jalan**, `shot-unggah.png` kecil) · tab MCP 13 tool + copy prompt (HRIS custom seperti milik Javan, **sudah jalan**) · tab Connector layer (**rencana**) | label "sudah jalan" vs "rencana" wajib |
+| 12 | 0:45 | `Split` + visual baru `SaasVisual` | "Model bisnis: **SaaS**." Kiri: berlangganan, tanpa instalasi di sisi klien; satu produk untuk banyak perusahaan; data tiap perusahaan terpisah (token MCP per customer); pembaruan otomatis untuk semua. Kanan: diagram SVG sederhana: beberapa kotak "Perusahaan" → awan "KerjaKitaAI" → "Dashboard HR". Catatan kaki jujur: "Prototipe saat ini: satu perusahaan; multi-perusahaan di roadmap." | **tanpa angka harga**; `SaasVisual` dibuat dengan token `var(--…)`, SVG polos, responsif |
+| 13 | 0:40 | `StatGrid` + `CountUp` | "Dibangun dalam 4 hari": 146 commit · 225 tes otomatis lulus · live di 1 VPS · ±250–350 MB RAM | angka dari §4 |
+| 14 | 0:40 | `Timeline` | 1 Des: pitching (kerangka hidup) → Demo Day Des 2026: demo penuh → pilot satu periode penilaian (metrik pilot ditetapkan bersama problem owner) → connector layer → multi-perusahaan (SaaS penuh) | jangan beri tanggal yang belum diputuskan |
+| 15 | 0:30 | `Slide center` | Penutup: "GPT menunggu kamu bertanya. **KerjaKitaAI bekerja sebelum kamu bertanya.**" + tautan/QR ke app live + "Tanya jawab" | tanpa permintaan (keputusan tim) |
 
-Opsional bila waktu ada (bukan wajib): slide `Team` sebelum slide 14 dan slide model bisnis/pasar sebelum slide 13, **hanya** bila tim mengisi §6.
+Total ±10:25. Bila waktu mepet, slide 10 dan 3 yang pertama dipersingkat.
 
-## 6. Yang harus diisi tim (jangan dikarang)
+### Lampiran untuk tanya jawab (setelah slide 15, `nav="Lampiran"`, tidak dipresentasikan kecuali ditanya)
 
-Investor akan bertanya ini. Isi atau slide terkait dibuang.
+| # | Komponen | Isi |
+|---|---|---|
+| L1 | `Table` | Arsitektur: lapisan → pilihan (backend, database + graph, frontend, MCP, AI, deploy) dari PRD hlm. 11 |
+| L2 | `Table` atau `CodeWindow` | 13 tool MCP: 10 baca, 3 tulis (staging + persetujuan HR), tanpa tool update/delete/menilai |
+| L3 | `Split` + `BrowserFrame` | Laporan organisasi (radar + sebaran) — `shot-laporan.png` |
 
-1. **Nama tim + peran** untuk `Team` dan foot sampul. (Git menampilkan beberapa nama penulis commit, tetapi peran tidak boleh ditebak.)
-2. **Model bisnis:** siapa yang membayar (HR perusahaan? vendor HRIS seperti Javan?), bentuk harga (per karyawan/bulan? lisensi?), angkanya.
-3. **Pasar:** angka ukuran pasar bersumber. Bisa dicarikan lewat riset web dengan kutipan bila tim setuju.
-4. **Validasi:** apakah 360 di PT Javan punya kolom feedback tertulis, apakah aplikasi mereka punya API (dua pertanyaan terbuka di PRD hlm. 14). Jawaban dari Javan = satu-satunya "traksi" yang jujur saat ini.
-5. **Permintaan:** apa yang diminta dari juri/investor (pilot, dana, akses data), dan untuk apa.
-6. **Durasi pitch** (untuk menyesuaikan jumlah slide; rencana ini ±6–7 menit).
+Catatan: `BrowserFrame` dipakai di slide 6, 7, dan L3 karena tiap slide produk memang layar asli; `Split` dipakai berulang (workhorse), tetapi tidak berdampingan.
+
+## 6. Persiapan tanya jawab (isi `notes` slide 15 dan lampiran)
+
+Jawaban dari PRD, boleh dipakai langsung:
+
+| Pertanyaan yang mungkin | Jawaban (sumber) |
+|---|---|
+| Bedanya dengan ChatGPT? | Model umum sama; bedanya ingatan terstruktur (graph), proses (peran, bobot, BARS), jejak audit, agen yang bekerja sebelum ditanya, data tetap di sistem perusahaan (PRD hlm. 3) |
+| Kalau data 360 hanya angka? | AI hanya membaca dan memvisualisasi angka; rangkuman butuh kolom feedback tertulis (PRD hlm. 1) |
+| Privasi dan anonimitas? | Identitas penilai disembunyikan, hanya peran, termasuk lewat MCP (PRD hlm. 6, 11) |
+| Apakah AI memutuskan promosi? | Tidak; keputusan tetap di HR, AI menyiapkan bahan + bukti; impor masuk staging dulu (PRD hlm. 8, ship-priority) |
+| Integrasi dengan HRIS? | Excel fleksibel dan MCP sudah jalan; connector layer (Composio/OpenConnector) di roadmap (PRD hlm. 5) |
+
+Yang harus disiapkan tim sendiri (tidak ada di repo, jangan dikarang di deck):
+
+- **Harga SaaS** (per karyawan/bulan? per perusahaan?) — jawab lisan bila ditanya.
+- **Ukuran pasar** — jawab lisan, atau minta riset web bersumber sebelum pitch.
+- **Validasi PT Javan:** apakah 360 mereka punya kolom feedback tertulis, apakah aplikasinya punya API (pertanyaan terbuka PRD hlm. 14).
 
 ## 7. Urutan kerja (untuk model pelaksana)
 
 1. Salin bolt-slides ke `pitch/`, `npm install`, cek demo jalan. Commit.
 2. Tema (§2) + `index.html` + `cover.jpg`. Commit.
 3. Tangkapan layar + jawaban asisten asli (§3). Commit.
-4. Tulis slide 1–14 di `src/App.tsx` sesuai §5, dengan `notes`. Commit.
-5. Isi atau buang slide yang bergantung pada §6.
+4. Riset statistik slide 3 (pilihan A, dengan sumber); bila tidak ada sumber kredibel, pakai pilihan B.
+5. Tulis slide 1–15 + L1–L3 di `src/App.tsx` sesuai §5, dengan `notes` (termasuk target waktu dan §6). Buat `SaasVisual` di `src/components/`. Commit.
 6. Verifikasi (§8), lalu `npm run build`, publikasikan `dist/` sebagai tautan.
 
 ## 8. Selesai bila
@@ -115,5 +138,6 @@ Investor akan bertanya ini. Isi atau slide terkait dibuang.
 - `src/deck/` tidak berubah (cek `git diff --stat` terhadap salinan awal).
 - Setiap slide dicek di 1440×900 dan 390×844: tidak ada yang terpotong atau perlu digulir; slide tanpa visual samping rata tengah (aturan keras 3 skill).
 - Builds muncul berurutan, maju dan mundur.
-- Setiap angka di deck ada di §4 atau diisi tim di §6; tidak ada placeholder, nama palsu, atau sisa demo ("Northwind", "Acme").
+- Gladi bersih ±10 menit untuk slide 1–15 (pakai timer di mode presenter `P`).
+- Setiap angka di deck ada di §4; tidak ada harga, angka pasar, placeholder, nama palsu, atau sisa demo ("Northwind", "Acme").
 - App utama tidak terpengaruh: `make check` tetap 225 lulus, `ruff check .` bersih.
