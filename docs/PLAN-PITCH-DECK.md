@@ -141,3 +141,14 @@ Yang harus disiapkan tim sendiri (tidak ada di repo, jangan dikarang di deck):
 - Gladi bersih ±10 menit untuk slide 1–15 (pakai timer di mode presenter `P`).
 - Setiap angka di deck ada di §4; tidak ada harga, angka pasar, placeholder, nama palsu, atau sisa demo ("Northwind", "Acme").
 - App utama tidak terpengaruh: `make check` tetap 225 lulus, `ruff check .` bersih.
+
+## 9. Catatan hasil build (30 Nov 2026)
+
+Deck sudah dibangun di `pitch/` (lihat `pitch/README.md`). Penyimpangan dari rencana di atas:
+
+- **Sampul tanpa foto.** Foto `login-cover.jpg` dibuang dari deck atas permintaan tim; sampul memakai tipografi dan tema emerald saja. Kode aplikasi tidak diubah.
+- **Layar aplikasi** memakai layout baru `ShotSlide` (kolom teks sempit + bingkai browser lebar) alih-alih `Split` 50/50, supaya teks di layar masih terbaca. Gambar dipotong dari tangkapan asli (tanpa sidebar): `public/crop-*.png`.
+- **Slide 12 (SaaS)** memakai komponen baru `SaasVisual`; **lampiran** menjadi 4 slide (arsitektur, 13 tool MCP, laporan organisasi, unggah hasil penilaian).
+- Slide 13 menampilkan "140+ commit" (angka aman; per 30 Nov jumlahnya 146+) dan "1 VPS".
+- **Belum ada tautan/QR ke aplikasi live** di slide 15: alamat domain tidak ada di repo. Tambahkan sendiri bila sudah pasti.
+- Jawaban asisten di slide 8 adalah hasil asli dari aplikasi (data demo, tanpa kunci API sehingga memakai jalur cadangan berbasis data), diringkas.
