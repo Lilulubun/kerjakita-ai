@@ -108,10 +108,13 @@ def test_strength_question_answers_from_ratings(monkeypatch):
 
     monkeypatch.setattr(assistant.ai, 'chat_json', boom)
     budi = [p for p in repository.people_options() if p['name'] == 'Budi Santoso'][0]
-    rows = sorted(repository.progress(budi['id'])['averages'], key=lambda r: float(r['avg_rating']), reverse=True)
+    rows = repository.person_profile(budi['id'])['rows']
+    assert rows
     out = answer('Budi bagus di aspek apa?')
-    assert rows[0]['indicator'] in out['text']
-    assert f"{rows[0]['avg_rating']}/5" in out['text']
+    assert 'Profil kinerja Budi Santoso' in out['text']
+    assert 'standar' in out['text']
+    assert '\\n' not in out['text'], 'baris baru tidak boleh tampil sebagai teks'
+    assert all(r['indicator'] in out['text'] for r in rows)
     assert out['citations'] == []
 
     conversation_id = conversations.create_conversation('hr@kerjakita.local')

@@ -78,7 +78,7 @@ def _people_answer(intent: str) -> dict:
 def _asks_strength(question: str) -> bool:
 
     words = set(
-        re.findall(r"\\w+", question.lower())
+        re.findall(r"\w+", question.lower())
     )
 
     evidence_words = {
@@ -181,7 +181,7 @@ def _strength_answer(subject: dict, catalog: dict) -> dict:
     ]:
 
         lines.append(
-            f"\\n{title} ({len(group)})"
+            f"\n{title} ({len(group)})"
         )
 
         lines.extend(
@@ -189,17 +189,17 @@ def _strength_answer(subject: dict, catalog: dict) -> dict:
         )
 
     lines.append(
-        "\\nInterpretasi: kesenjangan kinerja "
+        "\nInterpretasi: kesenjangan kinerja "
         "tidak otomatis menunjukkan kebutuhan "
         "pelatihan. Penyebab perlu diklarifikasi."
     )
 
     lines.append(
-        "\\nSumber: profil penilaian kinerja "
+        "\nSumber: profil penilaian kinerja "
         "karyawan pada periode terbaru."
     )
 
-    text = "\\n".join(lines)
+    text = "\n".join(lines)
 
     return {
         "answer": text,

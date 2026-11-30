@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Form
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..services import repository
@@ -75,9 +75,7 @@ def analyze_person_evidence(
 
     csrf.check(request, csrf_token)
 
-    from ..services.evidence_analysis import (
-        analyze_indicator
-    )
+    from ..services.evidence_analysis import analyze_indicator
 
     detail = repository.person_detail(person_id)
 
@@ -121,12 +119,8 @@ def review_development(
         )
 
     from .. import csrf
+    from ..services.development_review import fingerprint, recommendation_snapshot, save_review
     from ..templating import flash
-    from ..services.development_review import (
-        recommendation_snapshot,
-        fingerprint,
-        save_review
-    )
 
     csrf.check(request, csrf_token)
 

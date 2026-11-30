@@ -163,7 +163,7 @@ def test_mcp_evidence_and_decision_imports_apply_on_approval():
 
 
 def test_setup_page_edit_and_validation(hr_client):
-    assert "Apa itu standar" in hr_client.get("/setup").text
+    assert "Bagaimana standar digunakan" in hr_client.get("/setup").text
     ind = one("select id from indicators order by id limit 1")["id"]
     ok = form_post(hr_client, "/setup/indicators", page="/setup",
                    data={"indicator_id": str(ind), "target": "4", "scale_min": "1", "scale_max": "5", "direction": "up"})

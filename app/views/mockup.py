@@ -61,7 +61,6 @@ def person_plan(request: Request, person_id: int):
         build_recommendations,
         enrich_recommendations,
     )
-
     from ..services.development_review import load_reviews
 
     detail = repository.person_detail(person_id)
@@ -104,10 +103,7 @@ def program_page(request: Request, program_id: int):
     if data is None:
         return templates.TemplateResponse(request, "not_found.html", {"what": "program"}, status_code=404)
 
-    from ..services.idp_activities import (
-        get_idp_context,
-        suggest_activities
-    )
+    from ..services.idp_activities import get_idp_context, suggest_activities
 
     csrf.token(request)
 

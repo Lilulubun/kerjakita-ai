@@ -123,7 +123,7 @@ def test_chart_attributes_are_valid_json_specs(hr_client, ids):
     import html as htmllib
     import json
 
-    for path in ("/reports", "/reports/patterns", "/plans", "/plans/team", f"/employees/{ids['person']}", f"/employees/{ids['person']}/history"):
+    for path in ("/reports/organization", "/reports/patterns", "/plans", "/plans/team", f"/employees/{ids['person']}", f"/employees/{ids['person']}/history"):
         page = hr_client.get(path).text
         specs = re.findall(r"data-chart='([^']*)'", page)
         assert specs, f"{path}: tidak ada grafik"

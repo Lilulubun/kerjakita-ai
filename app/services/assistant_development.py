@@ -1,7 +1,7 @@
 """Jawaban pengembangan berdasarkan data tersimpan."""
 
+from ..copy import long_date
 from . import repository
-from ..copy import period_label, long_date
 
 
 def fmt(value):

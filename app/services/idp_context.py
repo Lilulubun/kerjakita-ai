@@ -10,12 +10,7 @@ from ..db import connect, query
 def current_context(person_id):
 
     from . import repository
-
-    from .development import (
-        build_recommendations,
-        enrich_recommendations
-    )
-
+    from .development import build_recommendations, enrich_recommendations
     from .development_review import load_reviews
 
     detail = repository.person_detail(person_id)

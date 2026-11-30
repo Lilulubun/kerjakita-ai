@@ -41,7 +41,7 @@ fi
 # 2. login: form 200 (ambil csrf), submit 303 (cookie tersimpan di $jar)
 login_page="$(curl -sS -b "$jar" -c "$jar" -w '\n%{http_code}' "$BASE_URL/login")"
 code="$(printf '%s' "$login_page" | tail -n1)"
-csrf="$(printf '%s' "$login_page" | sed -n 's/.*name="csrf_token" value="\([^"]*\)".*/\1/p' | head -n1)"
+csrf="$(printf '%s' "$login_page" | tr '\n' ' ' | sed -n 's/.*name="csrf_token"[[:space:]]*value="\([^"]*\)".*/\1/p' | head -n1)"
 [ "$code" = 200 ] && report ok login-form "$code" || report fail login-form "$code"
 [ -n "$csrf" ] || { report fail login-csrf "csrf token tidak ditemukan"; csrf=""; }
 

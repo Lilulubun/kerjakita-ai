@@ -109,10 +109,7 @@ def approve_activities(
     approval_note
 ):
 
-    from .idp_context import (
-        current_context,
-        load_confirmations
-    )
+    from .idp_context import current_context, load_confirmations
 
     context = get_idp_context(program_id)
 

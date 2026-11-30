@@ -5,7 +5,6 @@ import json
 
 from .. import ai, config
 
-
 SCHEMA = {
     "type": "object",
     "properties": {

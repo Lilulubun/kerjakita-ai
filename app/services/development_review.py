@@ -6,7 +6,6 @@ import json
 
 from ..db import connect, query
 
-
 DECISION_LABELS = {
     "approved": "Langkah klarifikasi disetujui",
     "revision": "Rekomendasi disesuaikan",

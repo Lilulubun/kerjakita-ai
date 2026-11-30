@@ -1198,7 +1198,7 @@ def team_plan() -> dict[str, Any]:
 
     # kk_team_plan_v2
 
-    from datetime import date, datetime
+    from datetime import datetime
     from zoneinfo import ZoneInfo
 
     today = datetime.now(
