@@ -152,3 +152,20 @@ Deck sudah dibangun di `pitch/` (lihat `pitch/README.md`). Penyimpangan dari ren
 - Slide 13 menampilkan "140+ commit" (angka aman; per 30 Nov jumlahnya 146+) dan "1 VPS".
 - **Belum ada tautan/QR ke aplikasi live** di slide 15: alamat domain tidak ada di repo. Tambahkan sendiri bila sudah pasti.
 - Jawaban asisten di slide 8 adalah hasil asli dari aplikasi (data demo, tanpa kunci API sehingga memakai jalur cadangan berbasis data), diringkas.
+
+## 10. Versi akhir: PowerPoint bercerita (30 Nov 2026)
+
+Atas permintaan tim, deck web Bolt Slides di `pitch/` dihapus (masih ada di riwayat git) dan diganti
+**PowerPoint** di `pitch-ppt/KerjaKitaAI-Pitch-ANGEL-2026.pptx` (generator: `pitch-ppt/build.js`,
+jalankan `cd pitch-ppt && npm install && npm run build`).
+
+Deck dipangkas menjadi **11 slide bercerita** (±9 menit + tanya jawab) mengikuti satu karyawan demo,
+Budi: kenalkan Budi → atasan memberi 2, rekan memberi 4, rata-rata 3,0 → angka itu diarsipkan
+(244 kutipan, siapa yang membaca?) → KerjaKitaAI menandai Budi sebelum ditanya → buktinya bercerita
+lain (kutipan asli per peran) → klarifikasi dulu, baru putuskan → kenapa berhasil → model bisnis SaaS
+→ sudah berjalan, siap diuji → penutup: "Budi tidak butuh angka 3,0".
+
+Dibuang karena tidak perlu untuk investor: arsitektur, 13 tool MCP, tab jalur data, tabel perbandingan,
+statistik commit/VPS. Semua angka dan kutipan berasal dari data demo; dua layar adalah tangkapan asli
+(`pitch-ppt/images/`). Budi belum punya rencana pengembangan di data demo, jadi slide 7 menampilkan
+layar klarifikasinya yang asli, bukan rencana pinjaman dari karyawan lain.
