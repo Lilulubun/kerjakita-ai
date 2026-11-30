@@ -1,45 +1,777 @@
+
 {% extends "base.html" %}
-{% from "partials/ui.html" import icon, page_header, badge, empty, banner, infotip, csrf with context %}
-{% block title %}Pengaturan · KerjaKitaAI{% endblock %}
+
+{% from "partials/ui.html" import
+  icon, page_header, badge, empty,
+  banner, infotip, csrf with context %}
+
+{% block title %}
+Pengaturan · KerjaKitaAI
+{% endblock %}
+
 {% block content %}
-{% call page_header("Pengaturan", "Atur jabatan, standar (target), dan skala tiap indikator. Biasanya sudah terisi dari file Excel yang Anda unggah; ubah di sini bila perlu.") %}{% endcall %}
-{% if error %}{% call banner('error', 'Belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
-{% call banner('info', 'Apa itu standar?') %}Nilai yang dianggap cukup baik untuk sebuah indikator. Tanpa standar, sistem hanya menampilkan nilai dan tidak menyimpulkan di bawah atau di atas standar.{% endcall %}
+
+{% set ns = namespace(
+  indicators=0,
+  without_target=0
+) %}
 
 {% for role in roles %}
-<section class="section" aria-labelledby="r-{{ role.id }}">
-  <div class="section-head"><h2 id="r-{{ role.id }}">{{ role.name }}</h2><p>{{ role.people }} karyawan</p></div>
-  <div class="card flush table-wrap">
-  {% if role.indicators %}
-  <table>
-    <thead><tr><th>Indikator</th><th>Standar</th><th>Skala terendah</th><th>Skala tertinggi</th><th>Arah</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-    <tbody>{% for i in role.indicators %}{% set f = "fi" ~ i.id %}<tr>
-      <td>{{ i.name }}
-        <form id="{{ f }}" method="post" action="/setup/indicators">{{ csrf() }}<input type="hidden" name="indicator_id" value="{{ i.id }}"></form></td>
-      <td><input form="{{ f }}" name="target" value="{{ '' if i.target is none else (i.target|plain) }}" size="5" inputmode="decimal" placeholder="Belum ada" aria-label="Standar {{ i.name }}"></td>
-      <td><input form="{{ f }}" name="scale_min" value="{{ i.scale_min|plain }}" size="4" inputmode="decimal" aria-label="Skala terendah {{ i.name }}"></td>
-      <td><input form="{{ f }}" name="scale_max" value="{{ i.scale_max|plain }}" size="4" inputmode="decimal" aria-label="Skala tertinggi {{ i.name }}"></td>
-      <td><select form="{{ f }}" name="direction" aria-label="Arah {{ i.name }}"><option value="up" {{ 'selected' if i.direction == 'up' else '' }}>Makin tinggi makin baik</option><option value="down" {{ 'selected' if i.direction == 'down' else '' }}>Makin rendah makin baik</option></select></td>
-      <td><button form="{{ f }}" class="btn sm" type="submit">Simpan</button></td>
-    </tr>{% endfor %}</tbody></table>
-  {% else %}<div style="padding:var(--sp-5)">{{ empty("Belum ada indikator", "Indikator ditambahkan otomatis saat Anda mengunggah hasil 360, atau tambahkan manual di bawah.", None, None, "settings") }}</div>{% endif %}
-  </div>
-  <form method="post" action="/setup/indicators" class="card row">
-    {{ csrf() }}<input type="hidden" name="role_id" value="{{ role.id }}"><input type="hidden" name="direction" value="up">
-    <label style="flex:2 1 200px">Indikator baru <input name="name" placeholder="Mis. Ketelitian dokumen" required></label>
-    <label style="flex:0 1 110px">Standar <input name="target" size="5" placeholder="Opsional" inputmode="decimal"></label>
-    <label style="flex:0 1 110px">Skala terendah <input name="scale_min" value="1" size="4" inputmode="decimal"></label>
-    <label style="flex:0 1 110px">Skala tertinggi <input name="scale_max" value="5" size="4" inputmode="decimal"></label>
-    <button class="btn" type="submit">{{ icon('plus', 16) }}Tambah indikator</button>
-  </form>
-</section>
+
+  {% set ns.indicators =
+    ns.indicators + role.indicators|length %}
+
+  {% for i in role.indicators %}
+
+    {% if i.target is none %}
+
+      {% set ns.without_target =
+        ns.without_target + 1 %}
+
+    {% endif %}
+
+  {% endfor %}
+
 {% endfor %}
 
-<section class="section" aria-labelledby="h-jab">
-  <div class="section-head"><h2 id="h-jab">Tambah jabatan</h2><p>Karyawan baru masuk lewat <a href="/imports">unggahan hasil 360</a>.</p></div>
-  <form method="post" action="/setup/roles" class="card row">
-    {{ csrf() }}<label style="flex:1 1 260px">Nama jabatan <input name="name" placeholder="Mis. Supervisor Gudang" required></label>
-    <button class="btn" type="submit">{{ icon('plus', 16) }}Tambah jabatan</button>
+<style>
+
+.kk-setup-hero {
+  background:#08785E;
+  color:#fff;
+  border-radius:16px;
+  padding:25px;
+  margin-bottom:22px;
+}
+
+.kk-setup-hero-head {
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+
+.kk-setup-hero-icon {
+  width:48px;
+  height:48px;
+  display:grid;
+  place-items:center;
+  border-radius:12px;
+  background:#fff;
+  color:#08785E;
+}
+
+.kk-setup-hero h1 {
+  color:#fff;
+  margin:0 0 5px;
+  font-size:1.7rem;
+}
+
+.kk-setup-hero p {
+  color:#DDF2E8;
+  margin:12px 0 0;
+}
+
+.kk-setup-metrics {
+  display:grid;
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+  gap:14px;
+  margin-bottom:20px;
+}
+
+.kk-setup-metric {
+  padding:18px;
+}
+
+.kk-setup-metric-icon {
+  color:#08785E;
+  margin-bottom:8px;
+}
+
+.kk-setup-metric strong {
+  display:block;
+  font-size:1.8rem;
+  color:#08785E;
+  margin-bottom:4px;
+}
+
+.kk-setup-role {
+  margin:15px 0;
+}
+
+.kk-setup-role > summary {
+  cursor:pointer;
+  list-style:none;
+  padding:18px;
+  display:flex;
+  gap:12px;
+  align-items:center;
+  justify-content:space-between;
+}
+
+.kk-setup-role > summary::-webkit-details-marker {
+  display:none;
+}
+
+.kk-setup-role-title {
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+
+.kk-setup-role-title h2 {
+  margin:0 0 4px;
+  font-size:1rem;
+}
+
+.kk-setup-role-icon {
+  background:#E0F1E8;
+  color:#08785E;
+  border-radius:9px;
+  width:40px;
+  height:40px;
+  display:grid;
+  place-items:center;
+}
+
+.kk-setup-role[open] .kk-setup-chevron {
+  transform:rotate(180deg);
+}
+
+.kk-setup-content {
+  padding:0 18px 18px;
+}
+
+.kk-setup-content table {
+  font-size:.85rem;
+}
+
+.kk-setup-content td {
+  vertical-align:middle;
+}
+
+.kk-setup-content input {
+  max-width:100%;
+}
+
+.kk-setup-add {
+  margin-top:15px;
+  border-top:1px solid #DCE7E0;
+  padding-top:15px;
+}
+
+.kk-setup-add-grid {
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr;
+  gap:12px;
+}
+
+.kk-setup-add label {
+  font-size:.8rem;
+}
+
+.kk-setup-add input,
+.kk-setup-add select {
+  width:100%;
+}
+
+.kk-setup-actions {
+  display:flex;
+  justify-content:flex-end;
+  margin-top:14px;
+}
+
+.kk-setup-search {
+  margin:18px 0;
+}
+
+.kk-setup-search input {
+  width:100%;
+}
+
+.kk-setup-standards-note {
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  margin-bottom:18px;
+  padding:16px;
+}
+
+@media screen and (max-width:700px) {
+
+  .kk-setup-metrics {
+    grid-template-columns:1fr;
+  }
+
+  .kk-setup-add-grid {
+    grid-template-columns:1fr 1fr;
+  }
+
+}
+
+</style>
+
+<header class="kk-setup-hero">
+
+  <div class="kk-setup-hero-head">
+
+    <div class="kk-setup-hero-icon">
+      {{ icon('settings',26) }}
+    </div>
+
+    <div>
+
+      <h1>Pengaturan</h1>
+
+      <span class="small">
+        Konfigurasi standar penilaian kinerja
+      </span>
+
+    </div>
+
+  </div>
+
+  <p>
+
+    Kelola jabatan, indikator kinerja,
+    skala penilaian, dan standar
+    sesuai kebutuhan organisasi.
+
+  </p>
+
+</header>
+
+{% if error %}
+
+  {% call banner('error','Belum tersimpan') %}
+
+    {{ error }}
+
+  {% endcall %}
+
+{% endif %}
+
+<div class="kk-setup-metrics">
+
+  <div class="card kk-setup-metric">
+
+    <div class="kk-setup-metric-icon">
+
+      {{ icon('users',23) }}
+
+    </div>
+
+    <strong>{{ roles|length }}</strong>
+
+    <span class="muted small">
+
+      Jabatan terdaftar
+
+    </span>
+
+  </div>
+
+  <div class="card kk-setup-metric">
+
+    <div class="kk-setup-metric-icon">
+
+      {{ icon('bar-chart',23) }}
+
+    </div>
+
+    <strong>{{ ns.indicators }}</strong>
+
+    <span class="muted small">
+
+      Indikator kinerja
+
+    </span>
+
+  </div>
+
+  <div class="card kk-setup-metric">
+
+    <div class="kk-setup-metric-icon">
+
+      {{ icon('info',23) }}
+
+    </div>
+
+    <strong>{{ ns.without_target }}</strong>
+
+    <span class="muted small">
+
+      Standar belum ditetapkan
+
+    </span>
+
+  </div>
+
+</div>
+
+<div class="card kk-setup-standards-note">
+
+  <div style="color:#08785E">
+
+    {{ icon('info',22) }}
+
+  </div>
+
+  <div>
+
+    <strong>Bagaimana standar digunakan?</strong>
+
+    <p class="small muted">
+
+      Standar merupakan nilai acuan
+      yang ditetapkan organisasi.
+
+      Tanpa standar, sistem tidak
+      menyimpulkan apakah nilai kinerja
+      berada di bawah atau melampaui standar.
+
+    </p>
+
+    <p class="small muted">
+
+      Pastikan perubahan standar dan skala
+      sesuai kebijakan organisasi.
+
+      Perubahan dapat memengaruhi
+      interpretasi data penilaian
+      yang sudah tersimpan.
+
+    </p>
+
+  </div>
+
+</div>
+
+<div class="section-head">
+
+  <h2>Jabatan dan indikator kinerja</h2>
+
+  <p>
+    Pilih jabatan untuk meninjau
+    atau mengubah konfigurasi.
+  </p>
+
+</div>
+
+<div class="kk-setup-search">
+
+  <input id="kk-role-search"
+         type="search"
+         placeholder="Cari jabatan atau indikator...">
+
+</div>
+
+{% for role in roles %}
+
+<details class="card kk-setup-role"
+         data-role="{{ role.name|lower }}"
+         data-indicators="{% for i in role.indicators %}{{ i.name|lower }} {% endfor %}"
+         {% if loop.first or error %}open{% endif %}>
+
+  <summary>
+
+    <div class="kk-setup-role-title">
+
+      <div class="kk-setup-role-icon">
+
+        {{ icon('users',20) }}
+
+      </div>
+
+      <div>
+
+        <h2>{{ role.name }}</h2>
+
+        <span class="muted small">
+
+          {{ role.indicators|length }}
+          indikator ·
+          {{ role.people }} karyawan
+
+        </span>
+
+      </div>
+
+    </div>
+
+    <div class="kk-setup-chevron">
+
+      {{ icon('chevron-down',18) }}
+
+    </div>
+
+  </summary>
+
+  <div class="kk-setup-content">
+
+    {% if role.indicators %}
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th>Indikator</th>
+            <th>Standar</th>
+            <th>Skala minimum</th>
+            <th>Skala maksimum</th>
+            <th>Arah penilaian</th>
+            <th>Aksi</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          {% for i in role.indicators %}
+
+          {% set f = "fi" ~ i.id %}
+
+          <tr>
+
+            <td>
+
+              <strong>{{ i.name }}</strong>
+
+              {% if i.target is none %}
+
+                <div class="small muted">
+                  Standar belum tersedia
+                </div>
+
+              {% endif %}
+
+              <form id="{{ f }}"
+                    method="post"
+                    action="/setup/indicators">
+
+                {{ csrf() }}
+
+                <input type="hidden"
+                       name="indicator_id"
+                       value="{{ i.id }}">
+
+              </form>
+
+            </td>
+
+            <td>
+
+              <input form="{{ f }}"
+                     name="target"
+                     value="{{ '' if i.target is none else (i.target|plain) }}"
+                     size="5"
+                     inputmode="decimal"
+                     placeholder="Belum ada"
+                     aria-label="Standar {{ i.name }}">
+
+            </td>
+
+            <td>
+
+              <input form="{{ f }}"
+                     name="scale_min"
+                     value="{{ i.scale_min|plain }}"
+                     size="4"
+                     inputmode="decimal"
+                     aria-label="Skala minimum {{ i.name }}">
+
+            </td>
+
+            <td>
+
+              <input form="{{ f }}"
+                     name="scale_max"
+                     value="{{ i.scale_max|plain }}"
+                     size="4"
+                     inputmode="decimal"
+                     aria-label="Skala maksimum {{ i.name }}">
+
+            </td>
+
+            <td>
+
+              <select form="{{ f }}"
+                      name="direction"
+                      aria-label="Arah {{ i.name }}">
+
+                <option value="up"
+                  {{ 'selected' if i.direction == 'up' else '' }}>
+
+                  Makin tinggi makin baik
+
+                </option>
+
+                <option value="down"
+                  {{ 'selected' if i.direction == 'down' else '' }}>
+
+                  Makin rendah makin baik
+
+                </option>
+
+              </select>
+
+            </td>
+
+            <td>
+
+              <button form="{{ f }}"
+                      class="btn sm"
+                      type="submit">
+
+                Simpan
+
+              </button>
+
+            </td>
+
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    {% else %}
+
+      {{ empty(
+        "Belum ada indikator",
+        "Tambahkan indikator secara manual atau melalui unggahan hasil penilaian kinerja.",
+        None,
+        None,
+        "settings"
+      ) }}
+
+    {% endif %}
+
+    <details class="kk-setup-add">
+
+      <summary>
+
+        <strong>Tambah indikator baru</strong>
+
+      </summary>
+
+      <form method="post"
+            action="/setup/indicators"
+            style="margin-top:15px">
+
+        {{ csrf() }}
+
+        <input type="hidden"
+               name="role_id"
+               value="{{ role.id }}">
+
+        <div class="kk-setup-add-grid">
+
+          <label>
+
+            Nama indikator
+
+            <input name="name"
+                   placeholder="Mis. Ketelitian dokumen"
+                   required>
+
+          </label>
+
+          <label>
+
+            Standar
+
+            <input name="target"
+                   placeholder="Opsional"
+                   inputmode="decimal">
+
+          </label>
+
+          <label>
+
+            Skala minimum
+
+            <input name="scale_min"
+                   value="1"
+                   inputmode="decimal">
+
+          </label>
+
+          <label>
+
+            Skala maksimum
+
+            <input name="scale_max"
+                   value="5"
+                   inputmode="decimal">
+
+          </label>
+
+        </div>
+
+        <label style="display:block;
+                      margin-top:12px;
+                      max-width:320px">
+
+          Arah penilaian
+
+          <select name="direction">
+
+            <option value="up">
+
+              Makin tinggi makin baik
+
+            </option>
+
+            <option value="down">
+
+              Makin rendah makin baik
+
+            </option>
+
+          </select>
+
+        </label>
+
+        <div class="kk-setup-actions">
+
+          <button class="btn primary"
+                  type="submit">
+
+            {{ icon('plus',16) }}
+
+            Tambah indikator
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </details>
+
+  </div>
+
+</details>
+
+{% endfor %}
+
+<p id="kk-setup-empty"
+   class="muted small"
+   hidden>
+
+  Tidak ditemukan jabatan
+  atau indikator yang sesuai.
+
+</p>
+
+<section class="section">
+
+  <div class="section-head">
+
+    <h2>Tambah jabatan</h2>
+
+    <p>
+
+      Jabatan baru dapat ditambahkan
+      secara manual atau melalui
+
+      <a href="/imports">
+        unggahan hasil penilaian kinerja
+      </a>.
+
+    </p>
+
+  </div>
+
+  <form method="post"
+        action="/setup/roles"
+        class="card row">
+
+    {{ csrf() }}
+
+    <label style="flex:1 1 260px">
+
+      Nama jabatan
+
+      <input name="name"
+             placeholder="Mis. Backend Engineer"
+             required>
+
+    </label>
+
+    <button class="btn primary"
+            type="submit">
+
+      {{ icon('plus',16) }}
+
+      Tambah jabatan
+
+    </button>
+
   </form>
+
 </section>
+
+<script>
+
+(function(){
+
+  const search = document.getElementById(
+    "kk-role-search"
+  );
+
+  const cards = document.querySelectorAll(
+    ".kk-setup-role"
+  );
+
+  const empty = document.getElementById(
+    "kk-setup-empty"
+  );
+
+  if (!search) return;
+
+  search.addEventListener("input",function(){
+
+    const q = search.value.toLowerCase().trim();
+
+    let visible = 0;
+
+    cards.forEach(function(card){
+
+      const match = (
+        card.dataset.role + " " +
+        card.dataset.indicators
+      ).includes(q);
+
+      card.hidden = !match;
+
+      if(match){
+
+        visible++;
+
+        if(q) card.open = true;
+
+      }
+
+    });
+
+    empty.hidden = visible !== 0;
+
+  });
+
+})();
+
+</script>
+
 {% endblock %}
+

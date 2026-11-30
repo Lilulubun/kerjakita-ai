@@ -1,26 +1,742 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, severity_badge, badge, infotip, empty, banner with context %}
-{% block title %}Perlu ditinjau · KerjaKitaAI{% endblock %}
+{% block title %}Prioritas pengembangan · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header("Perlu ditinjau", needs_review ~ " dari " ~ people_count ~ " karyawan punya hal yang sebaiknya dibahas. Urutan dari yang paling mendesak.") %}{% endcall %}
-{% if error %}{% call banner('error', 'Penilaian belum tersimpan') %}{{ error }}{% endcall %}{% endif %}
 
-<section aria-labelledby="h-orang">
-  <div class="section-head"><h2 id="h-orang">Karyawan</h2><p>Tiap alasan berasal dari nilai dan umpan balik karyawan itu sendiri.</p></div>
+<style>
+
+.kk-priority-layout {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+
+.kk-priority-header {
+  margin-bottom:20px;
+}
+
+.kk-priority-header h1 {
+  font-size:1.8rem;
+  margin:0 0 8px;
+  letter-spacing:-.5px;
+}
+
+.kk-priority-card {
+  padding:20px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin:0;
+}
+
+.kk-priority-card.high {
+  border-top:3px solid #C24141;
+}
+
+.kk-priority-card.medium {
+  border-top:3px solid #C89A36;
+}
+
+.kk-priority-avatar {
+  background:var(--color-background-muted);
+  color:var(--color-text-accent);
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  font-weight:700;
+  flex-shrink:0;
+}
+
+.kk-priority-person {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.kk-priority-person h3 {
+  margin:0;
+  font-size:1.05rem;
+}
+
+.kk-priority-metrics {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+.kk-priority-metric {
+  background:var(--color-background-muted);
+  border-radius:10px;
+  padding:14px;
+}
+
+.kk-priority-metric strong {
+  font-size:1.7rem;
+  display:block;
+}
+
+.kk-priority-tags {
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+}
+
+.kk-priority-tag {
+  border:1px solid var(--color-border);
+  border-radius:6px;
+  padding:6px 10px;
+  font-size:.8rem;
+}
+
+.kk-priority-detail {
+  border-top:1px solid var(--color-border);
+  padding-top:12px;
+}
+
+.kk-priority-detail summary {
+  cursor:pointer;
+  color:var(--color-text-accent);
+  font-weight:600;
+}
+
+.kk-priority-actions {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:auto;
+}
+
+.kk-priority-actions .btn {
+  justify-content:center;
+  white-space:normal;
+  text-align:center;
+}
+
+.kk-priority-filters {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:20px 0;
+}
+
+.kk-priority-filters input {
+  flex:1;
+  min-width:180px;
+}
+
+.kk-priority-card[hidden] {
+  display:none !important;
+}
+
+@media screen and (max-width:1000px) {
+
+  .kk-priority-layout {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+
+/* kk-priority-compact-v2 */
+
+.kk-priority-header {
+  margin-bottom:16px;
+}
+
+.kk-priority-header ~ .grid .stat-card {
+  min-height:110px;
+  padding:16px 20px;
+  gap:6px;
+}
+
+.kk-priority-filters {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 240px;
+  gap:12px;
+  margin:14px 0;
+}
+
+.kk-priority-filters input,
+.kk-priority-filters select {
+  width:100%;
+  min-height:44px;
+  padding:10px 14px;
+  border:1px solid var(--color-border);
+  border-radius:9px;
+  background:var(--color-background-card);
+  color:var(--color-text-primary);
+  font:inherit;
+}
+
+.kk-priority-card {
+  padding:18px;
+  gap:10px;
+}
+
+.kk-priority-metric {
+  padding:10px 12px;
+}
+
+.kk-priority-metric strong {
+  font-size:1.35rem;
+}
+
+.kk-priority-tag {
+  background:var(--color-background-muted);
+  border:0;
+  padding:5px 9px;
+}
+
+.kk-priority-card > p {
+  display:none;
+}
+
+.kk-priority-actions {
+  margin-top:6px;
+  order:8;
+}
+
+.kk-priority-detail {
+  order:9;
+  padding-top:10px;
+}
+
+.kk-priority-card.high,
+.kk-priority-card.medium {
+  border-top-width:2px;
+}
+
+@media screen and (max-width:650px) {
+  .kk-priority-filters {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+
+
+
+.kk-priority-indicators-v3 .kk-below {
+  border-left:3px solid #C89A36;
+}
+
+.kk-priority-indicators-v3 .kk-unclear {
+  background:var(--color-background-card);
+  border:1px solid var(--color-border);
+}
+
+.kk-indicator-group {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+
+.kk-indicator-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:7px 0;
+  border-bottom:1px solid var(--color-border);
+}
+
+.kk-indicator-name {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:.87rem;
+}
+
+.kk-indicator-name .icon {
+  color:var(--color-text-accent);
+  flex-shrink:0;
+}
+
+.kk-indicator-score {
+  white-space:nowrap;
+  font-size:.85rem;
+  color:var(--color-text-secondary);
+}
+
+.kk-indicator-score strong {
+  color:var(--color-text-primary);
+}
+
+.kk-priority-filters select {
+  appearance:none;
+  -webkit-appearance:none;
+  min-height:44px;
+  padding:10px 14px;
+  border:1px solid var(--color-border);
+  border-radius:9px;
+  background:var(--color-background-card);
+}
+
+</style>
+
+<header class="kk-priority-header">
+
+  <h1>Prioritas pengembangan</h1>
+
+  <p class="muted">
+
+    Identifikasi kebutuhan peninjauan
+    dan tentukan langkah berikutnya.
+
+  </p>
+
+  <div class="row">
+
+    <a class="btn" href="#h-pola">
+      {{ icon('bar-chart',18) }}
+      Pola di tim
+    </a>
+
+    <a class="btn" href="#h-peta">
+      Peta prioritas
+    </a>
+
+    <a class="btn" href="/monitoring-center">
+      Monitoring &amp; evaluasi
+    </a>
+
+  </div>
+
+</header>
+
+{% if error %}
+
+  {% call banner(
+    'error',
+    'Penilaian belum tersimpan'
+  ) %}
+
+    {{ error }}
+
+  {% endcall %}
+
+{% endif %}
+
+{% set high = people_items
+   |selectattr('severity','equalto','high')
+   |list %}
+
+{% set medium = people_items
+   |selectattr('severity','equalto','medium')
+   |list %}
+
+<div class="grid cols-3">
+
+  <div class="card stat-card">
+
+    {{ icon('users',24) }}
+
+    <span class="stat">{{ needs_review }}</span>
+
+    <span class="stat-label">
+      Karyawan perlu ditinjau
+    </span>
+
+    <span class="muted small">
+      Dari {{ people_count }} karyawan
+    </span>
+
+  </div>
+
+  <div class="card stat-card tone-error">
+
+    {{ icon('alert-circle',24) }}
+
+    <span class="stat">{{ high|length }}</span>
+
+    <span class="stat-label">
+      Perlu ditinjau segera
+    </span>
+
+  </div>
+
+  <div class="card stat-card tone-warning">
+
+    {{ icon('alert-triangle',24) }}
+
+    <span class="stat">{{ medium|length }}</span>
+
+    <span class="stat-label">
+      Perlu perhatian
+    </span>
+
+  </div>
+
+</div>
+
+<section class="section"
+         aria-labelledby="h-orang">
+
+  <div class="section-head">
+
+    <h2 id="h-orang">
+      Karyawan yang perlu ditinjau
+    </h2>
+
+  </div>
+
+  <div class="kk-priority-filters">
+
+    <input type="search"
+           id="kk-priority-search"
+           aria-label="Cari karyawan"
+           placeholder="Cari nama karyawan...">
+
+    <select id="kk-priority-filter"
+            aria-label="Tingkat urgensi">
+
+      <option value="">
+        Semua tingkat urgensi
+      </option>
+
+      <option value="high">
+        Perlu ditinjau segera
+      </option>
+
+      <option value="medium">
+        Perlu perhatian
+      </option>
+
+      <option value="low">
+        Urgensi rendah
+      </option>
+
+    </select>
+
+  </div>
+
   {% if people_items %}
-  {% for item in people_items %}
-  <article class="card review-item {{ 'tone-error' if item.severity == 'high' else ('tone-warning' if item.severity == 'medium' else '') }}">
-    <div class="review-head"><span class="avatar" aria-hidden="true">{{ item.name[:1] }}</span><h3 style="margin:0"><a href="/employees/{{ item.person_id }}">{{ item.name }}</a></h3>{{ severity_badge(item.severity) }}<span class="sb-spacer"></span><a class="btn sm" href="/employees/{{ item.person_id }}">Buka profil{{ icon('chevron-right', 16) }}</a></div>
-    <ul class="reason-list">
-      {% for r in item.reasons[:3] %}<li><strong>{{ r.indicator }}</strong> — {{ r.reason|ptext }} {{ infotip(r.rule, "Aturan yang dipakai") }}</li>{% endfor %}
-    </ul>
-    {% if item.reasons|length > 3 %}<details><summary class="small muted">{{ item.reasons|length - 3 }} hal lainnya</summary>
-      <ul class="reason-list" style="margin-top:var(--sp-2)">{% for r in item.reasons[3:] %}<li><strong>{{ r.indicator }}</strong> — {{ r.reason|ptext }}</li>{% endfor %}</ul></details>{% endif %}
-    <p class="small" style="margin:0"><strong>Langkah pertama:</strong> {{ item.reasons[0].step }}</p>
-  </article>
+
+  <div class="kk-priority-layout">
+
+    {% for item in people_items %}
+
+      {% set indicators = item.reasons
+         |map(attribute='indicator')
+         |select
+         |unique
+         |list %}
+
+      <article class="card kk-priority-card {{ item.severity }}"
+               data-name="{{ item.name }}"
+               data-severity="{{ item.severity }}">
+
+        <div class="kk-priority-person">
+
+          <span class="kk-priority-avatar"
+                aria-hidden="true">
+
+            {% for part in item.name.split()[:2] %}
+              {{ part[:1] }}
+            {% endfor %}
+
+          </span>
+
+          <h3>
+
+            <a href="/employees/{{ item.person_id }}">
+
+              {{ item.name }}
+
+            </a>
+
+          </h3>
+
+          <span class="sb-spacer"></span>
+
+          {{ severity_badge(item.severity) }}
+
+        </div>
+
+        
+
+{% set ps = item.profile_summary %}
+
+<div class="kk-priority-metrics kk-priority-indicators-v3">
+
+  <div class="kk-priority-metric kk-below">
+
+    <strong>
+      {{ ps.below|length if ps.has_data else "—" }}
+    </strong>
+
+    <span class="muted small">
+      Indikator di bawah standar
+    </span>
+
+  </div>
+
+  <div class="kk-priority-metric kk-unclear">
+
+    <strong>
+      {{ ps.unclear|length if ps.has_data else "—" }}
+    </strong>
+
+    <span class="muted small">
+      Indikator perlu klarifikasi
+    </span>
+
+  </div>
+
+</div>
+
+{% if ps.cycle %}
+
+  <span class="muted small">
+    {{ ps.cycle|period }}
+  </span>
+
+{% endif %}
+
+{% if ps.below %}
+
+<div class="kk-indicator-group">
+
+  <strong class="small">
+    Indikasi area pengembangan
+  </strong>
+
+  {% for r in ps.below %}
+
+    <div class="kk-indicator-row">
+
+      <span class="kk-indicator-name">
+
+        {{ icon('alert-circle',16) }}
+        {{ r.indicator }}
+
+      </span>
+
+      <span class="kk-indicator-score">
+
+        <strong>{{ r.value|num }}</strong>
+        / {{ r.target|num }}
+
+      </span>
+
+    </div>
+
   {% endfor %}
-  {% else %}{{ empty("Tidak ada yang perlu ditinjau", "Semua karyawan sesuai standar, atau belum ada data yang cukup.", "/imports", "Unggah hasil 360", "check") }}{% endif %}
+
+  <span class="muted small">
+    Nilai aktual / standar
+  </span>
+
+</div>
+
+{% endif %}
+
+{% if ps.unclear %}
+
+<div class="kk-indicator-group">
+
+  <strong class="small">
+    Perlu klarifikasi
+  </strong>
+
+  {% for r in ps.unclear %}
+
+    <div class="kk-indicator-row">
+
+      <span class="kk-indicator-name">
+
+        {{ icon('chat',16) }}
+        {{ r.indicator }}
+
+      </span>
+
+      <span class="muted small">
+
+        {% if r.split %}
+
+          Perbedaan antarpenilai
+
+        {% elif r.target is none %}
+
+          Standar belum tersedia
+
+        {% else %}
+
+          Data belum memadai
+
+        {% endif %}
+
+      </span>
+
+    </div>
+
+  {% endfor %}
+
+</div>
+
+{% endif %}
+
+{% if not ps.has_data %}
+
+  <span class="muted small">
+    Data penilaian belum tersedia.
+  </span>
+
+{% elif not ps.below and not ps.unclear %}
+
+  <span class="muted small">
+    Tidak ditemukan kesenjangan pada indikator
+    yang dapat dibandingkan saat ini.
+    Tinjau alasan lainnya pada detail analisis.
+  </span>
+
+{% endif %}
+
+<details class="kk-priority-detail">
+
+          <summary>
+            Lihat dasar analisis lengkap
+          </summary>
+
+          <ul class="reason-list">
+
+            {% for r in item.reasons %}
+
+              <li>
+
+                <strong>{{ r.indicator }}</strong>
+
+                — {{ r.reason|ptext }}
+
+                {{ infotip(
+                  r.rule,
+                  "Aturan yang dipakai"
+                ) }}
+
+              </li>
+
+            {% endfor %}
+
+          </ul>
+
+          {% if item.reasons %}
+
+            <h4>Langkah pertama</h4>
+
+            <p class="small">
+
+              {{ item.reasons[0].step }}
+
+            </p>
+
+          {% endif %}
+
+        </details>
+
+        <div class="kk-priority-actions">
+
+          <a class="btn primary"
+             href="/employees/{{ item.person_id }}">
+
+            {{ icon('users',17) }}
+            Tinjau kinerja
+
+          </a>
+
+          <a class="btn"
+             href="/employees/{{ item.person_id }}/plan">
+
+            {{ icon('plan',17) }}
+            Lihat IDP
+
+          </a>
+
+        </div>
+
+      </article>
+
+    {% endfor %}
+
+  </div>
+
+  <p id="kk-priority-empty"
+     class="muted"
+     hidden>
+
+    Tidak ditemukan karyawan yang sesuai.
+
+  </p>
+
+  {% else %}
+
+    {{ empty(
+      "Tidak ada yang perlu ditinjau",
+      "Belum ditemukan temuan yang memerlukan peninjauan.",
+      "/imports",
+      "Unggah hasil penilaian kinerja",
+      "check"
+    ) }}
+
+  {% endif %}
+
 </section>
+
+<script>
+
+(function () {
+
+  const search = document.getElementById(
+    "kk-priority-search"
+  );
+
+  const filter = document.getElementById(
+    "kk-priority-filter"
+  );
+
+  const cards = document.querySelectorAll(
+    ".kk-priority-card"
+  );
+
+  function update() {
+
+    const term = search.value
+      .toLowerCase().trim();
+
+    const level = filter.value;
+
+    let count = 0;
+
+    cards.forEach(function(card) {
+
+      const matchName = card.dataset.name
+        .toLowerCase().includes(term);
+
+      const matchLevel = !level
+        || card.dataset.severity === level;
+
+      card.hidden = !(matchName && matchLevel);
+
+      if (!card.hidden) count++;
+
+    });
+
+    const empty = document.getElementById(
+      "kk-priority-empty"
+    );
+
+    if (empty) empty.hidden = count !== 0;
+
+  }
+
+  search.addEventListener("input",update);
+
+  filter.addEventListener("change",update);
+
+})();
+
+</script>
 
 <section class="section" aria-labelledby="h-pola">
   <div class="section-head"><h2 id="h-pola">Pola di tim</h2><p>Tema yang muncul pada beberapa orang. Nilai dampak dan kesiapan bila Anda ingin memprioritaskan.</p></div>

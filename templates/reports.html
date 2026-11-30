@@ -3,8 +3,8 @@
 {% from "partials/chart.html" import chart with context %}
 {% block title %}Laporan · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header("Laporan", "Gambaran seluruh tim. Ini bahan diskusi, bukan keputusan.") %}
-  <a class="btn primary" href="/reports/print?kind=org">{{ icon('print', 18) }}Cetak gambaran tim</a>
+{% call page_header("Pengembangan organisasi", "Gambaran kompetensi dan perkembangan kinerja organisasi.") %}
+  <a class="btn primary" href="/reports/print?kind=org">{{ icon('print', 18) }}Cetak laporan organisasi</a>
 {% endcall %}
 {% set active = "org" %}{% include "partials/report_tabs.html" %}
 <div class="grid cols-3">
@@ -23,10 +23,10 @@
 </section>
 <section class="section" aria-labelledby="h-tren">
   <div class="section-head"><h2 id="h-tren">Perkembangan nilai</h2></div>
-  <div class="card">{% call chart(trend_spec, "Perkembangan nilai tiap kompetensi", "Titik menunjukkan nilai rata-rata tim pada tiap periode.") %}{% set table = trend_table %}{% include "partials/trend_table.html" %}{% endcall %}</div>
+  <div class="card">{% call chart(trend_spec, "Perkembangan nilai per indikator kinerja", "Titik menunjukkan nilai rata-rata tim pada tiap periode.") %}{% set table = trend_table %}{% include "partials/trend_table.html" %}{% endcall %}</div>
 </section>
 {% else %}
-<section class="section">{{ empty("Belum ada data penilaian", "Gambaran tim muncul setelah hasil 360 diunggah dan disetujui.", "/imports", "Unggah hasil 360", "upload") }}</section>
+<section class="section">{{ empty("Belum ada data penilaian", "Gambaran tim muncul setelah hasil 360 diunggah dan disetujui.", "/imports", "Unggah hasil penilaian kinerja", "upload") }}</section>
 {% endif %}
 <p class="guard section">Agregat tidak menampilkan kelompok yang kecil sampai identitas seseorang bisa ditebak.</p>
 {% endblock %}

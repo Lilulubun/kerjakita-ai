@@ -1,45 +1,390 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, page_header, badge, empty, banner, stepper, csrf with context %}
-{% block title %}Unggah hasil 360 · KerjaKitaAI{% endblock %}
+{% block title %}Unggah hasil penilaian kinerja · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header("Unggah hasil 360", "Unggah file Excel hasil penilaian 360 Anda. Tidak perlu menyiapkan format khusus: sistem membaca kolom dari file Anda dan meminta persetujuan Anda sebelum memasukkan apa pun.") %}
-  <a class="btn" href="/imports/template">{{ icon('download', 18) }}Unduh contoh Excel</a>
-{% endcall %}
-{{ stepper(["Unggah file", "Cek kolom", "Tinjau perubahan", "Selesai"], 1) }}
-{% if error %}{% call banner('error', 'File belum bisa dibaca') %}{{ error }} Periksa file lalu coba lagi.{% endcall %}{% endif %}
 
-<section class="card" aria-labelledby="h-unggah">
-  <h2 id="h-unggah">1. Pilih file Excel</h2>
-  <form method="post" action="/imports" enctype="multipart/form-data" class="stack">
-    {{ csrf() }}
-    <div class="dropzone">
-      {{ icon('upload', 32) }}
-      <p style="margin:var(--sp-2) 0"><strong>Tarik file ke sini</strong> atau pilih dari komputer</p>
-      <p class="muted small" data-file-name>Format .xlsx. Kolom, skala, dan standar dibaca dari file Anda.</p>
-      <input type="file" name="file" accept=".xlsx" required aria-label="File Excel hasil 360">
+<style>
+
+.kk-upload-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:16px;
+  margin-bottom:22px;
+}
+
+.kk-upload-header h1 {
+  font-size:1.8rem;
+  letter-spacing:-.5px;
+  margin:0 0 8px;
+}
+
+.kk-upload-layout {
+  display:grid;
+  grid-template-columns:
+    minmax(0,1.4fr) minmax(260px,1fr);
+  gap:20px;
+  align-items:start;
+  margin-top:22px;
+}
+
+.kk-upload-box {
+  border:2px dashed var(--color-border-emphasized);
+  background:var(--color-background-muted);
+  border-radius:14px;
+  padding:32px 18px;
+  text-align:center;
+  margin:20px 0;
+}
+
+.kk-upload-box .icon {
+  color:var(--color-text-accent);
+}
+
+.kk-upload-box h3 {
+  margin:14px 0 5px;
+}
+
+.kk-file-picker {
+  max-width:100%;
+  margin:16px auto;
+}
+
+.kk-upload-guide {
+  padding:22px;
+}
+
+.kk-guide-item {
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:13px 0;
+  border-bottom:1px solid var(--color-border);
+}
+
+.kk-guide-item:last-child {
+  border-bottom:0;
+}
+
+.kk-guide-item .icon {
+  flex-shrink:0;
+  color:var(--color-text-accent);
+}
+
+.kk-guide-item p {
+  margin:4px 0 0;
+  line-height:1.5;
+}
+
+.kk-upload-note {
+  border-left:3px solid #08785E;
+  padding:12px 16px;
+  margin:18px 0;
+}
+
+@media screen and (max-width:950px) {
+
+  .kk-upload-layout {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+</style>
+
+<header class="kk-upload-header">
+
+  <div>
+
+    <h1>Unggah hasil penilaian kinerja</h1>
+
+    <p class="muted">
+
+      Gunakan hasil penilaian yang sudah
+      dimiliki organisasi Anda.
+
+    </p>
+
+  </div>
+
+  <a class="btn"
+     href="/imports/template">
+
+    {{ icon('download',18) }}
+    Unduh contoh Excel
+
+  </a>
+
+</header>
+
+{{ stepper([
+  "Unggah file",
+  "Cek kolom",
+  "Tinjau data",
+  "Selesai"
+],1) }}
+
+{% if error %}
+
+  {% call banner(
+    'error',
+    'File belum bisa dibaca'
+  ) %}
+
+    {{ error }}
+    Periksa file lalu coba lagi.
+
+  {% endcall %}
+
+{% endif %}
+
+<div class="kk-upload-layout">
+
+  <section class="card"
+           aria-labelledby="h-unggah">
+
+    <h2 id="h-unggah">
+      Unggah file penilaian
+    </h2>
+
+    <p class="muted small">
+
+      Sistem akan membaca struktur data
+      dan meminta Anda memeriksanya sebelum
+      hasil penilaian dimasukkan.
+
+    </p>
+
+    <form method="post"
+          action="/imports"
+          enctype="multipart/form-data"
+          class="stack">
+
+      {{ csrf() }}
+
+      <div class="kk-upload-box">
+
+        {{ icon('upload',36) }}
+
+        <h3>Pilih file Excel Anda</h3>
+
+        <p class="muted small">
+
+          Format yang didukung: .xlsx
+
+        </p>
+
+        <div class="kk-file-picker">
+
+          <input type="file"
+                 name="file"
+                 accept=".xlsx"
+                 required
+                 aria-label="File hasil penilaian kinerja">
+
+        </div>
+
+      </div>
+
+      <button class="btn primary block"
+              type="submit">
+
+        Lanjut ke pemeriksaan data
+        {{ icon('chevron-right',18) }}
+
+      </button>
+
+    </form>
+
+    <div class="kk-upload-note">
+
+      <strong class="small">
+        Data belum langsung dimasukkan
+      </strong>
+
+      <p class="muted small">
+
+        Anda dapat memeriksa kolom, skala,
+        standar, dan data yang bermasalah
+        sebelum memberikan persetujuan.
+
+      </p>
+
     </div>
-    <div><button class="btn primary" type="submit">Lanjut: cek kolom</button></div>
-  </form>
-  <details style="margin-top:var(--sp-4)"><summary>File seperti apa yang bisa dibaca?</summary>
-    <ul class="reason-list muted" style="margin-top:var(--sp-2)">
-      <li>Satu baris untuk tiap penilaian: nama karyawan, jabatan, periode, peran penilai (atasan, rekan, bawahan, diri sendiri), umpan balik tertulis, dan nilai tiap indikator.</li>
-      <li>Nama kolom bebas, misalnya “Nama Karyawan”, “Posisi”, “Semester”, “Komentar”. Kolom berisi angka dibaca sebagai indikator.</li>
-      <li>Skala boleh apa saja, misalnya 1–10 atau 0–100. Tulis di judul kolom: “Komunikasi (1-10)”.</li>
-      <li>Standar (target) boleh berupa baris “Target”, kolom “Target …”, atau sheet bernama “Standar”.</li>
-      <li>Tanpa umpan balik tertulis, sistem hanya membaca angka dan tidak bisa merangkum alasan di baliknya.</li>
-    </ul></details>
-</section>
+
+  </section>
+
+  <aside class="card kk-upload-guide">
+
+    <h2>Data yang perlu disiapkan</h2>
+
+    <div class="kk-guide-item">
+
+      {{ icon('users',21) }}
+
+      <div>
+
+        <strong>Identitas karyawan</strong>
+
+        <p class="muted small">
+
+          Nama, jabatan, dan periode penilaian.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="kk-guide-item">
+
+      {{ icon('users',21) }}
+
+      <div>
+
+        <strong>Sumber penilaian</strong>
+
+        <p class="muted small">
+
+          Atasan, rekan kerja, diri sendiri,
+          atau bawahan sesuai data organisasi.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="kk-guide-item">
+
+      {{ icon('bar-chart',21) }}
+
+      <div>
+
+        <strong>Hasil penilaian</strong>
+
+        <p class="muted small">
+
+          Nama indikator dan nilai kinerja.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="kk-guide-item">
+
+      {{ icon('plan',21) }}
+
+      <div>
+
+        <strong>Skala dan standar</strong>
+
+        <p class="muted small">
+
+          Rentang skala dan standar organisasi.
+          Tanpa standar, kesenjangan belum
+          dapat ditentukan.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="kk-guide-item">
+
+      {{ icon('chat',21) }}
+
+      <div>
+
+        <strong>Umpan balik tertulis</strong>
+
+        <p class="muted small">
+
+          Isi bila tersedia. Tanpa umpan balik,
+          analisis penyebab memerlukan bukti lain.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <details style="margin-top:18px">
+
+      <summary>Ketentuan format Excel</summary>
+
+      <ul class="reason-list muted small">
+
+        <li>
+          Satu baris untuk satu penilaian.
+        </li>
+
+        <li>
+          Nama kolom dapat disesuaikan.
+        </li>
+
+        <li>
+          Sediakan kolom umpan balik.
+          Isinya boleh kosong jika tidak tersedia.
+        </li>
+
+        <li>
+          Tuliskan rentang skala pada judul kolom,
+          misalnya Komunikasi (1-5).
+        </li>
+
+        <li>
+          Standar dapat ditulis pada baris Target,
+          kolom target atau sheet Standar.
+        </li>
+
+        <li>
+          Gunakan indikator dengan arah
+          nilai lebih tinggi berarti lebih baik.
+        </li>
+
+      </ul>
+
+    </details>
+
+    <a class="btn block"
+       style="margin-top:18px"
+       href="/imports/template">
+
+      {{ icon('download',18) }}
+      Lihat contoh format Excel
+
+    </a>
+
+  </aside>
+
+</div>
 
 <section class="section" aria-labelledby="h-riwayat">
   <div class="section-head"><h2 id="h-riwayat">Riwayat unggahan</h2></div>
   {% if imports %}
   <div class="card flush table-wrap"><table class="table-cards">
-    <thead><tr><th>File</th><th>Status</th><th class="num">Baris</th><th>Diunggah</th></tr></thead>
+    <thead><tr><th>File</th><th>Status</th><th class="num">Baris</th><th>Diunggah</th><th>Tindakan</th></tr></thead>
     <tbody>{% for i in imports %}<tr>
       <td data-label="File"><a href="/imports/{{ i.id }}">{{ i.filename }}</a></td>
       <td data-label="Status">{{ badge(i.status|status_label, 'success' if i.status == 'approved' else ('error' if i.status == 'rejected' else 'warning')) }}</td>
       <td class="num" data-label="Baris">{{ i.row_count }}</td>
       <td data-label="Diunggah">{{ i.created_at|date }}</td>
+    <td data-label="Tindakan">
+      <a class="btn sm"
+         href="/imports/{{ i.id }}">
+        {% if i.status == 'staging' %}
+          Lanjutkan pemeriksaan
+        {% else %}
+          Lihat hasil unggahan
+        {% endif %}
+      </a>
+    </td>
+    
     </tr>{% endfor %}</tbody></table></div>
   {% else %}{{ empty("Belum ada unggahan", "Hasil unggahan pertama Anda akan tampil di sini.", None, None, "upload") }}{% endif %}
 </section>

@@ -2,13 +2,304 @@
 {% from "partials/ui.html" import icon, page_header, badge, progress as progress_bar, empty with context %}
 {% block title %}{{ program.title }} · KerjaKitaAI{% endblock %}
 {% block content %}
-{% call page_header(program.title, (program.goal or "Program pengembangan."), [("Rencana pengembangan", "/plans"), (program.title, None)]) %}
+
+<style>
+
+.kk-program-hero {
+  background:linear-gradient(115deg,#065B46,#08785E);
+  color:white;
+  padding:28px;
+  border-radius:18px;
+  margin:18px 0 22px;
+}
+
+.kk-program-hero h1 {
+  color:white;
+  margin:12px 0;
+  font-size:1.8rem;
+}
+
+.kk-program-hero p {
+  color:#DDF2E8;
+}
+
+.kk-program-hero .btn {
+  background:white;
+  color:#065B46;
+  border-color:white;
+}
+
+.kk-program-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  margin:18px 0;
+}
+
+.kk-program-metric {
+  background:var(--color-background-muted);
+  border-radius:12px;
+  padding:20px;
+}
+
+.kk-program-metric strong {
+  display:block;
+  font-size:1.25rem;
+  margin-top:8px;
+}
+
+.kk-task-draft {
+  padding:18px;
+  border:1px solid var(--color-border);
+  border-radius:12px;
+  margin:12px 0;
+}
+
+.kk-task-draft h3 {
+  color:var(--color-text-accent);
+  margin:0 0 16px;
+}
+
+.kk-program-context h3 {
+  margin-top:20px;
+}
+
+@media screen and (max-width:800px) {
+
+  .kk-program-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+</style>
+
+<nav class="crumbs">
+
+  <a href="/plans">Rencana pengembangan</a>
+
+  {{ icon('chevron-right',14) }}
+
+  Detail program
+
+</nav>
+
+<header class="kk-program-hero">
+
+  <p class="small">
+    KERJAKITAAI · PROGRAM PENGEMBANGAN
+  </p>
+
+  <h1>{{ program.title }}</h1>
+
+  <p>
+
+    {% for p in participants %}
+
+      {{ p.name }} · {{ p.role_name }}
+
+    {% endfor %}
+
+  </p>
+
+  <p>
+    {{ program.method or "" }}
+    · {{ program.starts_on|date }}
+    sampai {{ program.ends_on|date }}
+  </p>
+
   {{ badge(program.status|status_label) }}
-{% endcall %}
-<p class="muted">{% if program.method %}{{ program.method }}{% endif %}{% if program.cycle_label %} · {{ program.cycle_label|period }}{% endif %}{% if program.starts_on %} · {{ program.starts_on|date }} sampai {{ program.ends_on|date }}{% endif %}</p>
-{% if program.success_indicator %}<p><strong>Tanda berhasil:</strong> {{ program.success_indicator }}</p>{% endif %}
+
+  <div class="row" style="margin-top:20px">
+
+    {% if participants|length == 1 %}
+
+      <a class="btn"
+         href="/employees/{{ participants[0].id }}/plan">
+
+        {{ icon('arrow-left',18) }}
+        Rencana individu
+
+      </a>
+
+    {% endif %}
+
+    <a class="btn" href="/plans">
+      Ringkasan tim
+    </a>
+
+  </div>
+
+
+
+<div class="row"
+     style="margin-top:16px;flex-wrap:wrap">
+
+  {% if idp_context and program.status == 'Draf' %}
+
+    <a class="btn" href="#usulan-aktivitas">
+
+      {{ icon('plan',18) }}
+      Tinjau aktivitas
+
+    </a>
+
+  {% else %}
+
+    <a class="btn" href="#monitoring-aktivitas">
+
+      {{ icon('plan',18) }}
+      Pantau aktivitas
+
+    </a>
+
+  {% endif %}
+
+  {% if idp_context %}
+
+    <a class="btn" href="#evaluasi-hasil">
+
+      {{ icon('bar-chart',18) }}
+      Evaluasi hasil
+
+    </a>
+
+  {% endif %}
+
+  <a class="btn" href="/monitoring-center">
+
+    Semua program
+
+  </a>
+
+</div>
+
+</header>
+
+{% if idp_context %}
+
+<section class="card kk-program-context">
+
+  <h2>Rencana pengembangan</h2>
+
+  <div class="kk-program-grid">
+
+    <div>
+
+      <span class="muted small">
+        Area pengembangan
+      </span>
+
+      <p><strong>{{ idp_context.indicator }}</strong></p>
+
+    </div>
+
+    <div>
+
+      <span class="muted small">
+        Metode
+      </span>
+
+      <p><strong>{{ program.method }}</strong></p>
+
+    </div>
+
+    <div>
+
+      <span class="muted small">
+        Penyebab menurut klarifikasi HR
+      </span>
+
+      <p>{{ idp_context.cause }}</p>
+
+    </div>
+
+    <div>
+
+      <span class="muted small">
+        Penanggung jawab
+      </span>
+
+      <p>{{ idp_context.owner }}</p>
+
+    </div>
+
+  </div>
+
+  <h3>Tujuan pengembangan</h3>
+
+  <p>{{ idp_context.goal }}</p>
+
+  <h3>Indikator keberhasilan</h3>
+
+  <p>{{ idp_context.measure }}</p>
+
+  <div class="kk-program-grid">
+
+    <div class="kk-program-metric">
+
+      <span class="muted small">
+        Baseline
+      </span>
+
+      <strong>{{ idp_context.baseline }}</strong>
+
+    </div>
+
+    <div class="kk-program-metric">
+
+      <span class="muted small">
+        Target
+      </span>
+
+      <strong style="color:var(--color-text-accent)">
+        {{ idp_context.target }}
+      </strong>
+
+    </div>
+
+  </div>
+
+  <h3>Dukungan organisasi</h3>
+
+  <p>{{ idp_context.support }}</p>
+
+  <details>
+
+    <summary>Dasar hasil klarifikasi</summary>
+
+    <p>{{ idp_context.confirmation.note }}</p>
+
+    <a href="/decisions">
+      Lihat catatan keputusan
+    </a>
+
+  </details>
+
+</section>
+
+{% else %}
+
+<section class="card">
+
+  <h2>Tujuan program</h2>
+
+  <p>{{ program.goal or "Belum tersedia." }}</p>
+
+  {% if program.success_indicator %}
+
+    <h3>Indikator keberhasilan</h3>
+
+    <p>{{ program.success_indicator }}</p>
+
+  {% endif %}
+
+</section>
+
+{% endif %}
+
 <div class="grid cols-3">
-  <div class="card stat-card"><span class="stat-label">Progres pelaksanaan</span><span class="stat">{{ progress|percent }}</span><span class="muted small">hanya aktivitas yang sudah diverifikasi</span></div>
+  <div class="card stat-card"><span class="stat-label">Progres pelaksanaan</span><span class="stat">{{ progress|percent if progress is not none else "—" }}</span><span class="muted small">hanya aktivitas yang sudah diverifikasi</span></div>
   <div class="card stat-card"><span class="stat-label">Peserta</span><span class="stat">{{ participants|length }}</span><span class="muted small">orang</span></div>
   <div class="card stat-card"><span class="stat-label">Aktivitas</span><span class="stat">{{ activities|length }}</span><span class="muted small">dalam program ini</span></div>
 </div>
@@ -16,14 +307,657 @@
   {% if participants %}<div class="card"><ul class="list">{% for p in participants %}<li><a href="/employees/{{ p.id }}">{{ p.name }}</a> <span class="muted">· {{ p.role_name }}</span></li>{% endfor %}</ul></div>
   {% else %}{{ empty("Belum ada peserta", None, None, None, "users") }}{% endif %}
 </section>
-<section class="section"><div class="section-head"><h2>Aktivitas</h2></div>
+
+
+{% if idp_context
+   and program.status == "Draf"
+   and not activities
+   and suggested_activities %}
+
+<section class="card section" id="usulan-aktivitas">
+
+  <h2>Usulan aktivitas pengembangan</h2>
+
+  <p class="muted small">
+    Usulan berbasis tahapan program.
+    HR dapat menyesuaikan aktivitas,
+    tenggat dan bukti yang diperlukan.
+    Aktivitas belum masuk monitoring.
+  </p>
+
+  <form method="post"
+        class="stack"
+        action="/programs/{{ program.id }}/approve-idp">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ request.session.get('csrf','') }}">
+
+    {% for task in suggested_activities %}
+
+    <div class="kk-task-draft">
+
+      <h3>Aktivitas {{ loop.index }}</h3>
+
+      <label>
+
+        Nama aktivitas
+
+        <textarea name="items"
+                  rows="2"
+                  required>{{ task.item }}</textarea>
+
+      </label>
+
+      <label>
+
+        Tenggat
+
+        <input type="date"
+               name="due_dates"
+               value="{{ task.due_on }}"
+               min="{{ program.starts_on }}"
+               max="{{ program.ends_on }}"
+               required>
+
+      </label>
+
+      <label>
+
+        Bukti yang harus tersedia
+
+        <textarea name="expected_evidence"
+                  rows="2"
+                  required>{{ task.expected_evidence }}</textarea>
+
+      </label>
+
+    </div>
+
+    {% endfor %}
+
+    <label>
+
+      Dasar persetujuan HR
+
+      <textarea name="approval_note"
+                rows="3"
+                required
+                placeholder="Tuliskan dasar kesepakatan program bersama karyawan dan atasan..."></textarea>
+
+    </label>
+
+    <p class="muted small">
+      Persetujuan akan menyimpan seluruh aktivitas
+      dan mengubah status program menjadi disetujui.
+      Progres awal adalah 0% karena belum ada
+      aktivitas yang selesai dan terverifikasi.
+    </p>
+
+    <button class="btn primary"
+            type="submit">
+
+      {{ icon('check',18) }}
+      Setujui program dan aktivitas
+
+    </button>
+
+  </form>
+
+</section>
+
+{% endif %}
+
+
+
+<style>
+
+.kk-monitoring-grid {
+  display:grid;
+  grid-template-columns:180px minmax(0,1fr);
+  gap:28px;
+  align-items:center;
+  margin:20px 0;
+}
+
+.kk-monitoring-ring {
+  width:150px;
+  height:150px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  margin:auto;
+}
+
+.kk-monitoring-ring-inner {
+  width:124px;
+  height:124px;
+  background:var(--color-background-card);
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:2rem;
+  font-weight:700;
+}
+
+.kk-monitoring-status {
+  display:flex;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid var(--color-border);
+}
+
+.kk-monitoring-task {
+  border:1px solid var(--color-border);
+  border-radius:12px;
+  padding:18px;
+  margin:14px 0;
+}
+
+.kk-monitoring-task summary {
+  color:var(--color-text-accent);
+  cursor:pointer;
+  font-weight:600;
+}
+
+.kk-evaluation-bar {
+  height:12px;
+  background:var(--color-background-muted);
+  border-radius:8px;
+  overflow:hidden;
+  margin:8px 0 20px;
+}
+
+.kk-evaluation-bar span {
+  height:100%;
+  display:block;
+  border-radius:8px;
+}
+
+.kk-monitoring-task details {
+  margin-top:15px;
+}
+
+@media screen and (max-width:650px) {
+
+  .kk-monitoring-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+</style>
+
+{% if idp_context and idp_monitoring %}
+
+<section class="card section kk-monitoring-section" id="monitoring-aktivitas" style="scroll-margin-top:20px">
+
+  <h2>Monitoring pelaksanaan program</h2>
+
+  {% set m = idp_monitoring %}
+
+  <div class="kk-monitoring-grid">
+
+    <div class="kk-monitoring-ring"
+         style="background:conic-gradient(
+           #08785E {{ m.progress or 0 }}%,
+           #DDF2E8 0)">
+
+      <div class="kk-monitoring-ring-inner">
+
+        {{ m.progress|percent
+           if m.progress is not none
+           else "—" }}
+
+      </div>
+
+    </div>
+
+    <div>
+
+      <h3>Progres pelaksanaan</h3>
+
+      <p class="muted small">
+        {{ m.verified }} dari {{ m.total }}
+        aktivitas selesai dan terverifikasi.
+      </p>
+
+      {% for label,count in m.counts.items() %}
+
+        <div class="kk-monitoring-status">
+
+          <span>{{ label|capitalize }}</span>
+
+          <strong>{{ count }}</strong>
+
+        </div>
+
+      {% endfor %}
+
+    </div>
+
+  </div>
+
+  <p class="muted small">
+    Aktivitas dibatalkan tidak masuk penyebut.
+    Progres bukan ukuran langsung keberhasilan
+    pengembangan.
+  </p>
+
+  {% for a in activities %}
+
+    <article class="kk-monitoring-task">
+
+      <div class="row"
+           style="justify-content:space-between">
+
+        <h3>{{ a.item }}</h3>
+
+        {{ badge(
+          a.activity_status|status_label,
+          "success"
+          if a.activity_status
+          == "selesai terverifikasi"
+          else "neutral"
+        ) }}
+
+      </div>
+
+      <p class="muted small">
+        Tenggat: {{ a.due_on|date }}
+      </p>
+
+      {% if a.expected_evidence %}
+
+        <strong class="small">
+          Bukti yang diperlukan
+        </strong>
+
+        <p>{{ a.expected_evidence }}</p>
+
+      {% endif %}
+
+      {% if a.verified_at %}
+
+        <p class="muted small">
+
+          Diverifikasi oleh {{ a.verified_by }}
+          · {{ a.verified_at|date }}
+
+        </p>
+
+      {% endif %}
+
+      {% if a.evidence_notes %}
+
+        <details>
+
+          <summary>Riwayat catatan bukti</summary>
+
+          {% for e in a.evidence_notes %}
+
+            <p>{{ e.note }}</p>
+
+            <p class="muted small">
+              {{ e.created_by }}
+              · {{ e.created_at|date }}
+            </p>
+
+          {% endfor %}
+
+        </details>
+
+      {% endif %}
+
+      <details>
+
+        <summary>Perbarui status aktivitas</summary>
+
+        <form method="post"
+              class="stack"
+              action="/plans/{{ a.id }}/activity"
+              style="margin-top:15px">
+
+          <input type="hidden"
+                 name="csrf_token"
+                 value="{{ request.session.get('csrf','') }}">
+
+          <input type="hidden"
+                 name="next"
+                 value="/programs/{{ program.id }}">
+
+          <label>
+
+            Status aktivitas
+
+            <select name="activity_status">
+
+              {% for status in [
+                  "belum dimulai",
+                  "berjalan",
+                  "selesai menunggu verifikasi",
+                  "selesai terverifikasi",
+                  "dibatalkan"
+              ] %}
+
+                <option value="{{ status }}"
+                  {% if status == a.activity_status %}
+                  selected
+                  {% endif %}>
+
+                  {{ status|capitalize }}
+
+                </option>
+
+              {% endfor %}
+
+            </select>
+
+          </label>
+
+          <label>
+
+            Catatan pelaksanaan atau verifikasi
+
+            <textarea name="note"
+                      rows="3"
+                      required
+                      placeholder="Tuliskan hasil pekerjaan, bukti yang diperiksa, atau alasan perubahan status..."></textarea>
+
+          </label>
+
+          <p class="muted small">
+            Pilih selesai terverifikasi hanya
+            setelah bukti diperiksa.
+          </p>
+
+          <button class="btn primary"
+                  type="submit">
+
+            Simpan status aktivitas
+
+          </button>
+
+        </form>
+
+      </details>
+
+    </article>
+
+  {% endfor %}
+
+</section>
+
+<section class="card section" id="evaluasi-hasil" style="scroll-margin-top:20px">
+
+  <h2>Evaluasi hasil pengembangan</h2>
+
+  <p>{{ idp_context.measure }}</p>
+
+  {% if m.supported %}
+
+    {% for label,value,color in [
+      ("Baseline",m.baseline,"#94A3B8"),
+      ("Target",m.target,"#08785E")
+    ] %}
+
+      <div class="row"
+           style="justify-content:space-between">
+
+        <strong>{{ label }}</strong>
+
+        <strong>{{ value|num }}%</strong>
+
+      </div>
+
+      <div class="kk-evaluation-bar">
+
+        <span style="
+          width:{{ value }}%;
+          background:{{ color }}">
+        </span>
+
+      </div>
+
+    {% endfor %}
+
+    {% if m.latest %}
+
+      <div class="row"
+           style="justify-content:space-between">
+
+        <strong>Realisasi</strong>
+
+        <strong>{{ m.latest.actual|num }}%</strong>
+
+      </div>
+
+      <div class="kk-evaluation-bar">
+
+        <span style="
+          width:{{ m.latest.actual }}%;
+          background:#08785E">
+        </span>
+
+      </div>
+
+      {{ badge(
+        "Target tercapai"
+        if m.latest.target_met
+        else "Target belum tercapai",
+        "success"
+        if m.latest.target_met
+        else "warning"
+      ) }}
+
+      <p class="muted small">
+
+        Evaluasi {{ m.latest.phase }}
+        · {{ m.latest.measured_on }}
+
+      </p>
+
+      <div class="grid cols-2">
+
+        <div class="card">
+
+          <span class="muted small">
+            Perubahan dari baseline
+          </span>
+
+          <strong class="stat">
+            {{ m.latest.change|signed }}
+          </strong>
+
+          <span class="small">
+            poin persentase
+          </span>
+
+        </div>
+
+        <div class="card">
+
+          <span class="muted small">
+            Hasil pengukuran
+          </span>
+
+          <strong class="stat">
+
+            {{ m.latest.passed }}
+            / {{ m.latest.measured }}
+
+          </strong>
+
+          <span class="small">
+            memenuhi kriteria
+          </span>
+
+        </div>
+
+      </div>
+
+      <h3>Dasar evaluasi</h3>
+
+      <p>{{ m.latest.note }}</p>
+
+      <p class="muted small">
+        Perubahan nilai belum membuktikan
+        bahwa program merupakan satu-satunya
+        penyebab perubahan.
+      </p>
+
+    {% else %}
+
+      <p class="muted">
+        Realisasi belum diukur.
+        Keberhasilan pengembangan belum
+        dapat ditentukan.
+      </p>
+
+    {% endif %}
+
+    {% if program.status in [
+        "disetujui","berjalan","selesai"
+    ] %}
+
+      <details>
+
+        <summary>Catat hasil evaluasi</summary>
+
+        <form method="post"
+              class="stack"
+              action="/programs/{{ program.id }}/evaluate-idp"
+              style="margin-top:18px">
+
+          <input type="hidden"
+                 name="csrf_token"
+                 value="{{ request.session.get('csrf','') }}">
+
+          <div class="grid cols-2">
+
+            <label>
+
+              Jumlah memenuhi kriteria
+
+              <input type="number"
+                     min="0"
+                     name="passed"
+                     required>
+
+            </label>
+
+            <label>
+
+              Jumlah yang diperiksa
+
+              <input type="number"
+                     min="1"
+                     name="measured"
+                     required>
+
+            </label>
+
+          </div>
+
+          <label>
+
+            Tanggal pengukuran
+
+            <input type="date"
+                   name="measured_on"
+                   min="{{ program.starts_on }}"
+                   required>
+
+          </label>
+
+          <label>
+
+            Bukti dan catatan evaluasi
+
+            <textarea name="note"
+                      rows="4"
+                      required
+                      placeholder="Jelaskan hasil pengukuran, bukti yang diperiksa, dan kondisi pengukuran..."></textarea>
+
+          </label>
+
+          <button class="btn primary"
+                  type="submit">
+
+            Simpan hasil evaluasi
+
+          </button>
+
+        </form>
+
+      </details>
+
+    {% endif %}
+
+    {% if m.evaluations %}
+
+      <details style="margin-top:20px">
+
+        <summary>Riwayat evaluasi hasil</summary>
+
+        {% for e in m.evaluations %}
+
+          <div class="kk-monitoring-task">
+
+            <strong>
+              {{ e.detail.actual|num }}%
+            </strong>
+
+            <p class="muted small">
+              {{ e.detail.measured_on }}
+              · {{ e.actor }}
+              · Evaluasi {{ e.detail.phase }}
+            </p>
+
+            <p>{{ e.detail.note }}</p>
+
+          </div>
+
+        {% endfor %}
+
+      </details>
+
+    {% endif %}
+
+  {% else %}
+
+    <p class="muted">
+      Ukuran keberhasilan program ini
+      memerlukan metode evaluasi tersendiri.
+      Evaluasi otomatis tahap ini mendukung
+      target peningkatan berbentuk persentase.
+    </p>
+
+  {% endif %}
+
+</section>
+
+{% endif %}
+
+
+{% if not idp_context %}
+<section class="section" id="monitoring-aktivitas"><div class="section-head"><h2>Aktivitas</h2></div>
   {% if activities %}
   <div class="card flush table-wrap"><table class="table-cards">
     <thead><tr><th>Aktivitas</th><th>Karyawan</th><th>Status</th><th>Tenggat</th></tr></thead>
     <tbody>{% for a in activities %}<tr>
-      <td data-label="Aktivitas">{{ a.item }}</td><td data-label="Karyawan"><a href="/employees/{{ a.person_id }}">{{ a.person_name }}</a></td>
+      <td data-label="Aktivitas">
+      <strong>{{ a.item }}</strong>
+      {% if a.expected_evidence %}
+      <p class="muted small">
+        Bukti yang diperlukan:
+        {{ a.expected_evidence }}
+      </p>
+      {% endif %}
+    </td><td data-label="Karyawan"><a href="/employees/{{ a.person_id }}">{{ a.person_name }}</a></td>
       <td data-label="Status">{{ badge(a.activity_status|status_label, 'success' if a.activity_status == 'selesai terverifikasi' else 'neutral') }}</td>
       <td data-label="Tenggat">{{ a.due_on|date }}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}{{ empty("Belum ada aktivitas dalam program ini", None, None, None, "plan") }}{% endif %}
 </section>
+{% endif %}
 {% endblock %}

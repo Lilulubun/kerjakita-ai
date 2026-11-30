@@ -1,0 +1,676 @@
+
+{% include "partials/report_styles.html" %}
+
+<style>
+
+.kk-idp-print-program {
+  border:1px solid #DCE7E0;
+  border-radius:9px;
+  padding:16px;
+  margin:18px 0;
+}
+
+.kk-idp-print-program h3 {
+  font-size:17px;
+  color:#17392F;
+  margin:8px 0;
+}
+
+.kk-idp-print-field {
+  padding:12px 0;
+  border-bottom:1px solid #DCE7E0;
+  overflow-wrap:anywhere;
+}
+
+.kk-idp-print-field:last-child {
+  border-bottom:0;
+}
+
+.kk-idp-print-field small {
+  display:block;
+  color:#52665E;
+  font-size:10px;
+  margin-bottom:5px;
+}
+
+.kk-idp-print-field p {
+  white-space:pre-wrap;
+  margin:0;
+}
+
+.kk-idp-print-status {
+  display:inline-block;
+  padding:4px 9px;
+  background:#EDF2EF;
+  border-radius:5px;
+  font-size:10px;
+  font-weight:700;
+}
+
+.kk-idp-print-status.approved {
+  color:#08785E;
+  background:#DDF2E8;
+}
+
+.kk-idp-print-status.draft {
+  color:#926710;
+  background:#FFF3DA;
+}
+
+.kk-idp-print-progress {
+  height:10px;
+  background:#E4EEE8;
+  border-radius:8px;
+  overflow:hidden;
+  margin:8px 0;
+}
+
+.kk-idp-print-progress > div {
+  height:100%;
+  background:#08785E;
+}
+
+.kk-idp-print-identity {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.kk-idp-print-signatures {
+  display:grid;
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+  gap:15px;
+  margin-top:20px;
+}
+
+.kk-idp-print-signatures > div {
+  text-align:center;
+  font-size:11px;
+}
+
+.kk-idp-print-signature-line {
+  height:60px;
+  border-bottom:1px solid #8C9D94;
+  margin-bottom:7px;
+}
+
+@media print {
+
+  .kk-idp-print-field,
+  .kk-idp-print-signatures {
+    break-inside:avoid;
+  }
+
+  .kk-idp-print-program h3,
+  .kk-idp-print-program h4 {
+    break-after:avoid;
+  }
+
+}
+
+</style>
+
+<article class="kk-print-report">
+
+  <header class="kk-print-brand">
+
+    <div class="kk-print-logo">K</div>
+
+    <strong>KerjaKitaAI</strong>
+
+    <span class="kk-print-confidential">
+      RAHASIA · INTERNAL HR
+    </span>
+
+  </header>
+
+  <div class="kk-print-kicker">
+    INDIVIDUAL DEVELOPMENT PLAN
+  </div>
+
+  <h1>Rencana Pengembangan Individu</h1>
+
+  <div class="kk-print-info">
+
+    <div>
+
+      <small>Nama karyawan</small>
+
+      <strong>{{ plan.person.name }}</strong>
+
+    </div>
+
+    <div>
+
+      <small>Jabatan</small>
+
+      <strong>{{ plan.person.role_name }}</strong>
+
+    </div>
+
+    <div>
+
+      <small>Tanggal penerbitan</small>
+
+      <strong>{{ generated_at|date }}</strong>
+
+    </div>
+
+    <div>
+
+      <small>Jenis dokumen</small>
+
+      <strong>Rencana pengembangan</strong>
+
+    </div>
+
+  </div>
+
+  <h2>01. Ringkasan pengembangan</h2>
+
+  {% set ns = namespace(
+    approved=0,
+    verified=0,
+    total=0
+  ) %}
+
+  {% for pr in plan.report_programs %}
+
+    {% if pr.status == "disetujui" %}
+
+      {% set ns.approved =
+        ns.approved + 1 %}
+
+    {% endif %}
+
+  {% endfor %}
+
+  {% for a in plan.activities %}
+
+    {% if a.activity_status != "dibatalkan" %}
+
+      {% set ns.total = ns.total + 1 %}
+
+      {% if a.activity_status
+            == "selesai terverifikasi" %}
+
+        {% set ns.verified =
+          ns.verified + 1 %}
+
+      {% endif %}
+
+    {% endif %}
+
+  {% endfor %}
+
+  <div class="kk-print-stats">
+
+    <div class="kk-print-stat">
+
+      <strong>
+        {{ plan.report_programs|length }}
+      </strong>
+
+      <span>Total program</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>{{ ns.approved }}</strong>
+
+      <span>Program disetujui</span>
+
+    </div>
+
+    <div class="kk-print-stat">
+
+      <strong>
+        {{ ns.verified }}/{{ ns.total }}
+      </strong>
+
+      <span>Aktivitas terverifikasi</span>
+
+    </div>
+
+    <div class="kk-print-stat neutral">
+
+      <strong>{{ plan.progress|percent }}</strong>
+
+      <span>Progres pelaksanaan</span>
+
+    </div>
+
+  </div>
+
+  <p class="kk-print-source">
+
+    Progres dihitung dari aktivitas
+    selesai dan terverifikasi dibandingkan
+    seluruh aktivitas yang tidak dibatalkan.
+
+    Progres pelaksanaan tidak sama
+    dengan pencapaian tujuan pengembangan.
+
+  </p>
+
+  <h2>02. Rincian program pengembangan</h2>
+
+  {% for pr in plan.report_programs %}
+
+    {% set ctx = pr.development_context %}
+
+    <section class="kk-idp-print-program">
+
+      <span class="kk-idp-print-status
+        {{ 'approved'
+           if pr.status == 'disetujui'
+           else 'draft'
+           if pr.status == 'draf'
+           else '' }}">
+
+        {{ pr.status|status_label }}
+
+      </span>
+
+      <h3>{{ pr.title }}</h3>
+
+      {% if pr.cycle_label %}
+
+        <p class="kk-print-source">
+
+          Periode penilaian:
+          {{ pr.cycle_label|period }}
+
+        </p>
+
+      {% endif %}
+
+      {% if pr.status == "draf" %}
+
+        <div class="kk-print-note">
+
+          Program masih berupa draf
+          dan belum menjadi rencana
+          yang disetujui.
+
+        </div>
+
+      {% endif %}
+
+      <div class="kk-idp-print-field">
+
+        <small>Indikator pengembangan</small>
+
+        {% if ctx.get("indicator") %}
+
+          <strong>{{ ctx.get("indicator") }}</strong>
+
+        {% else %}
+
+          {% set indicators =
+            pr.individual_activities
+            |map(attribute='indicator_name')
+            |select|unique|list %}
+
+          {{ indicators|join(", ")
+             if indicators else "Belum ditetapkan" }}
+
+        {% endif %}
+
+      </div>
+
+      {% if ctx.get("cause") %}
+
+      <div class="kk-idp-print-field">
+
+        <small>Hasil klarifikasi kebutuhan</small>
+
+        <p>{{ ctx.get("cause") }}</p>
+
+      </div>
+
+      {% endif %}
+
+      <div class="kk-idp-print-field">
+
+        <small>Tujuan pengembangan</small>
+
+        <p>
+          {{ pr.goal or "Belum ditetapkan" }}
+        </p>
+
+      </div>
+
+      <div class="kk-idp-print-field">
+
+        <small>Metode pengembangan</small>
+
+        <strong>
+          {{ pr.method or "Belum ditetapkan" }}
+        </strong>
+
+      </div>
+
+      <div class="kk-idp-print-field">
+
+        <small>Periode pelaksanaan</small>
+
+        <strong>
+
+          {{ pr.starts_on|date
+             if pr.starts_on else "Belum ditentukan" }}
+
+          —
+
+          {{ pr.ends_on|date
+             if pr.ends_on else "Belum ditentukan" }}
+
+        </strong>
+
+      </div>
+
+      {% if ctx.get("baseline") or ctx.get("target") %}
+
+        <h4>Kondisi awal dan target</h4>
+
+        <div class="kk-print-info">
+
+          <div>
+
+            <small>Kondisi awal</small>
+
+            <strong>
+
+              {{ ctx.get("baseline")
+                 if ctx.get("baseline") is not none
+                 else "Belum ditetapkan" }}
+
+            </strong>
+
+          </div>
+
+          <div>
+
+            <small>Target keberhasilan</small>
+
+            <strong>
+
+              {{ ctx.get("target")
+                 if ctx.get("target") is not none
+                 else "Belum ditetapkan" }}
+
+            </strong>
+
+          </div>
+
+        </div>
+
+      {% endif %}
+
+      <div class="kk-idp-print-field">
+
+        <small>Indikator keberhasilan</small>
+
+        <p>
+          {{ pr.success_indicator
+             or "Belum ditetapkan" }}
+        </p>
+
+      </div>
+
+      {% if ctx.get("support") %}
+
+      <div class="kk-idp-print-field">
+
+        <small>Dukungan yang diperlukan</small>
+
+        <p>{{ ctx.get("support") }}</p>
+
+      </div>
+
+      {% endif %}
+
+      {% if ctx.get("owner") %}
+
+      <div class="kk-idp-print-field">
+
+        <small>Penanggung jawab</small>
+
+        <p>{{ ctx.get("owner") }}</p>
+
+      </div>
+
+      {% endif %}
+
+      <h4>Rencana aktivitas</h4>
+
+      {% if pr.individual_activities %}
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Aktivitas</th>
+            <th>Tenggat</th>
+            <th>Status</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          {% for a in pr.individual_activities %}
+
+          <tr>
+
+            <td>{{ a.item }}</td>
+
+            <td>
+
+              {{ a.due_on|date
+                 if a.due_on else "—" }}
+
+            </td>
+
+            <td>
+
+              {{ a.activity_status|status_label }}
+
+            </td>
+
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+      {% else %}
+
+        <p>
+          Belum tersedia aktivitas
+          yang tercatat untuk karyawan ini.
+        </p>
+
+      {% endif %}
+
+      <h4>Progres pelaksanaan program</h4>
+
+      <strong>
+        {{ pr.individual_progress|percent }}
+      </strong>
+
+      <div class="kk-idp-print-progress">
+
+        <div style="
+          width:{{ pr.individual_progress or 0 }}%">
+        </div>
+
+      </div>
+
+      <p class="kk-print-source">
+
+        {{ pr.individual_verified }}
+        dari {{ pr.individual_total }}
+        aktivitas karyawan terverifikasi.
+
+      </p>
+
+    </section>
+
+  {% else %}
+
+    <p>
+      Belum tersedia program pengembangan
+      untuk karyawan ini.
+    </p>
+
+  {% endfor %}
+
+  {% if plan.standalone_activities %}
+
+  <h2>03. Aktivitas pengembangan lainnya</h2>
+
+  <p>
+    Aktivitas berikut tercatat tanpa
+    keterkaitan dengan program tertentu.
+  </p>
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Aktivitas</th>
+        <th>Indikator</th>
+        <th>Tenggat</th>
+        <th>Status</th>
+      </tr>
+
+    </thead>
+
+    <tbody>
+
+      {% for a in plan.standalone_activities %}
+
+      <tr>
+
+        <td>{{ a.item }}</td>
+
+        <td>{{ a.indicator_name or "—" }}</td>
+
+        <td>
+
+          {{ a.due_on|date
+             if a.due_on else "—" }}
+
+        </td>
+
+        <td>
+
+          {{ a.activity_status|status_label }}
+
+        </td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+  {% endif %}
+
+  <h2>Ketentuan pelaksanaan dan evaluasi</h2>
+
+  <div class="kk-print-note">
+
+    <ul>
+
+      <li>
+        Program berstatus draf
+        memerlukan persetujuan HR.
+      </li>
+
+      <li>
+        Karyawan dan pihak terkait
+        perlu menyepakati tujuan,
+        aktivitas, dukungan, serta target.
+      </li>
+
+      <li>
+        Penyelesaian aktivitas perlu
+        didukung bukti dan verifikasi.
+      </li>
+
+      <li>
+        Pencapaian tujuan pengembangan
+        dinilai melalui evaluasi hasil,
+        bukan hanya penyelesaian aktivitas.
+      </li>
+
+      <li>
+        Rencana dapat ditinjau kembali
+        apabila kebutuhan atau kondisi kerja
+        mengalami perubahan.
+      </li>
+
+    </ul>
+
+  </div>
+
+  <h2>Kolom pengesahan apabila diperlukan</h2>
+
+  <p class="kk-print-source">
+
+    Kolom ini disediakan untuk pengesahan
+    dokumen cetak sesuai prosedur organisasi.
+
+    Status persetujuan digital mengikuti
+    catatan program dalam sistem.
+
+  </p>
+
+  <div class="kk-idp-print-signatures">
+
+    {% for label in [
+      "Karyawan",
+      "Atasan langsung",
+      "Human Resources"
+    ] %}
+
+      <div>
+
+        <strong>{{ label }}</strong>
+
+        <div class="kk-idp-print-signature-line">
+        </div>
+
+        Nama dan tanggal
+
+      </div>
+
+    {% endfor %}
+
+  </div>
+
+  <footer class="kk-print-footer">
+
+    <strong>KerjaKitaAI</strong>
+
+    <p>
+      Dokumen pendukung perencanaan
+      pengembangan karyawan.
+      Keputusan akhir berada dalam
+      kewenangan organisasi.
+    </p>
+
+  </footer>
+
+</article>
+

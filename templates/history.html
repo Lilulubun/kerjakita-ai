@@ -28,6 +28,6 @@
       {% else %}tetap di {{ row.points[-1][1]|num }}.{% endif %}
       {% if row.target is not none and row.points[-1][1] is not none and row.points[-1][1] < row.target %} Masih di bawah standar {{ row.target|num }}.{% endif %}</li>{% endfor %}</ul>
     <p class="guard" style="margin-top:var(--sp-4)">Ringkasan ini tidak menyatakan sebab-akibat, misalnya bahwa pelatihan menaikkan nilai, dan bukan kesimpulan psikologis.</p></div></section>
-{% else %}{{ empty("Belum ada riwayat", "Riwayat muncul setelah hasil 360 diunggah dan disetujui.", "/imports", "Unggah hasil 360", "upload") }}{% endif %}
+{% else %}{{ empty("Belum ada riwayat", "Riwayat muncul setelah hasil 360 diunggah dan disetujui.", "/imports", "Unggah hasil penilaian kinerja", "upload") }}{% endif %}
 {% endblock %}
 {% block scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}

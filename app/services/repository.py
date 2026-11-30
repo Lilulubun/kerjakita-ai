@@ -61,6 +61,115 @@ def decisions_list() -> dict[str, Any]:
         order by d.decided_at desc, d.id desc
         """
     )
+
+    # kk_decision_history_v1
+
+    records = query(
+        """
+        select distinct on (entity_id)
+               entity_id, action, detail
+        from audit_log
+        where entity_type = 'decision'
+        order by entity_id, created_at desc, id desc
+        """
+    )
+
+    audit = {
+        r["entity_id"]: r for r in records
+    }
+
+    labels = {
+        "validasi_pengembangan":
+            "Peninjauan rekomendasi",
+        "konfirmasi_pengembangan":
+            "Konfirmasi kebutuhan",
+        "keputusan_dicatat":
+            "Keputusan HR"
+    }
+
+    for d in decisions:
+
+        entry = audit.get(d["id"], {})
+        action = entry.get("action")
+        detail = entry.get("detail") or {}
+
+        d["category"] = labels.get(
+            action, "Keputusan HR"
+        )
+
+        d["indicator"] = detail.get("indicator")
+        d["cycle"] = detail.get("cycle")
+        d["audit_detail"] = detail
+        d["summary_note"] = detail.get("note")
+
+    program_records = query(
+        """
+        select a.id, a.actor, a.created_at,
+               a.action, a.detail,
+               pr.title as program_title,
+               pr.id as program_id,
+               p.id as person_id,
+               p.name as person_name
+        from audit_log a
+        join programs pr on pr.id = a.entity_id
+        join program_participants pp
+          on pp.program_id = pr.id
+        join people p on p.id = pp.person_id
+        where a.entity_type = 'program'
+          and a.action in (
+              'idp_dari_klarifikasi',
+              'program_idp_disetujui'
+          )
+        order by a.created_at desc
+        """
+    )
+
+    for r in program_records:
+
+        approved = (
+            r["action"]
+            == "program_idp_disetujui"
+        )
+
+        detail = r.get("detail") or {}
+
+        decisions.append({
+            "id": "program-" + str(r["id"])
+                  + "-" + str(r["person_id"]),
+            "title": (
+                "Program dan aktivitas disetujui"
+                if approved
+                else "Draf program pengembangan dibuat"
+            ),
+            "category": (
+                "Persetujuan program"
+                if approved
+                else "Penyusunan IDP"
+            ),
+            "person_id": r["person_id"],
+            "person_name": r["person_name"],
+            "program_id": r["program_id"],
+            "program_title": r["program_title"],
+            "theme_id": None,
+            "theme_label": None,
+            "decided_at": r["created_at"],
+            "decided_by": r["actor"],
+            "indicator": detail.get("indicator"),
+            "cycle": None,
+            "summary_note": detail.get(
+                "approval_note"
+            ),
+            "rationale": detail.get(
+                "approval_note"
+            ) or detail.get("goal"),
+            "audit_detail": detail
+        })
+
+    decisions.sort(
+        key=lambda d: d["decided_at"],
+        reverse=True
+    )
+
     pending = query(
         """
         select i.id as import_id, i.created_at, r.payload
@@ -105,6 +214,42 @@ def employees() -> list[dict[str, Any]]:
             row["status"] = "ok" if row["last_cycle"] else "info"
             row["reason_count"] = 0
             row["top_reason"] = None
+
+    # kk_employee_summary_v2
+
+    for row in rows:
+
+        profile = person_profile(row["id"]) or {}
+
+        indicators = profile.get("rows", [])
+
+        below = [
+            r for r in indicators
+            if not r.get("split")
+            and r.get("gap") is not None
+            and r["gap"] < 0
+        ]
+
+        unclear = [
+            r for r in indicators
+            if r.get("split")
+            or r.get("gap") is None
+        ]
+
+        row["below_count"] = len(below)
+
+        row["unclear_count"] = len(unclear)
+
+        row["below_indicators"] = [
+            r["indicator"] for r in below
+        ]
+
+        row["unclear_indicators"] = [
+            r["indicator"] for r in unclear
+        ]
+
+        row["has_profile"] = bool(indicators)
+
     return rows
 
 
@@ -843,7 +988,122 @@ def monitoring() -> dict[str, Any]:
         measured = [(lab, v) for lab, v in pts if v is not None]
         change = round(measured[-1][1] - measured[0][1], 2) if len(measured) >= 2 else None
         changes.append({"indicator": row["indicator"], "target": row["target"], "first": measured[0] if measured else (None, None), "latest": measured[-1] if measured else (None, None), "change": change})
+
+    # kk_team_development_v1
+
+    activity_rows = query(
+        """
+        select pl.id, pl.person_id,
+               pl.activity_status,
+               p.name as person_name,
+               r.name as role_name
+        from plans pl
+        join people p on p.id = pl.person_id
+        join roles r on r.id = p.role_id
+        order by p.name, pl.id
+        """
+    )
+
+    status_items = [
+        ("belum dimulai", "Belum dimulai", "#A9C6BB"),
+        ("berjalan", "Sedang berjalan", "#D5A34C"),
+        ("selesai menunggu verifikasi",
+         "Menunggu verifikasi", "#80A9D2"),
+        ("selesai terverifikasi",
+         "Selesai terverifikasi", "#08785E"),
+        ("dibatalkan", "Dibatalkan", "#B8B8B8")
+    ]
+
+    distribution = [
+        {
+            "status": status,
+            "label": label,
+            "color": color,
+            "count": sum(
+                1 for a in activity_rows
+                if a["activity_status"] == status
+            )
+        }
+        for status, label, color in status_items
+    ]
+
+    known = {item[0] for item in status_items}
+
+    other = sum(
+        1 for a in activity_rows
+        if a["activity_status"] not in known
+    )
+
+    if other:
+        distribution.append({
+            "status": "other",
+            "label": "Status belum diketahui",
+            "color": "#94A3B8",
+            "count": other
+        })
+
+    groups = {}
+
+    for a in activity_rows:
+
+        g = groups.setdefault(
+            a["person_id"],
+            {
+                "id": a["person_id"],
+                "name": a["person_name"],
+                "role": a["role_name"],
+                "activities": []
+            }
+        )
+
+        g["activities"].append({
+            "id": a["id"],
+            "status": a["activity_status"]
+        })
+
+    employee_progress = []
+
+    for g in groups.values():
+
+        activities = g["activities"]
+
+        active = [
+            a for a in activities
+            if a["status"] != "dibatalkan"
+        ]
+
+        verified = sum(
+            1 for a in active
+            if a["status"] == "selesai terverifikasi"
+        )
+
+        g["total"] = len(active)
+        g["verified"] = verified
+        g["progress"] = team_progress(activities)
+
+        employee_progress.append(g)
+
+    employee_progress.sort(
+        key=lambda g: g["name"].lower()
+    )
+
+    program_summary = {
+        "total": len(programs),
+        "approved": sum(
+            1 for pr in programs
+            if pr["status"] == "disetujui"
+        ),
+        "completed": sum(
+            1 for pr in programs
+            if pr["status"] == "selesai"
+        )
+    }
+
     return {
+        "activity_distribution": distribution,
+        "activity_total": len(activity_rows),
+        "employee_progress": employee_progress,
+        "program_summary": program_summary,
         "cycles": avgs["cycles"],
         "trend_spec": vega.trend_line(avgs["series"]),
         "changes": changes,
@@ -935,7 +1195,31 @@ def team_plan() -> dict[str, Any]:
     )
     verified_dates = [a["verified_at"].date() for a in acts if a["activity_status"] == "selesai terverifikasi" and a["verified_at"]]
     baseline = len([a for a in acts if a["activity_status"] != "dibatalkan"])
-    months = [(2026, 7), (2026, 8), (2026, 9), (2026, 10), (2026, 11), (2026, 12)]
+
+    # kk_team_plan_v2
+
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+
+    today = datetime.now(
+        ZoneInfo("Asia/Jakarta")
+    ).date()
+
+    months = []
+
+    for offset in range(5, -1, -1):
+
+        absolute = (
+            today.year * 12
+            + today.month - 1 - offset
+        )
+
+        months.append((
+            absolute // 12,
+            absolute % 12 + 1
+        ))
+
+
     themes = query(
         """
         select t.label, count(te.evidence_id) as n
@@ -963,6 +1247,17 @@ def team_plan() -> dict[str, Any]:
     return {
         "monthly": monthly_cumulative(verified_dates, baseline, months),
         "monthly_spec": vega.cumulative(monthly_cumulative(verified_dates, baseline, months)),
+
+        "activity_total": len(acts),
+
+        "verified_total": sum(
+            1 for a in acts
+            if a["activity_status"]
+            == "selesai terverifikasi"
+        ),
+
+        "current_month": today.strftime("%Y-%m"),
+
         "baseline": baseline,
         "themes": themes,
         "total_feedback": total_feedback,
@@ -1006,3 +1301,395 @@ def progress(person_id: int) -> dict[str, Any] | None:
     for row in averages:
         row["scale_max"] = scales.get(row["indicator"], 5.0)
     return {"person": person, "averages": averages, "plans": plans(person_id)}
+
+
+# kk_priority_profile_v3
+
+def priority_profile_summary(person_id):
+
+    profile = person_profile(person_id) or {}
+    rows = profile.get("rows", [])
+
+    below = [
+        r for r in rows
+        if not r.get("split")
+        and r.get("gap") is not None
+        and r["gap"] < 0
+    ]
+
+    unclear = [
+        r for r in rows
+        if r.get("split")
+        or r.get("gap") is None
+    ]
+
+    return {
+        "below": below,
+        "unclear": unclear,
+        "has_data": bool(rows),
+        "cycle": profile.get("cycle")
+    }
+
+
+def priority_report_data():
+    """Laporan prioritas berbasis karyawan dan indikator."""
+
+    from collections import Counter
+
+    queue = review_queue()
+
+    people = queue["people_items"]
+
+    severity_counts = {
+        "high": 0,
+        "medium": 0,
+        "low": 0
+    }
+
+    common_below = Counter()
+    common_unclear = Counter()
+
+    names = {
+        "high": "Perlu ditinjau segera",
+        "medium": "Perlu perhatian",
+        "low": "Perlu peninjauan lanjutan"
+    }
+
+    for item in people:
+
+        severity = item["severity"]
+
+        severity_counts[severity] += 1
+
+        item["severity_label"] = names[severity]
+
+        profile = person_profile(
+            item["person_id"]
+        ) or {}
+
+        rows = profile.get("rows", [])
+
+        below = [
+            r for r in rows
+            if not r.get("split")
+            and r.get("gap") is not None
+            and r["gap"] < 0
+        ]
+
+        unclear = [
+            r for r in rows
+            if r.get("split")
+            or r.get("gap") is None
+        ]
+
+        below.sort(
+            key=lambda r: r["gap"]
+        )
+
+        item["below"] = below
+        item["unclear"] = unclear
+        item["cycle"] = profile.get("cycle")
+        item["has_data"] = bool(rows)
+
+        item["focus"] = list(dict.fromkeys(
+            r["indicator"]
+            for r in item["reasons"]
+        ))
+
+        item["steps"] = list(dict.fromkeys(
+            r["step"]
+            for r in item["reasons"]
+            if r.get("step")
+        ))
+
+        common_below.update({
+            r["indicator"] for r in below
+        })
+
+        common_unclear.update({
+            r["indicator"] for r in unclear
+        })
+
+    queue["severity_counts"] = severity_counts
+
+    queue["common_below"] = [
+        {"indicator": name, "count": count}
+        for name, count in common_below.most_common()
+    ]
+
+    queue["common_unclear"] = [
+        {"indicator": name, "count": count}
+        for name, count in common_unclear.most_common()
+    ]
+
+    return queue
+
+
+def idp_report_data(person_id):
+    """Dokumen IDP berdasarkan program tersimpan."""
+
+    data = person_plan_detail(person_id)
+
+    if data is None:
+        return None
+
+    from .progress import activity_progress
+
+    report_programs = []
+
+    for program in data["programs"]:
+
+        pr = dict(program)
+
+        records = query(
+            """
+            select action, detail, actor, created_at
+            from audit_log
+            where entity_type = 'program'
+              and entity_id = %s
+              and action = 'idp_dari_klarifikasi'
+            order by created_at desc, id desc
+            limit 1
+            """,
+            (pr["id"],)
+        )
+
+        context = (
+            records[0]["detail"] or {}
+            if records else {}
+        )
+
+        if isinstance(context, str):
+            import json
+            context = json.loads(context)
+
+        pr["development_context"] = context
+
+        pr["individual_activities"] = [
+            a for a in data["activities"]
+            if a.get("program_id") == pr["id"]
+        ]
+
+        active = [
+            a for a in pr["individual_activities"]
+            if a["activity_status"] != "dibatalkan"
+        ]
+
+        pr["individual_total"] = len(active)
+
+        pr["individual_verified"] = sum(
+            1 for a in active
+            if a["activity_status"]
+            == "selesai terverifikasi"
+        )
+
+        pr["individual_progress"] = activity_progress([
+            {
+                "status": a["activity_status"]
+            }
+            for a in pr["individual_activities"]
+        ])
+
+        report_programs.append(pr)
+
+    data["report_programs"] = report_programs
+
+    data["standalone_activities"] = [
+        a for a in data["activities"]
+        if not a.get("program_id")
+    ]
+
+    return data
+
+
+def progress_report_data():
+    """Laporan pelaksanaan pengembangan."""
+
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    data = monitoring()
+
+    today = datetime.now(
+        ZoneInfo("Asia/Jakarta")
+    ).date()
+
+    activities = plans()
+
+    overdue = []
+
+    waiting = []
+
+    for a in activities:
+
+        a["evidence_notes"] = query(
+            """
+            select *
+            from plan_activity_evidence
+            where plan_id = %s
+            order by created_at
+            """,
+            (a["id"],)
+        )
+
+        status = a["activity_status"]
+
+        a["is_overdue"] = bool(
+            a.get("due_on")
+            and a["due_on"] < today
+            and status in (
+                "belum dimulai",
+                "berjalan"
+            )
+        )
+
+        if a["is_overdue"]:
+            overdue.append(a)
+
+        if status == "selesai menunggu verifikasi":
+            waiting.append(a)
+
+    data["report_activities"] = activities
+    data["overdue_activities"] = overdue
+    data["waiting_activities"] = waiting
+
+    data["report_programs"] = []
+
+    for program in data["programs"]:
+
+        pr = dict(program)
+
+        pr["report_activities"] = [
+            a for a in activities
+            if a.get("program_id") == pr["id"]
+        ]
+
+        records = query(
+            """
+            select detail, created_at, actor
+            from audit_log
+            where entity_type = 'program'
+              and entity_id = %s
+              and action = 'idp_dari_klarifikasi'
+            order by created_at desc, id desc
+            limit 1
+            """,
+            (pr["id"],)
+        )
+
+        context = (
+            records[0]["detail"] or {}
+            if records else {}
+        )
+
+        if isinstance(context, str):
+            import json
+            context = json.loads(context)
+
+        pr["development_context"] = context
+
+        data["report_programs"].append(pr)
+
+    data["standalone_activities"] = [
+        a for a in activities
+        if not a.get("program_id")
+    ]
+
+    return data
+
+
+def organization_report_data():
+    """Integrasi laporan pengembangan organisasi."""
+
+    from collections import Counter
+
+    overview = report_overview()
+    priority = priority_report_data()
+    development = monitoring()
+    team = team_plan()
+
+    below = Counter()
+    unclear = Counter()
+    measured = Counter()
+
+    assessed_people = 0
+
+    for person in people_options():
+
+        profile = person_profile(
+            person["id"]
+        ) or {}
+
+        rows = profile.get("rows", [])
+
+        if rows:
+            assessed_people += 1
+
+        person_below = set()
+        person_unclear = set()
+        person_measured = set()
+
+        for r in rows:
+
+            name = r["indicator"]
+
+            if r.get("split") or r.get("gap") is None:
+
+                person_unclear.add(name)
+
+            else:
+
+                person_measured.add(name)
+
+                if r["gap"] < 0:
+
+                    person_below.add(name)
+
+        below.update(person_below)
+        unclear.update(person_unclear)
+        measured.update(person_measured)
+
+    overview["assessed_people"] = assessed_people
+
+    overview["priority_summary"] = priority[
+        "severity_counts"
+    ]
+
+    overview["shared_gaps"] = [
+        {
+            "indicator": name,
+            "count": count,
+            "measured": measured[name],
+            "percentage": (
+                count / measured[name] * 100
+                if measured[name] else None
+            )
+        }
+        for name, count in below.most_common()
+    ]
+
+    overview["shared_unclear"] = [
+        {
+            "indicator": name,
+            "count": count
+        }
+        for name, count in unclear.most_common()
+    ]
+
+    overview["development"] = development
+
+    overview["feedback_themes"] = team["themes"]
+
+    overview["total_feedback"] = team[
+        "total_feedback"
+    ]
+
+    overview["program_count"] = len(
+        development["programs"]
+    )
+
+    overview["band_count"] = sum(
+        overview["bands"].values()
+    )
+
+    return overview

@@ -26,17 +26,76 @@ STATUS = {
 SEVERITY_STATUS = {"high": "urgent", "medium": "attention", "low": "ok"}
 
 NAV = [
-    {"href": "/", "label": "Beranda", "icon": "home", "match": ["/"], "exact": True},
-    {"group": "Tindak lanjut"},
-    {"href": "/review", "label": "Perlu ditinjau", "icon": "flag", "match": ["/review", "/findings"], "badge": "review"},
-    {"href": "/plans", "label": "Rencana pengembangan", "icon": "plan", "match": ["/plans", "/programs", "/monitoring", "/team-plan"]},
-    {"href": "/decisions", "label": "Catatan keputusan", "icon": "book", "match": ["/decisions"]},
-    {"group": "Orang"},
-    {"href": "/employees", "label": "Karyawan", "icon": "users", "match": ["/employees", "/themes", "/evidence"]},
+    {
+        "href": "/",
+        "label": "Beranda",
+        "icon": "home",
+        "match": ["/"],
+        "exact": True
+    },
+
+    {"group": "Manajemen kinerja"},
+
+    {
+        "href": "/employees",
+        "label": "Karyawan",
+        "icon": "users",
+        "match": ["/employees", "/themes", "/evidence"]
+    },
+
+    {
+        "href": "/review",
+        "label": "Prioritas pengembangan",
+        "icon": "flag",
+        "match": ["/review", "/findings"],
+        "badge": "review"
+    },
+
+    {"group": "Pengembangan karyawan"},
+
+    {
+        "href": "/plans",
+        "label": "Rencana pengembangan",
+        "icon": "plan",
+        "match": ["/plans", "/team-plan"]
+    },
+
+    {
+        "href": "/monitoring-center",
+        "label": "Monitoring & evaluasi",
+        "icon": "bar-chart",
+        "match": ["/monitoring-center", "/programs"]
+    },
+
+    {
+        "href": "/decisions",
+        "label": "Catatan keputusan",
+        "icon": "book",
+        "match": ["/decisions"]
+    },
+
     {"group": "Data dan laporan"},
-    {"href": "/reports", "label": "Laporan", "icon": "bar-chart", "match": ["/reports", "/patterns"]},
-    {"href": "/imports", "label": "Unggah hasil 360", "icon": "upload", "match": ["/imports"]},
-    {"href": "/setup", "label": "Pengaturan", "icon": "settings", "match": ["/setup"]},
+
+    {
+        "href": "/imports",
+        "label": "Unggah hasil penilaian kinerja",
+        "icon": "upload",
+        "match": ["/imports"]
+    },
+
+    {
+        "href": "/reports",
+        "label": "Laporan",
+        "icon": "bar-chart",
+        "match": ["/reports", "/patterns"]
+    },
+
+    {
+        "href": "/setup",
+        "label": "Pengaturan",
+        "icon": "settings",
+        "match": ["/setup"]
+    },
 ]
 
 

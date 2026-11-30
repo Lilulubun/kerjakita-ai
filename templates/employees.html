@@ -1,26 +1,627 @@
+
 {% extends "base.html" %}
-{% from "partials/ui.html" import icon, page_header, status_badge, empty with context %}
-{% block title %}Karyawan · KerjaKitaAI{% endblock %}
+
+{% from "partials/ui.html" import
+  icon, page_header, status_badge,
+  empty, badge with context %}
+
+{% block title %}
+Karyawan · KerjaKitaAI
+{% endblock %}
+
 {% block content %}
-{% call page_header("Karyawan", "Pilih nama untuk melihat profil, bukti, dan langkah yang diusulkan.") %}
-  <a class="btn" href="/imports">{{ icon('upload', 18) }}Unggah hasil 360</a>
-{% endcall %}
-{% if people %}
-<div class="row" style="margin-bottom:var(--sp-4)">
-  <label style="flex:1 1 240px"><span class="sr-only">Cari nama</span><input type="search" id="cari" placeholder="Cari nama atau jabatan" autocomplete="off" data-filter-rows="#daftar tbody tr"></label>
-  <label class="row" style="flex-direction:row;gap:var(--sp-2);font-weight:400"><input type="checkbox" id="hanya-tinjau" data-filter-review> Hanya yang perlu ditinjau</label>
+
+<style>
+
+/* kk-employee-list-v1 */
+
+.kk-employee-header {
+  margin-bottom:20px;
+}
+
+.kk-employee-header h1 {
+  font-size:1.8rem;
+  letter-spacing:-.5px;
+  margin:0 0 8px;
+}
+
+.kk-employee-stats {
+  margin-bottom:24px;
+}
+
+.kk-employee-stats .stat-card {
+  min-height:110px;
+  padding:18px;
+  gap:6px;
+}
+
+.kk-employee-stats .icon {
+  color:var(--color-text-accent);
+}
+
+.kk-employee-filters {
+  display:grid;
+  grid-template-columns:
+    minmax(0,1fr) minmax(180px,240px);
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.kk-employee-filters input,
+.kk-employee-filters select {
+  width:100%;
+  min-height:44px;
+  padding:10px 12px;
+  border:1px solid var(--color-border);
+  border-radius:9px;
+  background:var(--color-background-card);
+  color:var(--color-text-primary);
+  font:inherit;
+}
+
+.kk-employee-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+
+.kk-employee-card {
+  padding:18px;
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+.kk-employee-card[hidden] {
+  display:none !important;
+}
+
+.kk-employee-person {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.kk-employee-avatar {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  background:var(--color-background-muted);
+  color:var(--color-text-accent);
+  border-radius:50%;
+  font-weight:700;
+  flex-shrink:0;
+}
+
+.kk-employee-name {
+  flex:1;
+  min-width:120px;
+}
+
+.kk-employee-name h3 {
+  margin:0 0 4px;
+  font-size:1.08rem;
+}
+
+.kk-employee-name p {
+  margin:0;
+}
+
+.kk-employee-summary {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.kk-employee-summary > div {
+  padding:12px;
+  background:var(--color-background-muted);
+  border-radius:9px;
+}
+
+.kk-employee-summary strong {
+  display:block;
+  font-size:1.35rem;
+}
+
+.kk-employee-actions {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:auto;
+}
+
+.kk-employee-actions .btn {
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+}
+
+.kk-employee-detail summary {
+  cursor:pointer;
+  color:var(--color-text-accent);
+  font-size:.85rem;
+  font-weight:600;
+}
+
+.kk-employee-detail {
+  border-top:1px solid var(--color-border);
+  padding-top:10px;
+}
+
+@media screen and (max-width:1000px) {
+
+  .kk-employee-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+@media screen and (max-width:650px) {
+
+  .kk-employee-filters {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+}
+
+
+
+.kk-employee-summary-v2 {
+  grid-template-columns:
+    repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+
+.kk-employee-summary-v2 > div {
+  padding:12px;
+}
+
+.kk-employee-summary-v2 strong {
+  font-size:1.5rem;
+  margin-bottom:5px;
+}
+
+.kk-employee-summary-v2 .kk-metric-warning {
+  border-left:3px solid #C89A36;
+}
+
+.kk-employee-summary-v2 .kk-metric-neutral {
+  background:var(--color-background-card);
+  border:1px solid var(--color-border);
+}
+
+.kk-employee-tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:8px;
+}
+
+.kk-employee-tags span {
+  background:var(--color-background-muted);
+  border-radius:6px;
+  padding:5px 9px;
+  font-size:.8rem;
+}
+
+@media screen and (max-width:500px) {
+  .kk-employee-summary-v2 {
+    grid-template-columns:1fr;
+  }
+}
+
+</style>
+
+<header class="kk-employee-header">
+
+  <div class="section-head">
+
+    <div>
+
+      <h1>Karyawan</h1>
+
+      <p class="muted">
+
+        Kelola profil kinerja dan
+        pengembangan karyawan.
+
+      </p>
+
+    </div>
+
+    <a class="btn primary" href="/imports">
+
+      {{ icon('upload',18) }}
+      Unggah penilaian kinerja
+
+    </a>
+
+  </div>
+
+</header>
+
+{% set summary = namespace(review=0) %}
+
+{% for p in people %}
+
+  {% if p.reason_count %}
+
+    {% set summary.review = summary.review + 1 %}
+
+  {% endif %}
+
+{% endfor %}
+
+{% set roles = people
+   |map(attribute='role_name')
+   |select|unique|list %}
+
+<div class="grid cols-3 kk-employee-stats">
+
+  <div class="card stat-card">
+
+    {{ icon('users',23) }}
+
+    <span class="stat">{{ people|length }}</span>
+
+    <span class="stat-label">Total karyawan</span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('flag',23) }}
+
+    <span class="stat">{{ summary.review }}</span>
+
+    <span class="stat-label">Perlu ditinjau</span>
+
+  </div>
+
+  <div class="card stat-card">
+
+    {{ icon('users',23) }}
+
+    <span class="stat">{{ roles|length }}</span>
+
+    <span class="stat-label">Jabatan</span>
+
+  </div>
+
 </div>
-<div class="card flush table-wrap"><table id="daftar" class="table-cards">
-  <thead><tr><th>Nama</th><th>Jabatan</th><th>Status</th><th>Periode terakhir</th><th class="num">Rencana aktif</th></tr></thead>
-  <tbody>{% for p in people %}<tr class="row-link" data-review="{{ 1 if p.reason_count else 0 }}" data-text="{{ (p.name ~ ' ' ~ p.role_name)|lower }}">
-    <td data-label="Nama"><a href="/employees/{{ p.id }}"><strong>{{ p.name }}</strong></a></td>
-    <td data-label="Jabatan">{{ p.role_name }}</td>
-    <td data-label="Status">{{ status_badge(p.status, "Belum ada data" if (p.status == 'info' and not p.last_cycle) else None) }}{% if p.top_reason %}<br><span class="muted small">{{ p.top_reason }}{% if p.reason_count > 1 %} dan {{ p.reason_count - 1 }} lainnya{% endif %}</span>{% endif %}</td>
-    <td data-label="Periode terakhir">{{ p.last_cycle|period }}</td>
-    <td class="num" data-label="Rencana aktif">{{ p.open_plans }}</td>
-  </tr>{% endfor %}</tbody></table></div>
-<p class="empty" id="tak-ada" hidden>Tidak ada nama yang cocok.</p>
+
+{% if people %}
+
+<section class="section">
+
+  <div class="section-head">
+
+    <h2>Daftar karyawan</h2>
+
+    <a href="/review" class="btn">
+
+      Lihat prioritas pengembangan
+
+    </a>
+
+  </div>
+
+  <div class="kk-employee-filters">
+
+    <input type="search"
+           id="kk-employee-search"
+           aria-label="Cari nama atau jabatan"
+           placeholder="Cari nama atau jabatan...">
+
+    <select id="kk-employee-filter"
+            aria-label="Filter karyawan">
+
+      <option value="">Semua karyawan</option>
+
+      <option value="review">
+        Perlu ditinjau
+      </option>
+
+      <option value="active">
+        Memiliki aktivitas pengembangan aktif
+      </option>
+
+      <option value="no-data">
+        Belum ada data penilaian
+      </option>
+
+    </select>
+
+  </div>
+
+  <div class="kk-employee-grid">
+
+    {% for p in people %}
+
+    <article class="card kk-employee-card"
+             data-name="{{ p.name }} {{ p.role_name }}"
+             data-review="{{ 1 if p.reason_count else 0 }}"
+             data-active="{{ 1 if p.open_plans else 0 }}"
+             data-assessed="{{ 1 if p.last_cycle else 0 }}">
+
+      <div class="kk-employee-person">
+
+        <span class="kk-employee-avatar"
+              aria-hidden="true">
+
+          {%- for part in p.name.split()[:2] -%}
+            {{ part[:1] }}
+          {%- endfor -%}
+
+        </span>
+
+        <div class="kk-employee-name">
+
+          <h3>{{ p.name }}</h3>
+
+          <p class="muted small">
+            {{ p.role_name }}
+          </p>
+
+        </div>
+
+        {{ status_badge(
+          p.status,
+          "Belum ada data"
+          if p.status == 'info'
+          and not p.last_cycle
+          else none
+        ) }}
+
+      </div>
+
+      
+
+<div class="kk-employee-summary kk-employee-summary-v2">
+
+  <div class="kk-metric-warning">
+
+    <strong>
+      {{ p.below_count if p.has_profile else "—" }}
+    </strong>
+
+    <span class="muted small">
+      Indikator di bawah standar
+    </span>
+
+  </div>
+
+  <div class="kk-metric-neutral">
+
+    <strong>
+      {{ p.unclear_count if p.has_profile else "—" }}
+    </strong>
+
+    <span class="muted small">
+      Indikator perlu klarifikasi
+    </span>
+
+  </div>
+
+  <div class="kk-metric-active">
+
+    <strong>{{ p.open_plans or 0 }}</strong>
+
+    <span class="muted small">
+      Aktivitas pengembangan aktif
+    </span>
+
+  </div>
+
+</div>
+
+{% if p.below_indicators %}
+
+  <div>
+
+    <strong class="small">
+      Indikasi area pengembangan
+    </strong>
+
+    <div class="kk-employee-tags">
+
+      {% for name in p.below_indicators %}
+
+        <span>{{ name }}</span>
+
+      {% endfor %}
+
+    </div>
+
+  </div>
+
+{% elif p.has_profile %}
+
+  <p class="muted small">
+
+    Tidak ditemukan indikator di bawah standar
+    dari nilai yang dapat dibandingkan.
+
+  </p>
+
 {% else %}
-{{ empty("Belum ada karyawan", "Karyawan masuk lewat unggahan hasil 360 dari Excel Anda. Tidak perlu menyiapkan apa pun dulu.", "/imports", "Unggah hasil 360", "users") }}
+
+  <p class="muted small">
+    Belum tersedia data indikator penilaian.
+  </p>
+
 {% endif %}
+
+<p class="muted small" style="margin:0">
+
+        Periode terakhir:
+
+        {{ p.last_cycle|period
+           if p.last_cycle
+           else "Belum tersedia" }}
+
+      </p>
+
+      <div class="kk-employee-actions">
+
+        <a class="btn primary"
+           href="/employees/{{ p.id }}">
+
+          {{ icon('users',17) }}
+          Profil kinerja
+
+        </a>
+
+        <a class="btn"
+           href="/employees/{{ p.id }}/plan">
+
+          {{ icon('plan',17) }}
+          Rencana pengembangan
+
+        </a>
+
+        <a class="btn"
+           href="/employees/{{ p.id }}#bukti">
+
+          {{ icon('file',17) }}
+          Bukti penilaian
+
+        </a>
+
+        <a class="btn"
+           href="/monitoring-center?person_id={{ p.id }}">
+
+          {{ icon('bar-chart',17) }}
+          Monitoring individu
+
+        </a>
+
+      </div>
+
+      {% if p.top_reason %}
+
+      <details class="kk-employee-detail">
+
+        <summary>Lihat alasan peninjauan</summary>
+
+        <p class="small">
+
+          {{ p.top_reason }}
+
+        </p>
+
+        {% if p.reason_count > 1 %}
+
+          <p class="muted small">
+
+            Terdapat {{ p.reason_count - 1 }}
+            alasan peninjauan lainnya.
+
+          </p>
+
+        {% endif %}
+
+        <a href="/employees/{{ p.id }}">
+
+          Lihat analisis lengkap
+
+        </a>
+
+      </details>
+
+      {% endif %}
+
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+  <p class="empty"
+     id="kk-employee-empty"
+     hidden>
+
+    Tidak ditemukan karyawan yang sesuai.
+
+  </p>
+
+</section>
+
+{% else %}
+
+  {{ empty(
+    "Belum ada karyawan",
+    "Unggah hasil penilaian kinerja untuk menambahkan data karyawan.",
+    "/imports",
+    "Unggah hasil penilaian kinerja",
+    "users"
+  ) }}
+
+{% endif %}
+
+<script>
+
+(function () {
+
+  const search = document.getElementById(
+    "kk-employee-search"
+  );
+
+  const filter = document.getElementById(
+    "kk-employee-filter"
+  );
+
+  if (!search || !filter) return;
+
+  const cards = document.querySelectorAll(
+    ".kk-employee-card"
+  );
+
+  function update() {
+
+    const term = search.value.toLowerCase().trim();
+
+    const selected = filter.value;
+
+    let count = 0;
+
+    cards.forEach(function(card) {
+
+      const matchesName = card.dataset.name
+        .toLowerCase().includes(term);
+
+      const matchesFilter =
+        !selected
+        || (selected === "review"
+            && card.dataset.review === "1")
+        || (selected === "active"
+            && card.dataset.active === "1")
+        || (selected === "no-data"
+            && card.dataset.assessed === "0");
+
+      card.hidden = !(
+        matchesName && matchesFilter
+      );
+
+      if (!card.hidden) count++;
+
+    });
+
+    document.getElementById(
+      "kk-employee-empty"
+    ).hidden = count !== 0;
+
+  }
+
+  search.addEventListener("input",update);
+  filter.addEventListener("change",update);
+
+})();
+
+</script>
+
 {% endblock %}

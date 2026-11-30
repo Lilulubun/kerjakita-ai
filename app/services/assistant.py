@@ -74,29 +74,147 @@ def _people_answer(intent: str) -> dict:
     return {"answer": text, "text": text, "citations": [], "sources": [], "suggestions": [], "context": None, "people": names}
 
 
+
 def _asks_strength(question: str) -> bool:
-    return bool(set(re.findall(r"\w+", question.lower())) & STRENGTH)
+
+    words = set(
+        re.findall(r"\\w+", question.lower())
+    )
+
+    evidence_words = {
+        "bukti", "kutipan", "umpan balik",
+        "penyebab", "kenapa", "mengapa"
+    }
+
+    if any(
+        word in question.lower()
+        for word in evidence_words
+    ):
+        return False
+
+    return bool(
+        words & (
+            STRENGTH | {
+                "profil", "kinerja", "kesenjangan",
+                "kekuatan", "standar"
+            }
+        )
+    )
 
 
 def _strength_answer(subject: dict, catalog: dict) -> dict:
-    """Pertanyaan evaluatif dijawab dari rata-rata penilaian 360, bukan kata kunci bukti."""
-    data = repository.progress(subject["id"]) or {"averages": []}
-    rows = sorted(data["averages"], key=lambda r: float(r["avg_rating"]), reverse=True)
+
+    profile = repository.person_profile(
+        subject["id"]
+    ) or {}
+
+    rows = profile.get("rows", [])
+
     if not rows:
         return _scope_answer(subject, catalog)
-    lines = [f"Penilaian 360 {subject['name']} (rata-rata semua peran):"]
-    lines += [f"- {r['indicator']}: {r['avg_rating']}/{r['scale_max']:g} ({r['ratings']} penilaian)" for r in rows]
-    best, worst = rows[0], rows[-1]
-    lines.append(f"Tertinggi: {best['indicator']} ({best['avg_rating']}/{best['scale_max']:g}). Terendah: {worst['indicator']} ({worst['avg_rating']}/{worst['scale_max']:g}).")
-    text = "\n".join(lines)
-    suggestions = [
-        f"Bukti apa yang mendukung {best['indicator']} {subject['name']}?",
-        f"Bukti apa yang mendukung {worst['indicator']} {subject['name']}?",
+
+    above = []
+    meets = []
+    below = []
+    unclear = []
+
+    def fmt(value):
+        return (
+            f"{float(value):.1f}".replace(".", ",")
+            if value is not None else "-"
+        )
+
+    for r in rows:
+
+        name = r["indicator"]
+
+        if r.get("split"):
+
+            roles = ", ".join(
+                f"{role}: {fmt(value)}"
+                for role, value
+                in r["by_role"].items()
+            )
+
+            unclear.append(
+                f"- {name}: perbedaan antarpenilai "
+                f"({roles}). Nilai gabungan "
+                "tidak ditetapkan."
+            )
+
+        elif r.get("gap") is None:
+
+            unclear.append(
+                f"- {name}: standar atau "
+                "nilai pembanding belum tersedia."
+            )
+
+        else:
+
+            line = (
+                f"- {name}: nilai {fmt(r['value'])}, "
+                f"standar {fmt(r['target'])}."
+            )
+
+            if r["gap"] > 0:
+                above.append(line)
+            elif r["gap"] == 0:
+                meets.append(line)
+            else:
+                below.append(
+                    line + " Kesenjangan "
+                    + fmt(-r["gap"]) + "."
+                )
+
+    from ..copy import period_label
+
+    lines = [
+        f"Profil kinerja {subject['name']}",
+        f"Periode: {period_label(profile.get('cycle'))}"
     ]
+
+    for title, group in [
+        ("Melampaui standar", above),
+        ("Memenuhi standar", meets),
+        ("Di bawah standar", below),
+        ("Memerlukan klarifikasi", unclear)
+    ]:
+
+        lines.append(
+            f"\\n{title} ({len(group)})"
+        )
+
+        lines.extend(
+            group or ["- Tidak ada indikator tercatat."]
+        )
+
+    lines.append(
+        "\\nInterpretasi: kesenjangan kinerja "
+        "tidak otomatis menunjukkan kebutuhan "
+        "pelatihan. Penyebab perlu diklarifikasi."
+    )
+
+    lines.append(
+        "\\nSumber: profil penilaian kinerja "
+        "karyawan pada periode terbaru."
+    )
+
+    text = "\\n".join(lines)
+
     return {
-        "answer": text, "text": text, "citations": [], "sources": [],
-        "suggestions": suggestions, "context": _context(catalog),
+        "answer": text,
+        "text": text,
+        "citations": [],
+        "sources": [],
+        "suggestions": [
+            "Tinjau bukti pekerjaan terkait indikator "
+            "yang berada di bawah standar.",
+            "Klarifikasi perbedaan penilaian sebelum "
+            "menentukan tindakan pengembangan."
+        ],
+        "context": _context(catalog),
         "people": [subject["name"]],
+        "source": "fallback"
     }
 
 
@@ -368,6 +486,38 @@ def _agent_answer(question: str, conversation_id: str) -> dict:
 
     subject = _subject(question)
     catalog = repository.catalog()
+
+    # kk_development_route_v1
+    from .assistant_development import route
+
+    development = route(question, subject)
+
+    if development is not None:
+
+        if subject:
+            development["people"] = [
+                subject["name"]
+            ]
+
+        conversations.append_message(
+            conversation_id,
+            "user",
+            {"text": question}
+        )
+
+        conversations.append_message(
+            conversation_id,
+            "assistant",
+            {
+                "text": development["text"],
+                "citations": development["citations"],
+                "suggestions": development["suggestions"]
+            },
+            source="fallback"
+        )
+
+        return development
+
     if subject is not None and _asks_strength(question):
         conversations.append_message(conversation_id, "user", {"text": question})
         out = _strength_answer(subject, catalog)

@@ -4,32 +4,16 @@
 {% block content %}
 {% set mp = import.mapping %}
 {% set step = 2 if import.status == 'staging' else 4 %}
-{% call page_header(import.filename, import.row_count ~ " baris diunggah " ~ (import.created_at|date) ~ " oleh " ~ import.uploaded_by ~ ".", [("Unggah hasil 360", "/imports"), (import.filename, None)]) %}
+{% call page_header(import.filename, import.row_count ~ " baris diunggah " ~ (import.created_at|date) ~ " oleh " ~ import.uploaded_by ~ ".", [("Unggah hasil penilaian kinerja", "/imports"), (import.filename, None)]) %}
   {{ badge(import.status|status_label, 'success' if import.status == 'approved' else ('error' if import.status == 'rejected' else 'warning')) }}
 {% endcall %}
-{{ stepper(["Unggah file", "Cek kolom", "Tinjau perubahan", "Selesai"], step) }}
+{{ stepper(["Unggah file", "Cek kolom", "Tinjau data", "Selesai"], step) }}
 {% if error %}{% call banner('error', 'Belum bisa diproses') %}{{ error }}{% endcall %}{% endif %}
 {% if import.status == 'approved' %}
-  {% call banner('success', 'Unggahan disetujui') %}Data sudah masuk dan dianalisis. <a href="/review">Lihat yang perlu ditinjau</a> atau <a href="/employees">buka daftar karyawan</a>.{% endcall %}
+  {% call banner('success', 'Unggahan disetujui') %}Data sudah masuk dan dianalisis. <a href="/review">Lihat prioritas pengembangan</a> atau <a href="/employees">buka daftar karyawan</a>.{% endcall %}
 {% elif import.status == 'rejected' %}
   {% call banner('warning', 'Unggahan ditolak') %}Tidak ada data yang dimasukkan. Anda bisa <a href="/imports">mengunggah file yang sudah diperbaiki</a>.{% endcall %}
 {% endif %}
-{% if plan and import.status == 'staging' %}
-<section class="card">
-  <h2>3. Tinjau perubahan</h2><p class="muted">Ini yang akan ditambahkan bila Anda menyetujui. Tidak ada yang berubah sebelum itu.</p>
-  <p>{{ plan.valid_rows }} baris siap dimasukkan{% if plan.error_rows %}, <strong>{{ plan.error_rows }} baris bermasalah akan dilewati</strong> (alasannya ada di tabel bawah){% endif %}.</p>
-  <ul class="list">
-    <li>Jabatan baru: {% if plan.new_roles %}{{ plan.new_roles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
-    <li>Karyawan baru: {% if plan.new_people %}{% for n, r in plan.new_people %}{{ n }}{% if r %} ({{ r }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
-    <li>Indikator baru: {% if plan.new_indicators %}{% for r, n in plan.new_indicators %}{{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
-    <li>Periode baru: {% if plan.new_cycles %}{{ plan.new_cycles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
-  </ul>
-  {% for w in plan.scale_warnings %}
-  <p class="badge danger" role="alert">Skala {{ w.indicator }} ({{ w.role }}): tersimpan {{ w.db }}, di Excel {{ w.excel }}. Skala tersimpan dipakai; nilai di luarnya dilewati. Ubah skala di bawah bila Excel yang benar.</p>
-  {% endfor %}
-</section>
-{% endif %}
-
 {% if import.status == 'staging' and mp.columns %}
 <section class="card">
   <h2>2. Cek arti kolom</h2>
@@ -59,26 +43,29 @@
       </tr>{% endfor %}</tbody>
     </table>
     {% endif %}
-    <button class="btn" type="submit">Terapkan pemetaan</button>
+    <button class="btn" type="submit">Simpan koreksi kolom dan standar</button>
   </form>
 </section>
 {% endif %}
 
-{% if import.status == 'staging' %}
-<div class="row">
-  <form method="post" action="/imports/{{ import.id }}/approve">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <button class="btn primary" type="submit">Setujui dan masukkan data</button>
-  </form>
-  <form method="post" action="/imports/{{ import.id }}/reject">
-    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
-    <button class="btn danger" type="submit">Tolak unggahan</button>
-  </form>
-</div>
+{% if plan and import.status == 'staging' %}
+<section class="card">
+  <h2>3. Tinjau perubahan</h2><p class="muted">Ini yang akan ditambahkan bila Anda menyetujui. Tidak ada yang berubah sebelum itu.</p>
+  <p>{{ plan.valid_rows }} baris siap dimasukkan{% if plan.error_rows %}, <strong>{{ plan.error_rows }} baris bermasalah akan dilewati</strong> (alasannya ada di tabel bawah){% endif %}.</p>
+  <ul class="list">
+    <li>Jabatan baru: {% if plan.new_roles %}{{ plan.new_roles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
+    <li>Karyawan baru: {% if plan.new_people %}{% for n, r in plan.new_people %}{{ n }}{% if r %} ({{ r }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
+    <li>Indikator baru: {% if plan.new_indicators %}{% for r, n in plan.new_indicators %}{{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
+    <li>Periode baru: {% if plan.new_cycles %}{{ plan.new_cycles|join(", ") }}{% else %}<span class="muted">tidak ada</span>{% endif %}</li>
+  </ul>
+  {% for w in plan.scale_warnings %}
+  <p class="badge danger" role="alert">Skala {{ w.indicator }} ({{ w.role }}): tersimpan {{ w.db }}, di Excel {{ w.excel }}. Skala tersimpan dipakai; nilai di luarnya dilewati. Ubah skala di bawah bila Excel yang benar.</p>
+  {% endfor %}
+</section>
 {% endif %}
 
 <section class="card">
-  <h2>Baris yang dibaca</h2>
+  <h2>Pratinjau data penilaian</h2>
   {% if rows %}
   <table><thead><tr><th>#</th><th>Karyawan</th><th>Periode</th><th>Penilai</th><th>Nilai</th><th>Status</th><th>Catatan</th></tr></thead>
   <tbody>{% for r in rows %}{% set p = r.payload %}<tr>
@@ -92,4 +79,31 @@
   </tr>{% endfor %}</tbody></table>
   {% else %}<p class="empty">Tidak ada baris.</p>{% endif %}
 </section>
+
+    {% if import.status == 'staging' %}
+<div class="card kk-import-review-v1"
+         style="margin-top:20px">
+
+      <h2>4. Konfirmasi hasil pemeriksaan</h2>
+
+      <p class="muted small">
+        Pastikan arti kolom, standar,
+        skala dan baris data telah diperiksa.
+      </p>
+
+    {% if import.status == 'staging' %}
+<div class="row">
+  <form method="post" action="/imports/{{ import.id }}/approve">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <button class="btn primary" type="submit">Setujui dan masukkan data</button>
+  </form>
+  <form method="post" action="/imports/{{ import.id }}/reject">
+    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf', '') }}">
+    <button class="btn danger" type="submit">Tolak unggahan</button>
+  </form>
+</div>
+{% endif %}
+
+</div>
+{% endif %}
 {% endblock %}

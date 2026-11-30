@@ -1,0 +1,97 @@
+
+<div class="card" style="
+    margin:14px 0;
+    padding:18px;
+    border-left:4px solid #08785E">
+
+  <h3>Hasil telaah bukti AI</h3>
+
+  {% if result.status == "ok" %}
+
+    <p class="muted small">
+      Draf analisis. Memerlukan peninjauan HR.
+      Maksimal 40 kandidat kutipan diperiksa.
+      Kandidat yang dikirim: {{ result.candidate_count }}.
+    </p>
+
+    <h4>Ringkasan analisis</h4>
+
+    <p>{{ result.summary }}</p>
+
+    <h4>Bukti yang ditelaah</h4>
+
+    {% for e in result.evidence %}
+
+      <div style="
+          padding:12px 0;
+          border-bottom:1px solid
+          var(--color-border)">
+
+        <blockquote class="quote">
+          {{ e.quote }}
+        </blockquote>
+
+        <p class="muted small">
+          Bukti #{{ e.id }}
+          · {{ e.role|label("rater") }}
+        </p>
+
+        <p class="small">
+          <strong>Relevansi:</strong>
+          {{ e.relevance }}
+        </p>
+
+        <p class="small">
+          <strong>Isi umpan balik:</strong>
+          {{ e.direction|replace("_"," ") }}
+        </p>
+
+        <p class="small">
+          {{ e.reason }}
+        </p>
+
+      </div>
+
+    {% endfor %}
+
+    <h4>Dasar kutipan analisis</h4>
+
+    <p class="muted small">
+      ID bukti:
+      {{ result.evidence_ids|join(", ") }}
+    </p>
+
+    <h4>Keterbatasan bukti</h4>
+
+    <p>{{ result.limitations }}</p>
+
+    <div style="
+        background:var(--color-background-muted);
+        border-radius:10px;
+        padding:16px">
+
+      <strong>Usulan tindak lanjut AI</strong>
+
+      <p>{{ result.recommendation }}</p>
+
+    </div>
+
+    <p class="muted small">
+      Hasil ini tidak mengubah skor dan tidak
+      menetapkan penyebab atau intervensi
+      pengembangan secara otomatis.
+    </p>
+
+  {% else %}
+
+    <p class="muted">
+      {{ result.message }}
+    </p>
+
+    <p class="small">
+      Rekomendasi berbasis aturan tetap tersedia.
+    </p>
+
+  {% endif %}
+
+</div>
